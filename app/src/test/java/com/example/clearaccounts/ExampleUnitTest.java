@@ -1,4 +1,4 @@
-package com.example.clearbalance;
+package com.example.clearaccounts;
 
 import org.junit.Test;
 
