@@ -3,13 +3,13 @@ plugins {
 }
 
 android {
-    namespace = "com.example.clearbalance"
+    namespace = "com.example.clearaccounts"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.example.clearbalance"
+        applicationId = "com.example.clearaccounts"
         minSdk = 30
         targetSdk = 37
         versionCode = 1
