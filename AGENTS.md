@@ -28,7 +28,9 @@ Antes de trabajar, lee lo que corresponda:
 5. **Compila y prueba.** Al terminar ejecuta `.\gradlew.bat assembleDebug testDebugUnitTest` (y `.\mvnw.cmd test` dentro de `backend/` si lo has tocado), corrige los errores y da el resultado **real**. Nunca digas que algo funciona sin haberlo comprobado.
 6. **Solo lo que te piden.** No borres, reescribas ni «mejores» código que no forma parte de la funcionalidad, ni reformatees archivos enteros. Si ves un problema fuera de tu tarea, coméntalo en vez de arreglarlo.
 7. **Documentación viva.** Si tu cambio modifica algo de `docs/` (un campo de la API, una regla, un nombre de clase), actualiza el documento **en el mismo cambio** y añade una línea a su «Historial de cambios». Lo marcado como **PENDIENTE** no se implementa hasta que el equipo lo decida.
-8. **Dependencias**: solo las aprobadas en [`docs/arquitectura.md` §2](docs/arquitectura.md#dependencias-aprobadas). Para cualquier otra, pregunta antes.
+8. **Dependencias**:
+   - **App Android**: solo las aprobadas en [`docs/arquitectura.md` §2](docs/arquitectura.md#dependencias-aprobadas). Para cualquier otra, pregunta antes (regla del profesor).
+   - **Backend (`backend/`)**: se pueden usar librerías y herramientas ya hechas del ecosistema Spring/Java (Spring Security, starters de Spring Boot…) en lugar de programarlo a mano. Que sean conocidas y mantenidas, y apúntalas en [`docs/arquitectura.md` §13](docs/arquitectura.md#13-backend-propuesta-de-marcos) explicando para qué sirven.
 9. **No inventes.** Si no estás seguro de que una API, un método o una versión existen, dilo y compruébalo (documentación oficial, o Context7 si está instalado). Antes de crear un modelo, mira el JSON real del backend.
 10. **Código explicable.** «La IA escribe más rápido. Tú sigues respondiendo del código» (el profesor). Prefiere lo simple y didáctico a lo ingenioso.
 

@@ -17,11 +17,13 @@ Lo mantiene Marcos en `dev/marcos`. Es una propuesta: si Marcos decide otra cosa
 
 - Spring Boot (última versión estable de start.spring.io), Java 25 (o 21) y Maven con wrapper (`mvnw`, `mvnw.cmd`).
 - Dependencias:
-  - `spring-boot-starter-web`, `spring-boot-starter-data-jpa` y `spring-boot-starter-validation`;
+  - `spring-boot-starter-webmvc`, `spring-boot-starter-data-jpa` y `spring-boot-starter-validation`;
+  - `spring-boot-starter-security` (login con `AuthenticationManager`, BCrypt, cadena de filtros);
+  - `spring-boot-starter-security-oauth2-resource-server` (valida los JWT con Nimbus, incluido);
   - `postgresql` (runtime);
-  - `spring-security-crypto`, **solo** para `BCryptPasswordEncoder`;
-  - `spring-boot-starter-test`.
-- **No** uses `spring-boot-starter-security`: activa login y protección en todos los endpoints por defecto y complica todo. La autenticación se hace con un interceptor propio.
+  - `spring-boot-starter-security-test` (solo test, para `jwt()` de MockMvc).
+- **Librerías en el backend**: se pueden usar librerías y herramientas ya hechas del ecosistema Spring/Java (Spring Security, starters de Spring Boot…) en vez de programarlo a mano. Criterio: que sean conocidas y mantenidas, que se apunten en `docs/arquitectura.md` §13 con para qué sirven y que el equipo sepa explicarlas. Sigue prohibido subir secretos al repositorio.
+- No uses `jjwt` ni otras librerías de JWT: con el resource server de Spring ya viene Nimbus.
 
 ## Estructura
 
@@ -33,8 +35,9 @@ backend/
 └── src/main/java/es/upm/clearaccounts/backend/
     ├── ClearAccountsBackendApplication.java
     ├── common/      ApiException, ErrorResponse, GlobalExceptionHandler
-    ├── auth/        AuthController, AuthService, Session, SessionRepository, AuthInterceptor, WebConfig
-    ├── user/        User, UserRepository, UserController (/api/me), UserDto
+    ├── auth/        AuthController, AuthService, JwtService, PendingRegistration, DTOs
+    ├── security/    SecurityConfig, DbUserDetailsService, AppUserDetails, handlers JSON
+    ├── user/        User, UserRepository, UserController (/api/me), UserService, UserDto
     ├── category/    Category, CategoryRepository, CategorySeeder
     ├── group/       ExpenseGroup, GroupMember, repositorios, GroupController, GroupService
     ├── expense/     Expense, ExpenseSplit, repositorios, ExpenseController, ExpenseService, ExpenseRequest
@@ -60,14 +63,18 @@ backend/
 
 ## Autenticación
 
-- Registro y login devuelven `{token, user}`. El token son 32 bytes aleatorios (`SecureRandom`) en Base64URL, guardados en la tabla `sessions`.
+- Registro verificado y login devuelven `{token, user}`, donde `token` es un **JWT firmado con HS256** (`JwtService`): `iss=clearaccounts`, `sub` = id del usuario, `email`, `iat` y `exp` = 30 días. No hay tabla `sessions`.
 - Contraseñas con `BCryptPasswordEncoder`; el correo se guarda en minúsculas y sin espacios.
-- El `AuthInterceptor` (registrado en `WebConfig`):
-  - se aplica a `/api/**` salvo `/api/auth/register`, `/api/auth/login` y `/api/health`;
-  - lee `Authorization: Bearer …` y guarda el id del usuario como atributo de la petición;
-  - si el token falta o no es válido, responde 401 `UNAUTHORIZED` con el JSON de error.
-- `POST /api/auth/logout` borra la sesión.
-- Nunca escribas tokens ni contraseñas en los logs.
+- `SecurityConfig` define la cadena de filtros:
+  - públicas: `GET /api/health`, `POST /api/auth/register`, `/api/auth/register/**`, `POST /api/auth/login` y `/error`;
+  - todo lo demás, autenticado con `Authorization: Bearer <jwt>`;
+  - `oauth2ResourceServer().jwt(...)` valida firma y caducidad con el `JwtDecoder` (misma clave que `JwtService`);
+  - sin sesión HTTP (STATELESS) y sin CSRF (la API no usa cookies).
+- Login: `AuthService` llama a `AuthenticationManager`, que carga el usuario con `DbUserDetailsService` y compara con BCrypt. Cualquier fallo → 401 `BAD_CREDENTIALS`.
+- `@AuthenticationPrincipal Jwt` da el token validado en los controladores; el id del usuario se lee de `jwt.getSubject()`.
+- Los filtros de seguridad van **antes** del `@RestControllerAdvice`: 401/403 se escriben con `RestAuthenticationEntryPoint` y `RestAccessDeniedHandler` en el JSON del contrato.
+- `POST /api/auth/logout` responde 204 pero no invalida el JWT (la app borra su copia); el token sigue valiendo hasta `exp`.
+- Nunca escribas tokens, claves ni contraseñas en los logs.
 
 ## Errores
 
@@ -109,6 +116,7 @@ backend/
 
 - `application.yml` lee variables de entorno con valores por defecto para desarrollo:
   - `DB_URL` (por defecto `jdbc:postgresql://localhost:5432/clearaccounts`), `DB_USER` y `DB_PASSWORD`;
+  - `JWT_SECRET` (clave HS256 de al menos 32 bytes; en local hay un valor de desarrollo, en el servidor es obligatoria) y `JWT_EXPIRATION_DAYS` (30 por defecto);
   - `APP_UPLOAD_DIR` (por defecto `./uploads`) y `PORT` (8080).
 - `spring.jpa.hibernate.ddl-auto=update` para ir rápido, o Flyway con migraciones SQL versionadas (decide Marcos y lo apunta en `docs/arquitectura.md` §13).
 - `docker-compose.yml` con `postgres` (volumen persistente y variables desde `.env`). En el repo va `.env.example`, nunca `.env`.
