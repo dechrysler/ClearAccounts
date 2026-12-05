@@ -1,0 +1,65 @@
+# ============================================================================
+# Servicios de desarrollo del backend de ClearAccounts
+# ============================================================================
+# Con este archivo, Docker levanta dos "contenedores" (como dos ordenadores
+# pequeños y aislados que corren en tu máquina):
+#
+#   1. PostgreSQL: la base de datos donde se guardan usuarios, gastos, grupos...
+#   2. Mailpit: un servidor de correo de pruebas con una bandeja web.
+#
+# Se arrancan con:   docker compose up -d
+# Se paran con:      docker compose down
+#
+# Docker Compose lee automáticamente un archivo ".env" de esta misma carpeta
+# para rellenar las variables ${...}. Si no existe, se usan los valores por
+# defecto que hay después de ":-" (así funciona sin crear nada).
+# ============================================================================
+
+services:
+
+  # --- Base de datos PostgreSQL --------------------------------------------
+  postgres:
+    # "Imagen" = la plantilla de la que se crea el contenedor. La 17 es una
+    # versión estable de PostgreSQL.
+    image: postgres:17
+    # Nombre fijo del contenedor, para reconocerlo con "docker ps".
+    container_name: clearaccounts-postgres
+    # Variables que PostgreSQL usa al crearse por primera vez: nombre de la
+    # base de datos, usuario y contraseña. Se leen de .env; si no existe, se
+    # usan los valores por defecto (los mismos que application.yml).
+    environment:
+      POSTGRES_DB: ${DB_NAME:-clearaccounts}
+      POSTGRES_USER: ${DB_USER:-clearaccounts}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-clearaccounts}
+    # "puertos" en formato HOST:CONTENEDOR. El 5432 de tu ordenador se conecta
+    # con el 5432 del contenedor, para que el backend pueda usar localhost:5432.
+    ports:
+      - "5432:5432"
+    # "volumen": una carpeta gestionada por Docker que sobrevive aunque se
+    # borre el contenedor. Aquí se guardan los datos de la base de datos, para
+    # no perderlos cada vez que hacemos "docker compose down".
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # "healthcheck": Docker ejecuta este comando cada 10 s para saber si la
+    # base de datos ya está lista para aceptar conexiones.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-clearaccounts} -d ${DB_NAME:-clearaccounts}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # --- Servidor de correo de pruebas (Mailpit) -----------------------------
+  mailpit:
+    # Mailpit recibe correos por SMTP y los muestra en una página web.
+    # Nunca los envía fuera: es perfecto para probar sin mandar correos reales.
+    image: axllent/mailpit
+    container_name: clearaccounts-mailpit
+    ports:
+      # 1025 es el puerto SMTP al que se conecta el backend para "enviar" correo.
+      - "1025:1025"
+      # 8025 es la bandeja web: abre http://localhost:8025 en el navegador.
+      - "8025:8025"
+
+# Declaración del volumen con nombre usado arriba. Docker lo crea la primera vez.
+volumes:
+  pgdata:

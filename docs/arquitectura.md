@@ -175,7 +175,9 @@ Carpeta `backend/` de este repo (no entra en el ZIP de la entrega). Lo decide y 
 - Login con **token opaco** (aleatorio) guardado en la tabla `sessions`; un `HandlerInterceptor` valida `Authorization: Bearer …`.
 - Imágenes en una carpeta del servidor (volumen de Docker), servidas en `/images/{archivo}` con nombres aleatorios (UUID).
 - PostgreSQL en Docker (`docker-compose.yml`); configuración por variables de entorno (`.env` no se sube; `.env.example` sí).
-- Esquema: `ddl-auto=update` para ir rápido, o Flyway si se prefiere tener el SQL versionado (decide Marcos y lo apunta aquí).
+- Versiones elegidas (B01): **Spring Boot 4.2.0** y **Java 25**. En Boot 4 el starter web se llama `spring-boot-starter-webmvc`.
+- Esquema: **`ddl-auto=update`** (decidido por Marcos): Hibernate crea las tablas a partir de las clases `@Entity`. Sin Flyway.
+- Correo en desarrollo: **Mailpit** en Docker (SMTP `1025`, bandeja web `http://localhost:8025`). En el despliegue (B08) hará falta un SMTP real.
 - Despliegue: servidor de Marcos, detrás de un proxy con HTTPS.
 
 ## 14. Decisiones y alternativas
@@ -199,4 +201,5 @@ Carpeta `backend/` de este repo (no entra en el ZIP de la entrega). Lo decide y 
 | Fecha | Cambio | Quién |
 |---|---|---|
 | 2026-12-05 | Primera versión | Marcos (con IA) |
+| 2026-12-05 | §13: B01 hecho — Spring Boot 4.2.0, Java 25, `ddl-auto=update` y Mailpit | Marcos (con IA) |
 | 2026-12-05 | Fuera el canal de notificación de presupuesto (presupuestos descartados) | Marcos (con IA) |
