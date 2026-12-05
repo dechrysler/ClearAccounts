@@ -6,6 +6,8 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 /**
  * Cuerpo JSON de {@code POST /api/auth/register/resend}: solo el correo.
  *
@@ -17,6 +19,7 @@ import jakarta.validation.constraints.Size;
  */
 public record ResendCodeRequest(
 
+        @Schema(description = "Correo del registro pendiente", example = "ana@example.com")
         @NotBlank(message = "El correo es obligatorio")
         @Email(message = "El correo no es válido")
         @Size(max = 120, message = "El correo no puede pasar de 120 caracteres")

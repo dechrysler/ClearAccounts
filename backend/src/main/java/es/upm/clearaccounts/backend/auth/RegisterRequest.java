@@ -6,6 +6,8 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 /**
  * Cuerpo JSON de {@code POST /api/auth/register}: los datos del formulario de registro.
  *
@@ -26,11 +28,14 @@ public record RegisterRequest(
 
         // @NotBlank: no puede ser null ni quedar vacío ni ser solo espacios.
         // @Size: longitud mínima y máxima (en caracteres).
+        // @Schema: solo documentación (Swagger UI muestra la descripción y el ejemplo).
+        @Schema(description = "Nombre visible del usuario", example = "Ana")
         @NotBlank(message = "El nombre es obligatorio")
         @Size(min = 2, max = 40, message = "El nombre debe tener entre 2 y 40 caracteres")
         String name,
 
         // @Email comprueba que tiene forma de correo (algo@algo.algo). No comprueba que exista.
+        @Schema(description = "Correo de la cuenta; se guarda en minúsculas", example = "ana@example.com")
         @NotBlank(message = "El correo es obligatorio")
         @Email(message = "El correo no es válido")
         @Size(max = 120, message = "El correo no puede pasar de 120 caracteres")
@@ -38,6 +43,8 @@ public record RegisterRequest(
 
         // 72 es el máximo que admite BCrypt: por encima, la parte extra se ignoraría y dos
         // contraseñas distintas podrían considerarse iguales. Por eso se rechaza antes.
+        @Schema(description = "Contraseña en claro (el servidor guarda solo su hash BCrypt)",
+                example = "secreta123")
         @NotBlank(message = "La contraseña es obligatoria")
         @Size(min = 8, max = 72, message = "La contraseña debe tener entre 8 y 72 caracteres")
         String password) {

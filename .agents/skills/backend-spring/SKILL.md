@@ -133,9 +133,10 @@ backend/
 2. DTO de petición y de respuesta.
 3. Reglas en el service (permisos, validaciones, `updatedAt`).
 4. Controller y códigos de error.
-5. Test y prueba con `curl`.
-6. Si afecta a la sincronización, `SyncService` actualizado.
-7. Aviso al equipo si cambia algo que use la app.
+5. Anotaciones de Swagger (`@Operation`, `@ApiResponse` por cada código y `@SecurityRequirements` si es público), y `@Schema` en los DTOs.
+6. Test y prueba con `curl`.
+7. Si afecta a la sincronización, `SyncService` actualizado.
+8. Aviso al equipo si cambia algo que use la app.
 
 ## Despliegue (servidor de Marcos)
 

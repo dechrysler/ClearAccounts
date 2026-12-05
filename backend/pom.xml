@@ -59,6 +59,17 @@
 			<artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
 		</dependency>
 
+		<!-- Documentación de la API: springdoc lee los controladores y genera solo el
+		     documento OpenAPI (JSON en /v3/api-docs); swagger-ui es la página web que lo
+		     muestra y deja probar los endpoints (/swagger-ui.html).
+		     La versión 3.x es la rama compatible con Spring Boot 4 (springdoc 3.2.1 está
+		     compilada contra Boot 4.2.0). No la subas a la rama 2.x: no soporta Boot 4. -->
+		<dependency>
+			<groupId>org.springdoc</groupId>
+			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+			<version>3.2.1</version>
+		</dependency>
+
 		<dependency>
 			<groupId>org.postgresql</groupId>
 			<artifactId>postgresql</artifactId>

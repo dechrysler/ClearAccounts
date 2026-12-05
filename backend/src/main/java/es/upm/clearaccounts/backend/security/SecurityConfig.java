@@ -88,6 +88,13 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register",
                                 "/api/auth/register/**", "/api/auth/login").permitAll()
+                        // Documentación de la API: el JSON de OpenAPI (/v3/api-docs) y la
+                        // Swagger UI (/swagger-ui.html y /swagger-ui/**) son documentación
+                        // pública y se leen sin token. Solo GET: no se abre nada más y, si
+                        // en el servidor se apaga Swagger con SWAGGER_ENABLED=false, estas
+                        // rutas dejan de existir y responden 404.
+                        .requestMatchers(HttpMethod.GET, "/v3/api-docs", "/v3/api-docs/**",
+                                "/swagger-ui.html", "/swagger-ui/**").permitAll()
                         .requestMatchers("/error").permitAll()
                         // Todo lo demás exige un JWT válido.
                         .anyRequest().authenticated())

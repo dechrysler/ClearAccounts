@@ -7,6 +7,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 /**
  * Cuerpo JSON de {@code POST /api/auth/register/verify}: el correo y el código de 6
  * dígitos que el usuario ha recibido.
@@ -20,6 +22,7 @@ import jakarta.validation.constraints.Size;
  */
 public record VerifyRequest(
 
+        @Schema(description = "Correo con el que se pidió el registro", example = "ana@example.com")
         @NotBlank(message = "El correo es obligatorio")
         @Email(message = "El correo no es válido")
         @Size(max = 120, message = "El correo no puede pasar de 120 caracteres")
@@ -27,6 +30,7 @@ public record VerifyRequest(
 
         // @NotBlank para que no llegue vacío y @Pattern para exigir seis dígitos (0-9).
         // "\d{6}" en Java se escribe "\\d{6}" porque la barra invertida hay que escaparla.
+        @Schema(description = "Código de 6 dígitos recibido por correo", example = "482913")
         @NotBlank(message = "El código es obligatorio")
         @Pattern(regexp = "\\d{6}", message = "El código debe tener 6 dígitos")
         String code) {

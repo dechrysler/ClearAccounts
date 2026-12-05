@@ -178,6 +178,8 @@ Mismas tablas y columnas que el servidor, con estas diferencias:
 
 Base: `BuildConfig.API_BASE_URL` (por ejemplo `http://10.0.2.2:8080/`).
 
+> Documentación interactiva: el backend la genera en `/swagger-ui.html` (y el JSON de OpenAPI en `/v3/api-docs`). Si no coincide con esta tabla, **manda este documento** y se corrige el código.
+
 | Método | Ruta | Auth | Petición | Respuesta | Errores |
 |---|---|---|---|---|---|
 | GET | `/api/health` | No | — | `200 {"status":"ok"}` | — |
@@ -290,3 +292,4 @@ curl "http://localhost:8080/api/sync?since=0" -H "Authorization: Bearer <token>"
 | 2026-12-05 | Se quita la tabla `budgets` (presupuestos descartados) | Marcos (con IA) |
 | 2026-12-05 | B02: registro con código por correo (`pending_registrations`, `/register` 202, `/register/verify` 201, `/register/resend` 202) y errores `WRONG_CODE` y `CODE_EXPIRED` | Marcos (con IA) |
 | 2026-12-05 | Autenticación con **Spring Security + JWT HS256** (caducidad 30 días): fuera la tabla `sessions`, el logout ya no invalida el token en el servidor y 401 también si el JWT caduca o se manipula | Marcos (con IA) |
+| 2026-12-06 | §5: la documentación interactiva está en `/swagger-ui.html` (JSON en `/v3/api-docs`); si no coincide con este documento, manda el documento | Marcos (con IA) |

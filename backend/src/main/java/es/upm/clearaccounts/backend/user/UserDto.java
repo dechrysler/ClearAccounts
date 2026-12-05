@@ -1,5 +1,7 @@
 package es.upm.clearaccounts.backend.user;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 /**
  * Datos públicos de un usuario, tal y como viajan en el JSON.
  *
@@ -15,7 +17,17 @@ package es.upm.clearaccounts.backend.user;
  * @param avatarUrl ruta relativa del avatar o {@code null}.
  * @param updatedAt milisegundos de la última modificación.
  */
-public record UserDto(Long id, String name, String email, String avatarUrl, long updatedAt) {
+public record UserDto(
+        @Schema(description = "Id interno del usuario", example = "7")
+        Long id,
+        @Schema(description = "Nombre visible", example = "Ana")
+        String name,
+        @Schema(description = "Correo en minúsculas", example = "ana@example.com")
+        String email,
+        @Schema(description = "Ruta relativa del avatar o null", example = "images/3fa1c2.jpg")
+        String avatarUrl,
+        @Schema(description = "Milisegundos de la última modificación", example = "1765000000000")
+        long updatedAt) {
 
     /**
      * Construye el DTO a partir de la entidad.

@@ -293,7 +293,41 @@ No necesitan base de datos ni Docker: `AuthServiceTest` usa Mockito, `JwtService
 el servicio a mano y `AuthControllerTest`/`HealthControllerTest` usan `@WebMvcTest` con la
 seguridad real (sin PostgreSQL).
 
-## 6. Errores típicos y qué significan
+## 6. Probar la API con Swagger (Swagger UI)
+
+Swagger UI es una página que el propio backend genera a partir de los controladores y deja
+lanzar las peticiones desde el navegador, sin escribir `curl`. No es otra API: es la misma,
+con un formulario delante. Sirve para el mismo flujo de registro que la sección 5.3, pero
+con botones.
+
+1. Arranca el backend como en 5.1 y abre <http://localhost:8080/swagger-ui.html>. Verás los
+   grupos **Estado**, **Autenticación** y **Usuario**.
+2. Despliega `POST /api/auth/register` → **Try it out**, escribe el JSON y **Execute**.
+   Responde **202**. El código de 6 dígitos llega a Mailpit: <http://localhost:8025>.
+3. Despliega `POST /api/auth/register/verify`, pon el correo y el código y **Execute**.
+   Responde **201** con `{"token": "...", "user": {...}}`.
+4. **Copia el valor de `token`** (solo el texto, sin las comillas).
+5. Pulsa el botón **Authorize** (arriba a la derecha), pega el token **sin** la palabra
+   `Bearer` (Swagger la añade) y acepta. A partir de ahí, los endpoints con candado llevan
+   `Authorization: Bearer <token>`.
+6. Prueba `GET /api/me` (debe dar **200** con tus datos) y `POST /api/auth/logout` (**204**).
+   Para comprobar que el candado funciona, pulsa **Authorize → Logout** y repite `/api/me`:
+   dará **401** `UNAUTHORIZED`.
+
+> ⚠️ **El token que pegas en Swagger es un secreto.** Quien lo tenga puede actuar como tú
+> hasta que caduque (30 días). No lo compartas, no lo subas a git y no lo pegues en webs de
+> terceros. `persist-authorization` está activado: el navegador lo recuerda al recargar, así
+> que en un ordenador compartido usa **Authorize → Logout** al terminar.
+
+La página se genera **del código**: si un endpoint cambia, se actualiza sola al reiniciar.
+El **contrato** de verdad sigue siendo
+[`modelo-datos-y-api.md`](modelo-datos-y-api.md): si Swagger y ese documento no coinciden,
+manda el documento y se corrige el código. El JSON de OpenAPI está en
+<http://localhost:8080/v3/api-docs> (útil para Postman o para revisar el contrato). En el
+servidor de despliegue (B08) se puede apagar con `SWAGGER_ENABLED=false`; entonces esas
+rutas responden 404.
+
+## 7. Errores típicos y qué significan
 
 | Lo que ves | Qué significa | Qué hacer |
 |---|---|---|
@@ -319,3 +353,4 @@ Recuerda: en los logs **nunca** aparecen contraseñas, códigos ni tokens.
 |---|---|---|
 | 2026-12-05 | Primera versión (conceptos, tablas, flujos, lectura, pruebas y errores) | Marcos (con IA) |
 | 2026-12-05 | Migración a Spring Security + JWT: cadena de filtros, `SecurityConfig`, `JwtService`, sin tabla `sessions` y logout sin efecto en el servidor | Marcos (con IA) |
+| 2026-12-06 | §6 nueva «Probar la API con Swagger»: springdoc genera `/v3/api-docs` y `/swagger-ui.html`, registro → JWT → botón **Authorize** → `/api/me`; aviso de que el token es un secreto y `SWAGGER_ENABLED=false` en el servidor | Marcos (con IA) |

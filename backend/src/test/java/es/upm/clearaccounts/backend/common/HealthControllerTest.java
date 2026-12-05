@@ -67,4 +67,23 @@ class HealthControllerTest {
 				.andExpect(jsonPath("$.status").value("ok"));
 	}
 
+	/**
+	 * {@code GET /v3/api-docs} (el JSON de OpenAPI que genera springdoc) es público.
+	 *
+	 * <p>Lo que se comprueba es la regla de {@link SecurityConfig}: si la seguridad
+	 * bloqueara la ruta, respondería 401 {@code UNAUTHORIZED}. En este recorte web
+	 * springdoc no se carga (no forma parte de las auto-configuraciones de
+	 * {@code @WebMvcTest}), así que no hay controlador que atienda la ruta y se llega al
+	 * final: 404 {@code NOT_FOUND}. Ese 404 —y no un 401— demuestra que el filtro la dejó
+	 * pasar. La Swagger UI completa se comprueba a mano contra el servidor arrancado.</p>
+	 *
+	 * @throws Exception si la petición simulada falla (MockMvc lo declara así).
+	 */
+	@Test
+	void apiDocsWithoutTokenIsNotBlockedBySecurity() throws Exception {
+		mockMvc.perform(get("/v3/api-docs"))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.error").value("NOT_FOUND"));
+	}
+
 }

@@ -49,6 +49,28 @@ spring:
     # TLS porque es un servidor local de pruebas.
     port: ${MAIL_PORT:1025}
 
+# --- Documentación interactiva de la API (springdoc + Swagger UI) ----------
+# springdoc es una librería que LEE los controladores (@RestController, @Operation…)
+# al arrancar y genera solo un documento OpenAPI en JSON que describe la API.
+# Swagger UI es la página web que muestra ese JSON y deja probar los endpoints.
+# Ojo: la documentación se genera del código, pero el CONTRATO de verdad sigue
+# siendo docs/modelo-datos-y-api.md: si el JSON y el documento no coinciden,
+# manda el documento y se corrige el código.
+springdoc:
+  api-docs:
+    # Ruta del documento OpenAPI en JSON (la que consumen otras herramientas).
+    path: /v3/api-docs
+    # Se puede apagar en el servidor de despliegue (B08) con SWAGGER_ENABLED=false.
+    enabled: ${SWAGGER_ENABLED:true}
+  swagger-ui:
+    # Página interactiva. /swagger-ui.html redirige a /swagger-ui/index.html.
+    path: /swagger-ui.html
+    # Se puede apagar en el servidor de despliegue (B08) con SWAGGER_ENABLED=false.
+    enabled: ${SWAGGER_ENABLED:true}
+    # Guarda en el navegador el token que se pega en el botón "Authorize", para no
+    # tener que volver a pegarlo al recargar. Solo afecta a tu navegador.
+    persist-authorization: true
+
 # --- Configuración propia de la aplicación ---------------------------------
 app:
   mail:

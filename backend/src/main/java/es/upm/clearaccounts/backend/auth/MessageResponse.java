@@ -1,5 +1,7 @@
 package es.upm.clearaccounts.backend.auth;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 /**
  * Respuesta sencilla con un mensaje para el usuario.
  *
@@ -9,5 +11,8 @@ package es.upm.clearaccounts.backend.auth;
  *
  * @param message texto en español que la app puede enseñar tal cual.
  */
-public record MessageResponse(String message) {
+public record MessageResponse(
+        @Schema(description = "Mensaje en español listo para enseñar en la app",
+                example = "Te hemos enviado un código a tu correo")
+        String message) {
 }

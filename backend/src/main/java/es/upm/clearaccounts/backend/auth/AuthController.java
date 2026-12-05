@@ -7,6 +7,15 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import es.upm.clearaccounts.backend.common.ErrorResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 /**
@@ -25,9 +34,18 @@ import jakarta.validation.Valid;
  *   <li>{@code POST /api/auth/logout} → 204, sin efecto en el servidor (el JWT no se
  *       guarda, así que no hay nada que borrar).</li>
  * </ul>
+ *
+ * <p><b>Sobre las anotaciones de Swagger:</b> springdoc lee {@code @Tag}, {@code @Operation}
+ * y {@code @ApiResponse} para escribir el documento OpenAPI (el JSON de
+ * {@code /v3/api-docs} y la página {@code /swagger-ui.html}). No ejecutan nada: el
+ * comportamiento lo deciden las anotaciones de Spring ({@code @PostMapping},
+ * {@code @ResponseStatus}…) y el servicio. El contrato sigue siendo
+ * {@code docs/modelo-datos-y-api.md} §5 y §6.</p>
  */
 @RestController
 @RequestMapping("/api/auth")
+// @Tag: agrupa estos endpoints bajo «Autenticación» en Swagger UI.
+@Tag(name = "Autenticación", description = "Registro con código por correo, login y logout")
 public class AuthController {
 
     private final AuthService authService;
@@ -47,6 +65,33 @@ public class AuthController {
      * @param request nombre, correo y contraseña.
      * @return 202 con el mensaje "Te hemos enviado un código a tu correo".
      */
+    @Operation(summary = "Registro, paso 1: pedir el código",
+            description = "Guarda la solicitud en `pending_registrations` y envía un código de "
+                    + "6 dígitos al correo (en local, a Mailpit: http://localhost:8025). "
+                    + "Todavía NO crea la cuenta: eso pasa en `/api/auth/register/verify`. "
+                    + "Es público: no necesita token.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "202", description = "Solicitud aceptada y código enviado",
+                    content = @Content(mediaType = "application/json",
+                            schema = @Schema(implementation = MessageResponse.class),
+                            examples = @ExampleObject(name = "aceptado",
+                                    value = "{\"message\":\"Te hemos enviado un código a tu correo\"}"))),
+            @ApiResponse(responseCode = "400", description = "Algún campo no es válido "
+                    + "(nombre 2-40, correo válido, contraseña 8-72)",
+                    content = @Content(mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(name = "validacion",
+                                    value = "{\"error\":\"VALIDATION_ERROR\","
+                                            + "\"message\":\"email: El correo no es válido\"}"))),
+            @ApiResponse(responseCode = "409", description = "Ese correo ya tiene una cuenta",
+                    content = @Content(mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(name = "correoOcupado",
+                                    value = "{\"error\":\"EMAIL_TAKEN\","
+                                            + "\"message\":\"Ya existe una cuenta con ese correo\"}")))
+    })
+    // @SecurityRequirements vacío = endpoint público en la documentación (sin candado).
+    @SecurityRequirements
     // @PostMapping("/register") asocia POST /api/auth/register (con el prefijo de la clase).
     @PostMapping("/register")
     // @ResponseStatus(ACCEPTED) = 202: la petición se ha aceptado, pero el registro no ha
@@ -65,6 +110,42 @@ public class AuthController {
      * @param request correo y código de 6 dígitos.
      * @return 201 con el token y los datos del usuario.
      */
+    @Operation(summary = "Registro, paso 2: confirmar el código",
+            description = "Comprueba el código de 6 dígitos. Si es correcto y no han pasado 5 "
+                    + "minutos, crea el usuario y devuelve 201 con el JWT (`token`) y el usuario. "
+                    + "Es público: no necesita token.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Cuenta creada; incluye el JWT",
+                    content = @Content(mediaType = "application/json",
+                            schema = @Schema(implementation = AuthResponse.class),
+                            examples = @ExampleObject(name = "cuentaCreada",
+                                    value = "{\"token\":\"eyJhbGciOiJIUzI1NiJ9.…\","
+                                            + "\"user\":{\"id\":7,\"name\":\"Ana\","
+                                            + "\"email\":\"ana@example.com\",\"avatarUrl\":null,"
+                                            + "\"updatedAt\":1765000000000}}"))),
+            @ApiResponse(responseCode = "400", description = "Código incorrecto (el mensaje dice cuántos "
+                    + "intentos quedan) o código caducado / sin registro pendiente / 5 intentos agotados",
+                    content = @Content(mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = {
+                                    @ExampleObject(name = "codigoIncorrecto",
+                                            summary = "El código no coincide",
+                                            value = "{\"error\":\"WRONG_CODE\","
+                                                    + "\"message\":\"Código incorrecto. Te quedan 4 intentos\"}"),
+                                    @ExampleObject(name = "codigoCaducado",
+                                            summary = "Caducado, sin registro pendiente o intentos agotados",
+                                            value = "{\"error\":\"CODE_EXPIRED\","
+                                                    + "\"message\":\"El código ha caducado. Vuelve a registrarte "
+                                                    + "o pide otro código\"}")
+                            })),
+            @ApiResponse(responseCode = "409", description = "El correo se registró mientras tanto",
+                    content = @Content(mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(name = "correoOcupado",
+                                    value = "{\"error\":\"EMAIL_TAKEN\","
+                                            + "\"message\":\"Ya existe una cuenta con ese correo\"}")))
+    })
+    @SecurityRequirements
     @PostMapping("/register/verify")
     // 201 Created: aquí sí se ha creado un recurso nuevo (el usuario).
     @ResponseStatus(HttpStatus.CREATED)
@@ -78,6 +159,33 @@ public class AuthController {
      * @param request correo.
      * @return 202 con un mensaje.
      */
+    @Operation(summary = "Registro, paso 1b: reenviar el código",
+            description = "Genera un código nuevo para un registro pendiente, reinicia los 5 "
+                    + "minutos y el contador de intentos, y envía otro correo. Requiere haber "
+                    + "llamado antes a `/api/auth/register`. Es público: no necesita token.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "202", description = "Código nuevo enviado",
+                    content = @Content(mediaType = "application/json",
+                            schema = @Schema(implementation = MessageResponse.class),
+                            examples = @ExampleObject(name = "aceptado",
+                                    value = "{\"message\":\"Te hemos enviado un nuevo código a tu correo\"}"))),
+            @ApiResponse(responseCode = "400", description = "El correo no es válido o no hay ningún "
+                    + "registro pendiente para ese correo",
+                    content = @Content(mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = {
+                                    @ExampleObject(name = "validacion",
+                                            summary = "Correo con formato incorrecto",
+                                            value = "{\"error\":\"VALIDATION_ERROR\","
+                                                    + "\"message\":\"email: El correo no es válido\"}"),
+                                    @ExampleObject(name = "sinRegistroPendiente",
+                                            summary = "Nunca se llamó a /register con ese correo",
+                                            value = "{\"error\":\"CODE_EXPIRED\","
+                                                    + "\"message\":\"No hay ningún registro pendiente para ese "
+                                                    + "correo. Regístrate primero\"}")
+                            }))
+    })
+    @SecurityRequirements
     @PostMapping("/register/resend")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public MessageResponse resend(@Valid @RequestBody ResendCodeRequest request) {
@@ -90,6 +198,36 @@ public class AuthController {
      * @param request correo y contraseña.
      * @return 200 con el token y los datos del usuario.
      */
+    @Operation(summary = "Iniciar sesión",
+            description = "Comprueba correo y contraseña con BCrypt y devuelve 200 con un JWT "
+                    + "nuevo (30 días) y el usuario. Si falla cualquiera de los dos, responde "
+                    + "siempre el mismo 401 para no revelar qué correos existen. "
+                    + "Es público: no necesita token.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Credenciales correctas; incluye el JWT",
+                    content = @Content(mediaType = "application/json",
+                            schema = @Schema(implementation = AuthResponse.class),
+                            examples = @ExampleObject(name = "sesionIniciada",
+                                    value = "{\"token\":\"eyJhbGciOiJIUzI1NiJ9.…\","
+                                            + "\"user\":{\"id\":7,\"name\":\"Ana\","
+                                            + "\"email\":\"ana@example.com\",\"avatarUrl\":null,"
+                                            + "\"updatedAt\":1765000000000}}"))),
+            @ApiResponse(responseCode = "400", description = "Falta un campo o el correo no tiene "
+                    + "formato válido",
+                    content = @Content(mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(name = "validacion",
+                                    value = "{\"error\":\"VALIDATION_ERROR\","
+                                            + "\"message\":\"password: La contraseña es obligatoria\"}"))),
+            @ApiResponse(responseCode = "401", description = "Correo inexistente o contraseña "
+                    + "incorrecta (a propósito no se distingue)",
+                    content = @Content(mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(name = "credencialesIncorrectas",
+                                    value = "{\"error\":\"BAD_CREDENTIALS\","
+                                            + "\"message\":\"Correo o contraseña incorrectos\"}")))
+    })
+    @SecurityRequirements
     @PostMapping("/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest request) {
         // Sin @ResponseStatus, Spring responde 200 OK, que es lo que pide el contrato.
@@ -109,6 +247,19 @@ public class AuthController {
      * <p>Esta ruta está protegida: hay que llamarla con un JWT válido, para que el 204
      * signifique "había sesión".</p>
      */
+    @Operation(summary = "Cerrar sesión",
+            description = "Responde 204 pero no invalida el JWT en el servidor (no hay sesión "
+                    + "guardada): la app debe borrar su copia del token. **Requiere token.**")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Sesión cerrada (sin cuerpo)",
+                    content = @Content),
+            @ApiResponse(responseCode = "401", description = "Falta el token, no es válido o ha caducado",
+                    content = @Content(mediaType = "application/json",
+                            schema = @Schema(implementation = ErrorResponse.class),
+                            examples = @ExampleObject(name = "sinToken",
+                                    value = "{\"error\":\"UNAUTHORIZED\","
+                                            + "\"message\":\"Debes iniciar sesión para hacer esto\"}")))
+    })
     @PostMapping("/logout")
     // 204 No Content: la operación va bien y, por convenio, no se devuelve cuerpo.
     @ResponseStatus(HttpStatus.NO_CONTENT)

@@ -48,7 +48,12 @@ logout.
    # {"status":"ok"}
    ```
 
-5. Abre la bandeja de correo de pruebas en <http://localhost:8025> (Mailpit).
+5. Documentación interactiva: abre <http://localhost:8080/swagger-ui.html> (**Swagger UI**)
+   para ver todos los endpoints y probarlos desde el navegador (el JSON de OpenAPI está en
+   <http://localhost:8080/v3/api-docs>). El paso a paso, en
+   [`docs/backend-guia.md` §6](../docs/backend-guia.md).
+
+6. Abre la bandeja de correo de pruebas en <http://localhost:8025> (Mailpit).
 
 Para parar los contenedores: `docker compose down`.
 
