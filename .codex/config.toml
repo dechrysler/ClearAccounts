@@ -1,0 +1,5 @@
+# Configuración de Codex para ClearAccounts.
+# Codex solo carga esta carpeta (.codex/) si marcas el proyecto como de confianza.
+# - Instrucciones: Codex lee AGENTS.md sin configurar nada aquí.
+# - Skills: Codex lee .agents/skills/ sin configurar nada aquí.
+# - Reglas de git del equipo: .codex/rules/git.rules (ver AGENTS.md §3 y docs/git-y-agentes.md §6).

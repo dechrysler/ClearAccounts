@@ -1,0 +1,27 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // Reglas de git del equipo (AGENTS.md §3).
+  // En "permissions" gana la ÚLTIMA regla que coincide: primero la general y después las excepciones.
+  "permissions": [
+    // Cualquier comando de git pregunta antes de ejecutarse…
+    { "action": "shell", "resource": "git *", "effect": "ask" },
+    // …salvo los de solo lectura.
+    { "action": "shell", "resource": "git status *", "effect": "allow" },
+    { "action": "shell", "resource": "git diff *", "effect": "allow" },
+    { "action": "shell", "resource": "git log *", "effect": "allow" },
+    { "action": "shell", "resource": "git show *", "effect": "allow" },
+    { "action": "shell", "resource": "git rev-parse *", "effect": "allow" },
+    { "action": "shell", "resource": "git ls-files *", "effect": "allow" },
+    { "action": "shell", "resource": "git blame *", "effect": "allow" },
+    { "action": "shell", "resource": "git branch --show-current", "effect": "allow" }
+  ],
+  // Las "policies" bloquean siempre, aunque alguien haya pulsado "Allow always".
+  "policies": [
+    { "action": "tool.use", "resource": "shell:git push *--force*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:git push -f*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:git push * -f*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*--no-verify*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:git commit -n*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:git push *main*", "effect": "deny" }
+  ]
+}

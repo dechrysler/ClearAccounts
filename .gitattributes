@@ -1,0 +1,22 @@
+# Finales de línea normalizados en el repositorio.
+* text=auto
+
+# Scripts de shell y hooks: siempre LF (con CRLF fallan en macOS/Linux y en el sh de Git for Windows).
+*.sh text eol=lf
+.githooks/* text eol=lf
+gradlew text eol=lf
+mvnw text eol=lf
+
+# Scripts de Windows: CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binarios.
+*.jar binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.jks binary
+*.keystore binary

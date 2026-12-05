@@ -1,0 +1,27 @@
+# Reglas de git del equipo ClearAccounts para Codex (AGENTS.md §3).
+# Solo se aplican si el proyecto está marcado como de confianza. Gana la decisión más restrictiva.
+# Comprobar: codex execpolicy check --pretty --rules .codex/rules/git.rules -- git push -f
+
+prefix_rule(
+    pattern = ["git", "push", ["--force", "-f", "--force-with-lease"]],
+    decision = "forbidden",
+    justification = "Nunca se hace push forzado.",
+)
+
+prefix_rule(
+    pattern = ["git", "push", "origin", "main"],
+    decision = "forbidden",
+    justification = "Nunca se sube a main: los cambios entran con un Pull Request.",
+)
+
+prefix_rule(
+    pattern = ["git", "commit", ["--no-verify", "-n"]],
+    decision = "forbidden",
+    justification = "No se saltan los hooks del equipo.",
+)
+
+prefix_rule(
+    pattern = ["git", ["add", "commit", "push", "pull", "fetch", "merge", "rebase", "checkout", "switch", "branch", "stash", "reset", "restore", "revert", "cherry-pick", "tag", "config", "clean", "rm", "mv"]],
+    decision = "prompt",
+    justification = "Cualquier cambio en git necesita el consentimiento del humano.",
+)

@@ -16,3 +16,22 @@ local.properties
 
 # Local Android Studio settings
 /.idea/
+
+# --- ClearAccounts ---
+# Secretos y configuración local (el repo es público)
+.env
+*.env
+*.jks
+*.keystore
+
+# Backend
+backend/target/
+backend/uploads/
+
+# Ajustes personales de los agentes
+.claude/settings.local.json
+CLAUDE.local.md
+AGENTS.override.md
+
+# ZIP de la entrega
+*.zip

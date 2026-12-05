@@ -1,0 +1,263 @@
+# Modelo de datos y API — ClearAccounts
+
+> **Documento vivo y contrato** entre el backend (Marcos) y la app. Si el backend cambia un campo o un endpoint, se cambia aquí **en el mismo commit** y se avisa al equipo, porque el `ApiService` y los modelos de la app dependen de esto. Ver el [historial](#9-historial-de-cambios).
+
+## 1. Convenciones
+
+- JSON con nombres en `camelCase`; tablas y columnas en `snake_case`.
+- Ids: enteros (`long`) generados por el servidor.
+- Dinero: céntimos en `long` (`amountCents`). Porcentajes en puntos básicos (`percentBp`, 100 % = 10000).
+- Fecha de un gasto o de una liquidación: texto `"yyyy-MM-dd"`.
+- Marcas de tiempo (`createdAt`, `updatedAt`, `serverTime`…): milisegundos desde 1970 (UTC), **siempre con el reloj del servidor**.
+- Enumeraciones: texto en mayúsculas.
+- Imágenes: **rutas relativas** al servidor (`images/9b…e2.jpg`). La app les pone delante `BuildConfig.API_BASE_URL`.
+- Borrado lógico: lo que se sincroniza lleva `updatedAt` y `deleted`. Borrar = `deleted: true`, para que el borrado llegue a los demás móviles.
+- Autenticación: cabecera `Authorization: Bearer <token>` en todo `/api/**`, salvo registro, login y health.
+
+| Enum | Valores |
+|---|---|
+| `GroupType` | `TRIP`, `COUPLE`, `HOME`, `FRIENDS`, `OTHER` |
+| `PaymentMethod` | `CASH`, `CARD`, `BIZUM`, `TRANSFER`, `OTHER` |
+| `SplitType` | `EQUAL`, `EXACT`, `PERCENT` |
+
+## 2. Entidades (PostgreSQL)
+
+> `GROUP` es palabra reservada de SQL: la tabla de grupos se llama `expense_groups`.
+
+**users**
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | bigserial PK | |
+| name | varchar(40) | obligatorio |
+| email | varchar(120) | único, guardado en minúsculas |
+| password_hash | varchar(100) | BCrypt. **Nunca** sale del servidor |
+| avatar_url | varchar(300) | ruta relativa o null |
+| created_at, updated_at | bigint | ms |
+
+**sessions** (solo servidor)
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| token | varchar(64) PK | aleatorio |
+| user_id | bigint FK → users | |
+| created_at | bigint | |
+
+**categories** (fijas; se crean al arrancar el servidor)
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | bigserial PK | |
+| name | varchar(40) | |
+| icon_url | varchar(300) | ruta relativa |
+| color_hex | char(7) | `#RRGGBB` |
+| sort_order | int | orden en los desplegables |
+
+**expense_groups**
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | bigserial PK | |
+| name | varchar(40) | |
+| type | varchar(10) | `GroupType` |
+| image_url | varchar(300) | ruta relativa o null |
+| invite_code | char(6) | único, 6 dígitos |
+| created_by | bigint FK → users | |
+| created_at, updated_at | bigint | |
+| deleted | boolean | por defecto false |
+
+**group_members**
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| group_id | bigint FK → expense_groups | PK compuesta (group_id, user_id) |
+| user_id | bigint FK → users | |
+| joined_at, updated_at | bigint | |
+
+**expenses**
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | bigserial PK | |
+| group_id | bigint FK, null | null = gasto personal |
+| created_by | bigint FK → users | |
+| payer_id | bigint FK → users | en los personales = created_by |
+| category_id | bigint FK → categories | |
+| concept | varchar(60) | |
+| description | varchar(300) | null |
+| amount_cents | bigint | > 0 |
+| expense_date | date | |
+| payment_method | varchar(10) | `PaymentMethod` |
+| receipt_url | varchar(300) | ruta relativa o null |
+| split_type | varchar(8) | `SplitType`; null en los personales |
+| created_at, updated_at | bigint | |
+| deleted | boolean | |
+
+Reglas: `group_id` es null ⇔ `split_type` es null. Si hay grupo, el pagador y los participantes son miembros, y las partes suman `amount_cents`.
+
+**expense_splits** (solo en gastos compartidos)
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| expense_id | bigint FK → expenses | PK compuesta (expense_id, user_id) |
+| user_id | bigint FK → users | |
+| amount_cents | bigint | ≥ 0 |
+| percent_bp | int | solo si `PERCENT`; si no, null |
+
+Al editar un gasto se sustituyen todas sus partes. Viajan dentro del JSON del gasto.
+
+**settlements**
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | bigserial PK | |
+| group_id | bigint FK → expense_groups | |
+| from_user_id | bigint FK → users | quien paga |
+| to_user_id | bigint FK → users | quien recibe |
+| amount_cents | bigint | > 0 |
+| settlement_date | date | |
+| note | varchar(100) | null |
+| created_by | bigint FK → users | |
+| created_at, updated_at | bigint | |
+| deleted | boolean | |
+
+**budgets** — **PENDIENTE** (ver la especificación, 6.12). Propuesta si se hace: `user_id`, `year`, `month`, `limit_cents`, `updated_at`; PK (`user_id`, `year`, `month`).
+
+## 3. Objetos JSON
+
+```jsonc
+// User
+{ "id": 7, "name": "Ana", "email": "ana@example.com", "avatarUrl": "images/3fa1c2.jpg", "updatedAt": 1765000000000 }
+
+// Category
+{ "id": 2, "name": "Restaurantes", "iconUrl": "images/categories/restaurants.png", "colorHex": "#E07A5F", "sortOrder": 2 }
+
+// Group
+{ "id": 3, "name": "Viaje a Sevilla", "type": "TRIP", "imageUrl": null, "inviteCode": "482913",
+  "createdBy": 7, "createdAt": 1765000000000, "updatedAt": 1765000000000, "deleted": false }
+
+// GroupMember
+{ "groupId": 3, "userId": 9, "joinedAt": 1765000000000, "updatedAt": 1765000000000 }
+
+// Expense compartido (en uno personal: groupId, splitType y splits son null)
+{ "id": 41, "groupId": 3, "createdBy": 7, "payerId": 7, "categoryId": 2,
+  "concept": "Cena", "description": null, "amountCents": 12000, "date": "2026-12-01",
+  "paymentMethod": "CARD", "receiptUrl": "images/9be2d0.jpg", "splitType": "EQUAL",
+  "splits": [
+    { "userId": 7,  "amountCents": 3000, "percentBp": null },
+    { "userId": 9,  "amountCents": 3000, "percentBp": null },
+    { "userId": 11, "amountCents": 3000, "percentBp": null },
+    { "userId": 12, "amountCents": 3000, "percentBp": null }
+  ],
+  "createdAt": 1765000000000, "updatedAt": 1765000000000, "deleted": false }
+
+// Settlement
+{ "id": 5, "groupId": 3, "fromUserId": 9, "toUserId": 7, "amountCents": 3000, "date": "2026-12-03",
+  "note": null, "createdBy": 9, "createdAt": 1765000000000, "updatedAt": 1765000000000, "deleted": false }
+
+// Error (cualquier respuesta 4xx o 5xx)
+{ "error": "SPLIT_MISMATCH", "message": "Las partes no suman el importe del gasto" }
+```
+
+## 4. SQLite (caché local)
+
+Mismas tablas y columnas que el servidor, con estas diferencias:
+- `_id` (de `BaseColumns`) guarda el **id del servidor** (`INTEGER PRIMARY KEY`, sin autoincremento).
+- No existen `sessions` ni `password_hash`.
+- `group_members` y `expense_splits` no tienen `_id`; usan una clave única (`group_id`, `user_id`) y (`expense_id`, `user_id`).
+- Booleanos como `INTEGER` 0/1; fechas como `TEXT` `yyyy-MM-dd`; marcas de tiempo como `INTEGER` (ms).
+- Lo que llega con `deleted: true` se borra de la tabla local (y, si es un gasto, también sus partes).
+- Las imágenes no van en la BD: se guardan como archivos (ver [arquitectura, §9](arquitectura.md#9-imágenes)).
+- `lastServerTime` (el `since` de la siguiente sincronización) va en `SharedPreferences` (`sync_prefs`).
+
+## 5. Endpoints
+
+Base: `BuildConfig.API_BASE_URL` (por ejemplo `http://10.0.2.2:8080/`).
+
+| Método | Ruta | Auth | Petición | Respuesta | Errores |
+|---|---|---|---|---|---|
+| GET | `/api/health` | No | — | `200 {"status":"ok"}` | — |
+| POST | `/api/auth/register` | No | `{name, email, password}` | `201 {token, user}` | 400 `VALIDATION_ERROR`, 409 `EMAIL_TAKEN` |
+| POST | `/api/auth/login` | No | `{email, password}` | `200 {token, user}` | 401 `BAD_CREDENTIALS` |
+| POST | `/api/auth/logout` | Sí | — | `204` | — |
+| GET | `/api/me` | Sí | — | `200 User` | 401 |
+| PUT | `/api/me` | Sí | `{name, avatarUrl}` | `200 User` | 400 |
+| GET | `/api/categories` | Sí | — | `200 [Category]` | — |
+| POST | `/api/images` | Sí | multipart, campo `file` (JPEG o PNG, ≤ 5 MB) | `201 {"url": "images/…"}` | 400, 413 `PAYLOAD_TOO_LARGE` |
+| GET | `/images/{archivo}` | No | — | la imagen | 404 |
+| POST | `/api/expenses` | Sí | `ExpenseRequest` | `201 Expense` | 400 `VALIDATION_ERROR` o `SPLIT_MISMATCH`, 403 `NOT_MEMBER` |
+| PUT | `/api/expenses/{id}` | Sí | `ExpenseRequest` | `200 Expense` | 403 `NOT_CREATOR`, 404 |
+| DELETE | `/api/expenses/{id}` | Sí | — | `204` | 403 `NOT_CREATOR`, 404 |
+| POST | `/api/groups` | Sí | `{name, type, imageUrl}` | `201 Group` | 400 |
+| PUT | `/api/groups/{id}` | Sí | `{name, type, imageUrl}` | `200 Group` | 403 `NOT_CREATOR` |
+| POST | `/api/groups/join` | Sí | `{code}` | `200 Group` (también si ya era miembro) | 404 `INVALID_CODE` |
+| POST | `/api/groups/{id}/settlements` | Sí | `{fromUserId, toUserId, amountCents, date, note}` | `201 Settlement` | 400, 403 `NOT_MEMBER` |
+| DELETE | `/api/settlements/{id}` | Sí | — | `204` | 403 `NOT_CREATOR` |
+| GET | `/api/sync?since={ms}` | Sí | — | `200 SyncResponse` | — |
+| GET | `/join/{code}` | No | — | página puente (F19, **PENDIENTE**) | — |
+
+Las imágenes de `/images/…` no piden token para que el `ImageLoader` sea sencillo: tienen nombres aleatorios (UUID) y solo las ve quien conoce la ruta. Es aceptable para el proyecto.
+
+**ExpenseRequest**
+
+```json
+{ "groupId": 3, "payerId": 7, "categoryId": 2, "concept": "Cena", "description": null,
+  "amountCents": 12000, "date": "2026-12-01", "paymentMethod": "CARD", "receiptUrl": null,
+  "splitType": "EQUAL",
+  "splits": [ { "userId": 7, "amountCents": 3000, "percentBp": null } ] }
+```
+
+En un gasto personal, `groupId`, `splitType` y `splits` van a `null` y el servidor pone `payerId` = el usuario del token. Al editar no se puede cambiar `groupId`.
+
+### 5.1 Sincronización
+
+`GET /api/sync?since=0` devuelve todo; las siguientes veces se envía el `serverTime` de la respuesta anterior.
+
+```json
+{ "serverTime": 1765000123456,
+  "users": [], "categories": [], "groups": [], "members": [], "expenses": [], "settlements": [] }
+```
+
+- Devuelve solo lo **visible para mí** con `updatedAt >= since`, **incluidos los borrados** (`deleted: true`):
+  - `users`: yo y los miembros de mis grupos.
+  - `groups`, `members` y `settlements`: los de mis grupos.
+  - `expenses`: mis gastos personales y los de mis grupos.
+  - `categories`: todas.
+- Se usa `>=` (no `>`): algo puede llegar repetido, pero no importa porque la app lo guarda con «insertar o reemplazar».
+- Cuando me uno a un grupo, la siguiente sincronización trae **todo** el contenido de ese grupo aunque sea antiguo (el servidor trata ese grupo como si `since` fuera 0).
+- La app guarda todo en una transacción y, después, guarda `serverTime`.
+
+## 6. Errores
+
+| HTTP | `error` | Cuándo |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | Un campo no es válido (el `message` dice cuál) |
+| 400 | `SPLIT_MISMATCH` | Las partes no suman el importe o hay participantes que no son miembros |
+| 401 | `UNAUTHORIZED` | Falta el token o no es válido → la app cierra la sesión |
+| 401 | `BAD_CREDENTIALS` | Correo o contraseña incorrectos |
+| 403 | `NOT_MEMBER` | No eres miembro del grupo |
+| 403 | `NOT_CREATOR` | Solo el creador puede hacerlo |
+| 404 | `NOT_FOUND` | No existe |
+| 404 | `INVALID_CODE` | Código de invitación incorrecto |
+| 409 | `EMAIL_TAKEN` | El correo ya está registrado |
+| 413 | `PAYLOAD_TOO_LARGE` | Imagen de más de 5 MB |
+| 500 | `INTERNAL_ERROR` | Error del servidor |
+
+## 7. Datos iniciales
+
+Categorías (id · nombre · color): 1 Alimentación `#2A9D8F` · 2 Restaurantes `#E07A5F` · 3 Transporte `#3D5A80` · 4 Ocio `#9B5DE5` · 5 Compras `#F4A261` · 6 Hogar `#8D6E63` · 7 Salud `#E63946` · 8 Suscripciones `#457B9D` · 9 Viajes `#00B4D8` · 10 Otros `#9E9E9E`.
+Iconos PNG servidos por el backend en `images/categories/`.
+
+## 8. Pruebas rápidas del backend
+
+```bash
+curl -X POST http://localhost:8080/api/auth/register -H "Content-Type: application/json" \
+     -d '{"name":"Ana","email":"ana@example.com","password":"12345678"}'
+curl "http://localhost:8080/api/sync?since=0" -H "Authorization: Bearer <token>"
+```
+
+## 9. Historial de cambios
+
+| Fecha | Cambio | Quién |
+|---|---|---|
+| 2026-12-05 | Primera versión (propuesta de contrato) | Marcos (con IA) |

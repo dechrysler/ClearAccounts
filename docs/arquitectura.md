@@ -1,0 +1,201 @@
+# Arquitectura y patrones — ClearAccounts
+
+> **Documento vivo.** Describe cómo está (o va a estar) construido el código. Si cambiáis algo de lo que pone aquí, actualizadlo en el mismo commit y apuntadlo en el [historial](#15-historial-de-cambios). Las plantillas de código de cada patrón están en la skill [`patrones-android`](../.agents/skills/patrones-android/SKILL.md).
+
+## 1. Visión general
+
+```text
+ Móvil (app Android, Java)                                   Servidor (Marcos)
+┌─────────────────────────────────────────────────┐        ┌──────────────────────────┐
+│ UI: Activities + Fragments + ListView/Adapters  │        │ Spring Boot (REST/JSON)  │
+│   │  (solo habla con los repositorios)          │        │  auth · gastos · grupos  │
+│   ▼                                             │ HTTPS  │  liquidaciones · sync    │
+│ Repositorios ──► ApiService (Retrofit + Gson) ──┼───────►│  imágenes                │
+│   │      └─────► DAOs ──► SQLite (caché local)  │  JSON  │      │                   │
+│   └────────────► ImageLoader ──► disco + memoria│        │      ▼                   │
+│ SyncJobService (JobScheduler) ──► SyncRepository│        │  PostgreSQL (Docker)     │
+│ NotificationHandler                             │        └──────────────────────────┘
+└─────────────────────────────────────────────────┘
+```
+
+## 2. Tecnologías y versiones
+
+| Pieza | Elección |
+|---|---|
+| Lenguaje | **Java** (compatibilidad 11). Nada de Kotlin ni Compose |
+| Interfaz | Layouts XML, AndroidX `AppCompatActivity` y `Fragment`, Material Components |
+| SDK | minSdk 30 (Android 11) · compileSdk y targetSdk 37 |
+| Build | Gradle 9.6 (Kotlin DSL) · AGP 9.5.3 · catálogo `gradle/libs.versions.toml` · JDK 25 para Gradle |
+| Red | Retrofit 3 + Gson (sesión 7b del curso) |
+| BD local | SQLite con `SQLiteOpenHelper` (sesión 8b). **Sin Room** |
+| Listas | `ListView` + `BaseAdapter` + `ViewHolder` (sesión 7). **Sin RecyclerView** en las listas de la rúbrica |
+| Segundo plano | `ExecutorService` (sesiones 6 y 8b) · `JobService` + `JobScheduler` (sesión 9). **Sin WorkManager**: la rúbrica pide JobService |
+| Notificaciones | `NotificationHandler` con canales (página de notificaciones del curso) |
+| Backend | Spring Boot + PostgreSQL (ver [§13](#13-backend-propuesta-de-marcos)) |
+
+### Dependencias aprobadas
+Ya están en el proyecto: appcompat, material, constraintlayout, activity, junit y espresso.
+
+Aprobadas para añadir cuando las necesite su funcionalidad:
+- `com.squareup.retrofit2:retrofit` y `com.squareup.retrofit2:converter-gson` (3.x) — F01.
+- `androidx.swiperefreshlayout:swiperefreshlayout` — listas (F04, F07).
+- `com.journeyapps:zxing-android-embedded` — QR (F18).
+
+**Cualquier otra dependencia: preguntar al equipo antes de añadirla** (regla del profesor).
+
+## 3. Reglas de código (del curso y del equipo)
+
+- Clases, métodos y variables en inglés; textos de la interfaz en `strings.xml` (español); comentarios en español.
+- Comentar cada clase y cada método público (Javadoc) explicando **qué hace y por qué**, sobre todo los conceptos de Android.
+- `findViewById` y listeners con lambdas (`v -> …`), como en las sesiones.
+- **Prohibido**:
+  - SQL en Activities o Fragments («no se permite escribir instrucciones SQL directamente desde MainActivity»).
+  - Red o base de datos en el hilo principal; descargar imágenes dentro de `getView()`.
+  - Crear Retrofit cada vez que se pulsa un botón.
+  - `double` o `float` para dinero.
+  - Activar HTTP sin cifrar «simplemente para solucionar un error de conexión».
+  - Guardar contraseñas o tokens en texto claro.
+- Antes de crear un modelo, mirar el JSON real que devuelve el backend: si los nombres no coinciden, Gson deja el campo a `null` sin avisar.
+- Comparar strings con `equals()` poniendo la constante delante: `Intent.ACTION_SEND.equals(action)`.
+- Los ids de recursos (`R.id.…`) no son constantes en este proyecto: usar `if / else if`, no `switch`.
+
+## 4. Paquetes y clases
+
+Paquete raíz `es.upm.clearaccounts`. Los nombres son una propuesta: quien implemente cada parte puede ajustarlos y actualiza este árbol.
+
+```text
+es.upm.clearaccounts
+├── ClearAccountsApp            Application: inicializa SessionManager, canales de notificación…
+├── data
+│   ├── model                   User, Category, Group, GroupMember, Expense, ExpenseSplit, Settlement
+│   │                           + enums GroupType, PaymentMethod, SplitType
+│   ├── remote                  RetrofitClient (único), ApiService (endpoints), AuthInterceptor, ApiErrors
+│   │   └── dto                 Peticiones y respuestas JSON (LoginRequest, AuthResponse, SyncResponse…)
+│   ├── local                   ClearAccountsContract, ClearAccountsDbHelper
+│   │   └── dao                 UserDao, CategoryDao, GroupDao, ExpenseDao, SettlementDao (interfaces)
+│   │                           + SQLiteUserDao, SQLiteExpenseDao… (implementaciones)
+│   ├── repository              AuthRepository, ExpenseRepository, GroupRepository, SyncRepository,
+│   │                           RepositoryCallback<T>, AppExecutors
+│   └── image                   ImageLoader (memoria + disco + descarga), ImageUtils (reducir y comprimir)
+├── domain                      Java puro con tests: Money, SplitCalculator, BalanceCalculator, MonthSummary
+├── session                     SessionManager (token en memoria o guardado), TokenCipher (Android Keystore)
+├── sync                        JobUtils, SyncJobService, ChangeNotifier (decide qué notificar)
+├── notifications               NotificationHandler (canales y notificaciones)
+├── ui
+│   ├── auth                    LoginActivity, RegisterActivity
+│   ├── main                    MainActivity, HomeFragment, ExpensesFragment, GroupsFragment, ProfileFragment
+│   ├── expense                 ExpenseDetailActivity, ExpenseFormActivity, ExpenseAdapter, SplitAdapter
+│   ├── group                   GroupDetailActivity, GroupFormActivity, GroupAdapter, DebtAdapter,
+│   │                           JoinGroupDialogFragment, SettlementDialogFragment, QrDialogFragment
+│   └── common                  DonutChartView, PhotoHelper (cámara y galería), ShareHelper
+└── util                        DateUtils, NetworkUtils
+```
+
+## 5. Capas y flujo de datos
+
+Patrón de la sesión 8b ampliado con red: **Modelo → Contract → DbHelper → DAO → Repositorio → UI**.
+
+- La **UI** solo habla con los **repositorios**; nunca con Retrofit ni con SQL directamente.
+- **Lecturas**: siempre de SQLite (a través de los DAOs). Por eso la app funciona sin conexión sin código extra.
+- **Escrituras** (crear, editar, borrar): repositorio → servidor → si va bien, guarda la respuesta en SQLite → avisa a la UI → la UI recarga desde SQLite. Sin conexión: error «Necesitas conexión».
+- **Sincronización**: `SyncRepository` → `GET /api/sync?since=…` → guarda todo en SQLite dentro de una transacción → guarda `serverTime` → devuelve qué hay nuevo (para las notificaciones).
+- La lógica de repartos y saldos vive en `domain/` (Java puro, sin Android) para probarla con JUnit.
+
+## 6. Hilos
+
+- `AppExecutors` tiene un `ExecutorService` compartido para red y base de datos, y un ejecutor del hilo principal (`Handler(Looper.getMainLooper())`).
+- Los repositorios hacen el trabajo en segundo plano (Retrofit con `execute()`, que es síncrono, **dentro** del executor) y entregan el resultado con `RepositoryCallback<T>` en el hilo principal.
+- En la UI, al recibir el resultado: en Activities `if (isFinishing() || isDestroyed()) return;` y en Fragments `if (!isAdded()) return;` (patrón de la sesión 8b).
+- `ImageLoader` usa su propio grupo pequeño de hilos (2).
+
+## 7. Red (Retrofit)
+
+- `RetrofitClient` con miembros `static final` (se crea una sola vez): `baseUrl(BuildConfig.API_BASE_URL)` (tiene que acabar en `/`), `GsonConverterFactory`, timeouts de 5 s (conexión) y 10 s (lectura).
+- `AuthInterceptor` (de OkHttp, que viene con Retrofit) añade `Authorization: Bearer <token>` si hay sesión.
+- `ApiService` refleja exactamente los endpoints de [modelo-datos-y-api.md](modelo-datos-y-api.md); las rutas se escriben sin `/` inicial (`"api/sync"`).
+- Respuestas: comprobar `isSuccessful()` y que `body()` no sea `null`. Con 401 → `SessionManager.logout()` y volver a Login. El resto de errores se leen del JSON `{error, message}`.
+
+## 8. Base de datos local (SQLite)
+
+- Archivo `clearaccounts.db`, versión 1. `ClearAccountsContract` (clase `final` con constructor privado) tiene una clase `…Entry implements BaseColumns` por tabla con los nombres de la tabla y de las columnas.
+- Las tablas son una copia de las del servidor (ver [modelo, §4](modelo-datos-y-api.md#4-sqlite-caché-local)): `_id` guarda el id del servidor.
+- Los DAOs usan `ContentValues`, `insertWithOnConflict(…, CONFLICT_REPLACE)` para guardar lo que llega del servidor, `query` con selección y argumentos (`"_id = ?"`), `Cursor` en try-with-resources y `getColumnIndexOrThrow`.
+- Si del servidor llega algo con `deleted: true`, se borra la fila local.
+- Al sincronizar, todo se guarda en una transacción (`beginTransaction` / `setTransactionSuccessful` / `endTransaction`).
+- **Migraciones**: como SQLite es solo una caché del servidor, al subir `DATABASE_VERSION` se borran y recrean las tablas y se fuerza una sincronización completa (no se pierde nada). Es una diferencia consciente con la sesión 8b (allí se usa `ALTER TABLE` porque los datos solo existen en el móvil) y hay que saber explicarla.
+- `SharedPreferences` (sesión 8a, siempre con `apply()`):
+  - `session_prefs`: token cifrado, id de usuario y si la sesión es persistente.
+  - `sync_prefs`: `lastServerTime` y hora de la última sincronización.
+  - `settings_prefs`: preferencias de notificaciones.
+
+## 9. Imágenes
+
+- Las URLs de imágenes que devuelve el backend son **rutas relativas** (`images/9b…e2.jpg`); la app les pone delante `BuildConfig.API_BASE_URL`. Así funcionan igual con el backend en local y en el servidor.
+- `ImageLoader.load(path, imageView, placeholderRes)`: pone el placeholder, guarda la ruta en el `tag` de la vista y busca en segundo plano: memoria (`LruCache`) → archivo en `getFilesDir()/images/` → descarga. Al terminar, solo pinta la imagen si el `tag` sigue siendo la misma ruta (las filas del `ListView` se reutilizan).
+- Así `getView()` nunca descarga nada (solo se la pide al loader) y las imágenes se ven sin conexión.
+- `SyncRepository` puede descargar de antemano las imágenes nuevas para que estén disponibles offline.
+- Subida: `ImageUtils` reduce la foto a 1280 px como máximo y la guarda en JPEG al 80 % → `POST /api/images` (multipart) → devuelve la ruta que se guarda en el gasto, el grupo o el usuario.
+- Fotos de cámara: se crea el archivo en `getCacheDir()/camera/` y se pasa su URI de `FileProvider` a la cámara (`ActivityResultContracts.TakePicture`). Galería: Photo Picker (`ActivityResultContracts.PickVisualMedia`), que no necesita permisos.
+
+## 10. Sincronización en segundo plano (JobService)
+
+- `JobUtils` (clase `final` con constructor privado, como en la sesión 9):
+  - `schedulePeriodicSync(ctx)`: `JOB_ID_PERIODIC = 1001`, `setPeriodic(15 * 60 * 1000L)` (mínimo de Android), `setRequiredNetworkType(NETWORK_TYPE_ANY)` y `setPersisted(true)` (necesita `RECEIVE_BOOT_COMPLETED`). Se programa al iniciar sesión y al abrir la app si no lo estaba.
+  - `scheduleSyncNow(ctx)`: `JOB_ID_NOW = 1002`, sin periodo y con `setOverrideDeadline(…)` corto, para «Sincronizar ahora». No se mezclan periodo y deadline en el mismo job.
+  - `cancelAll(ctx)` al cerrar sesión.
+- `SyncJobService extends JobService`: `onStartJob` se ejecuta en el hilo principal → manda la sincronización al executor, devuelve `true` y llama a `jobFinished(params, !ok)` al terminar; `onStopJob` cancela el `Future` y devuelve `true` (reintentar).
+- Manifest: `<service android:name=".sync.SyncJobService" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />`.
+- Tras sincronizar, `ChangeNotifier` mira qué es nuevo para el usuario actual y pide las notificaciones a `NotificationHandler` (reglas en la [especificación, 6.11](especificacion-funcional.md#611-notificaciones-f11)).
+- Demo: forzar el job con `adb shell cmd jobscheduler run -f es.upm.clearaccounts 1001`.
+
+## 11. Notificaciones
+
+- `NotificationHandler extends ContextWrapper` (patrón del curso) crea los canales `shared_expenses` (importancia alta), `settlements` y `budget` (normal) y construye las notificaciones con `Notification.Builder(context, channelId)` (API 26+, válido con minSdk 30).
+- Al pulsar: `PendingIntent.getActivity(…, FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE)` hacia el detalle.
+- Permiso `POST_NOTIFICATIONS` (Android 13+) pedido desde MainActivity con `registerForActivityResult(new ActivityResultContracts.RequestPermission(), …)`; si se deniega, la app sigue funcionando.
+- Cada notificación usa como id el del gasto o la liquidación (con una etiqueta por tipo), así no se duplican.
+
+## 12. Sesión, configuración y seguridad
+
+- **Sesión**: `SessionManager` guarda el token en memoria y, si se marcó «Mantener sesión», también cifrado en `session_prefs`. `TokenCipher` cifra con AES/GCM usando una clave del **Android Keystore** (la clave nunca sale del dispositivo). Nunca se guarda la contraseña. `session_prefs` se excluye de la copia de seguridad automática (la clave del Keystore no se copia y el token no se podría descifrar).
+- **Cerrar sesión**: `POST /api/auth/logout` (si hay conexión), borrar las `SharedPreferences`, `context.deleteDatabase("clearaccounts.db")`, borrar `files/images`, `JobUtils.cancelAll` y cancelar las notificaciones.
+- **URL del servidor**: en `local.properties` (no se sube a git): `clearaccounts.apiBaseUrl=http://10.0.2.2:8080/`. `app/build.gradle.kts` la lee y crea `BuildConfig.API_BASE_URL` (por defecto, la del emulador). Cada uno pone la suya.
+- **HTTP sin cifrar**: `res/xml/network_security_config.xml` lo permite **solo** para `10.0.2.2` y `localhost` (emulador contra backend local). El servidor de Marcos irá con HTTPS. Si para una prueba hace falta otra IP, se añade en local y no se sube.
+- **Repo público**: ningún secreto en git (contraseñas, tokens, `.env`, keystores, IP o credenciales del servidor).
+- **Manifest** (lo van completando las funcionalidades): permisos `INTERNET`, `ACCESS_NETWORK_STATE`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED` y `CAMERA`; el `FileProvider` (`${applicationId}.fileprovider`, rutas en `res/xml/file_paths.xml`); el `SyncJobService`. Solo `LoginActivity` (y la que reciba el enlace de F19) llevan `exported="true"`.
+- **Cámara y ZXing**: la librería del QR añade el permiso `CAMERA` al manifest. Si la app declara `CAMERA`, abrir la cámara del sistema exige tener el permiso concedido (si no, `SecurityException`). Por eso se pide `CAMERA` en tiempo de ejecución **siempre** antes de hacer una foto.
+
+## 13. Backend (propuesta de Marcos)
+
+Carpeta `backend/` de este repo (no entra en el ZIP de la entrega). Lo decide y mantiene Marcos; las convenciones detalladas están en la skill [`backend-spring`](../.agents/skills/backend-spring/SKILL.md).
+
+- Spring Boot (última versión estable) · Java 25 (o 21) · Maven con wrapper (`mvnw`).
+- Módulos: Spring Web, Spring Data JPA, Validation, driver de PostgreSQL y `spring-security-crypto` (solo para BCrypt, sin Spring Security completo).
+- Paquetes por funcionalidad (`auth`, `user`, `category`, `group`, `expense`, `settlement`, `sync`, `image`, `common`), cada uno con controller, service, repository, entidades y DTOs.
+- Login con **token opaco** (aleatorio) guardado en la tabla `sessions`; un `HandlerInterceptor` valida `Authorization: Bearer …`.
+- Imágenes en una carpeta del servidor (volumen de Docker), servidas en `/images/{archivo}` con nombres aleatorios (UUID).
+- PostgreSQL en Docker (`docker-compose.yml`); configuración por variables de entorno (`.env` no se sube; `.env.example` sí).
+- Esquema: `ddl-auto=update` para ir rápido, o Flyway si se prefiere tener el SQL versionado (decide Marcos y lo apunta aquí).
+- Despliegue: servidor de Marcos, detrás de un proxy con HTTPS.
+
+## 14. Decisiones y alternativas
+
+| Decisión | Alternativa descartada | Motivo |
+|---|---|---|
+| Retrofit + Gson | `HttpURLConnection` a mano | Se enseña en la sesión 7b y es menos código |
+| Retrofit `execute()` dentro de un `ExecutorService` | Solo `enqueue()` | Deja claro el «hilo en segundo plano» del requisito y sirve igual dentro del JobService |
+| JobService + JobScheduler | WorkManager (el profesor lo recomienda) | La rúbrica pide JobService explícitamente |
+| `ListView` + `BaseAdapter` | RecyclerView | La rúbrica dice «custom list view» |
+| Escrituras solo con conexión | Escritura offline con cola | Sin conflictos de sincronización; hay 12 días |
+| Repartos y saldos calculados en la app | En el servidor | Funcionan sin conexión y se prueban con JUnit; el servidor solo valida |
+| Token opaco en la BD | JWT | Más fácil de implementar y de explicar |
+| SQLite como caché (se recrea al cambiar de versión) | Migraciones con `ALTER TABLE` | El servidor tiene todos los datos |
+| Importes en céntimos (`long`) | `double` | Sin errores de redondeo |
+| Cargador de imágenes propio | Glide | Igual que la sesión 7 y necesario para el modo offline |
+| Rutas de imagen relativas | URLs absolutas | Funcionan igual con el backend local y el desplegado |
+
+## 15. Historial de cambios
+
+| Fecha | Cambio | Quién |
+|---|---|---|
+| 2026-12-05 | Primera versión | Marcos (con IA) |

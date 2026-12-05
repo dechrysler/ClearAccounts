@@ -1,0 +1,29 @@
+# Reglas de git del equipo ClearAccounts para Gemini CLI (AGENTS.md §3).
+#
+# IMPORTANTE: Gemini CLI todavía no carga las políticas que hay dentro del proyecto.
+# Para que se apliquen, copia este archivo a tu carpeta de usuario:
+#   Windows:      copy .gemini\policies\clearaccounts-git.toml %USERPROFILE%\.gemini\policies\
+#   macOS/Linux:  cp .gemini/policies/clearaccounts-git.toml ~/.gemini/policies/
+# Después, dentro de Gemini CLI, comprueba con /policies list que aparecen.
+# Gana la regla con la prioridad más alta.
+
+# Comandos de solo lectura: permitidos.
+[[rule]]
+toolName = "run_shell_command"
+commandPrefix = ["git status", "git diff", "git log", "git show", "git rev-parse", "git ls-files", "git blame"]
+decision = "allow"
+priority = 300
+
+# Cualquier cambio en git: preguntar al humano.
+[[rule]]
+toolName = "run_shell_command"
+commandPrefix = ["git add", "git commit", "git push", "git pull", "git fetch", "git merge", "git rebase", "git checkout", "git switch", "git branch", "git stash", "git reset", "git restore", "git revert", "git cherry-pick", "git tag", "git config", "git clean", "git rm", "git mv"]
+decision = "ask_user"
+priority = 200
+
+# Prohibido siempre: push forzado, saltarse los hooks y subir a main.
+[[rule]]
+toolName = "run_shell_command"
+commandRegex = '^(?:git push.*(?:--force| -f).*|.*--no-verify.*|git commit -n.*|git push.*main.*)$'
+decision = "deny"
+priority = 900

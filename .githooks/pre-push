@@ -1,0 +1,28 @@
+#!/bin/sh
+# ClearAccounts: impide subir cambios a main y a ramas que no son la tuya.
+# Tu rama se configura una vez con scripts/setup-dev.ps1 (o .sh), que hace:
+#   git config clearaccounts.mybranch dev/<tu-nombre>
+
+my_branch=$(git config --get clearaccounts.mybranch)
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  target=${remote_ref#refs/heads/}
+
+  if [ "$target" = "main" ]; then
+    echo "ERROR: no se puede hacer push a 'main'. Abre un Pull Request en GitHub." >&2
+    exit 1
+  fi
+
+  if [ -z "$my_branch" ]; then
+    echo "ERROR: no sé cuál es tu rama. Ejecuta scripts/setup-dev.ps1 (o .sh)" >&2
+    echo "o: git config clearaccounts.mybranch dev/<tu-nombre>" >&2
+    exit 1
+  fi
+
+  if [ "$target" != "$my_branch" ]; then
+    echo "ERROR: solo puedes subir a tu rama '$my_branch' (intentabas subir a '$target')." >&2
+    exit 1
+  fi
+done
+
+exit 0

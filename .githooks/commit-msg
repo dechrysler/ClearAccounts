@@ -1,0 +1,12 @@
+#!/bin/sh
+# ClearAccounts: rechaza los mensajes de commit vacíos (solo espacios o comentarios).
+
+msg_file="$1"
+
+if ! grep -v '^#' "$msg_file" | grep -q '[^[:space:]]'; then
+  echo "ERROR: el mensaje del commit está vacío." >&2
+  echo "Escribe qué has hecho, por ejemplo: F04: lista de gastos con imágenes" >&2
+  exit 1
+fi
+
+exit 0

@@ -3,13 +3,13 @@ plugins {
 }
 
 android {
-    namespace = "com.example.clearaccounts"
+    namespace = "es.upm.clearaccounts"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.example.clearaccounts"
+        applicationId = "es.upm.clearaccounts"
         minSdk = 30
         targetSdk = 37
         versionCode = 1
