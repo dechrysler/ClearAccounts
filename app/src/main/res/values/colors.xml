@@ -2,4 +2,10 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <!-- F02:Colores del login-->
+    <color name="login_primary">#168970</color>
+    <color name="login_text">#173A32</color>
+    <color name="login_secondary">#6F827D</color>
+    <color name="login_field_background">#F4F8F6</color>
+    <color name="login_field_border">#D7E4DF</color>
 </resources>

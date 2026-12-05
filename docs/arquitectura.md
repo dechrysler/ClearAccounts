@@ -36,6 +36,8 @@
 ### Dependencias aprobadas
 Ya están en el proyecto: appcompat, material, constraintlayout, activity, junit y espresso.
 
+F01.1 (05/12/2026): AppCompat **1.8.0**, Material Components **1.14.0** y ConstraintLayout **2.2.2**, fijadas en `gradle/libs.versions.toml`. Versiones estables comprobadas en las fuentes oficiales: [AppCompat](https://developer.android.com/jetpack/androidx/releases/appcompat), [Material](https://github.com/material-components/material-components-android/releases/tag/1.14.0) y [ConstraintLayout](https://developer.android.com/jetpack/androidx/releases/constraintlayout).
+
 Aprobadas para añadir cuando las necesite su funcionalidad:
 - `com.squareup.retrofit2:retrofit` y `com.squareup.retrofit2:converter-gson` (3.x) — F01.
 - `androidx.swiperefreshlayout:swiperefreshlayout` — listas (F04, F07).
@@ -199,3 +201,4 @@ Carpeta `backend/` de este repo (no entra en el ZIP de la entrega). Lo decide y 
 | Fecha | Cambio | Quién |
 |---|---|---|
 | 2026-12-05 | Primera versión | Marcos (con IA) |
+| 2026-12-05 | F01.1: actualización de AppCompat a 1.8.0, Material a 1.14.0 y ConstraintLayout a 2.2.2 | chrysler (con IA) |

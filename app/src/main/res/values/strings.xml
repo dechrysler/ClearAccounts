@@ -1,3 +1,11 @@
 <resources>
     <string name="app_name">ClearAccounts</string>
+    <string name="login_email_hint">Correo electronico</string>
+    <string name="login_password_hint">Contraseña</string>
+    <!-- F02:Parte visual-->
+    <string name="login_logo" translatable="false">CA</string>
+    <string name="login_subtitle">Organiza tus finanzas</string>
+    <string name="login_remember">Mantener sesion iniciada</string>
+    <string name="login_button">Iniciar sesion</string>
+    <string name="login_register">Crear una cuenta</string>
 </resources>
