@@ -34,6 +34,9 @@
 | Backend | Spring Boot + PostgreSQL (ver [§13](#13-backend-propuesta-de-marcos)) |
 
 ### Dependencias aprobadas
+
+> Esta lista y la regla de «preguntar antes» se refieren **solo a la app Android**. En el backend (`backend/`) rige la política de [§13](#13-backend-propuesta-de-marcos): se pueden usar librerías y starters conocidos y mantenidos del ecosistema Spring/Java, apuntándolos en ese apartado.
+
 Ya están en el proyecto: appcompat, material, constraintlayout, activity, junit y espresso.
 
 Aprobadas para añadir cuando las necesite su funcionalidad:
@@ -157,7 +160,7 @@ Patrón de la sesión 8b ampliado con red: **Modelo → Contract → DbHelper �
 
 ## 12. Sesión, configuración y seguridad
 
-- **Sesión**: `SessionManager` guarda el token en memoria y, si se marcó «Mantener sesión», también cifrado en `session_prefs`. `TokenCipher` cifra con AES/GCM usando una clave del **Android Keystore** (la clave nunca sale del dispositivo). Nunca se guarda la contraseña. `session_prefs` se excluye de la copia de seguridad automática (la clave del Keystore no se copia y el token no se podría descifrar).
+- **Sesión**: `SessionManager` guarda el token en memoria y, si se marcó «Mantener sesión», también cifrado en `session_prefs`. `TokenCipher` cifra con AES/GCM usando una clave del **Android Keystore** (la clave nunca sale del dispositivo). Nunca se guarda la contraseña. `session_prefs` se excluye de la copia de seguridad automática (la clave del Keystore no se copia y el token no se podría descifrar). El token es un **JWT que caduca a los 30 días**: cuando el servidor responde 401 (caducado o manipulado), la app borra la sesión y vuelve al login.
 - **Cerrar sesión**: `POST /api/auth/logout` (si hay conexión), borrar las `SharedPreferences`, `context.deleteDatabase("clearaccounts.db")`, borrar `files/images`, `JobUtils.cancelAll` y cancelar las notificaciones.
 - **URL del servidor**: en `local.properties` (no se sube a git): `clearaccounts.apiBaseUrl=http://10.0.2.2:8080/`. `app/build.gradle.kts` la lee y crea `BuildConfig.API_BASE_URL` (por defecto, la del emulador). Cada uno pone la suya.
 - **HTTP sin cifrar**: `res/xml/network_security_config.xml` lo permite **solo** para `10.0.2.2` y `localhost` (emulador contra backend local). El servidor de Marcos irá con HTTPS. Si para una prueba hace falta otra IP, se añade en local y no se sube.
@@ -170,11 +173,12 @@ Patrón de la sesión 8b ampliado con red: **Modelo → Contract → DbHelper �
 Carpeta `backend/` de este repo (no entra en el ZIP de la entrega). Lo decide y mantiene Marcos; las convenciones detalladas están en la skill [`backend-spring`](../.agents/skills/backend-spring/SKILL.md).
 
 - Spring Boot (última versión estable) · Java 25 (o 21) · Maven con wrapper (`mvnw`).
-- Módulos: Spring Web, Spring Data JPA, Validation, driver de PostgreSQL y `spring-security-crypto` (solo para BCrypt, sin Spring Security completo).
-- Paquetes por funcionalidad (`auth`, `user`, `category`, `group`, `expense`, `settlement`, `sync`, `image`, `common`), cada uno con controller, service, repository, entidades y DTOs.
-- Login con **token opaco** (aleatorio) guardado en la tabla `sessions`; un `HandlerInterceptor` valida `Authorization: Bearer …`.
+- Módulos: Spring Web, Spring Data JPA, Validation, **Spring Security + OAuth2 Resource Server** (JWT HS256) y driver de PostgreSQL.
+- Paquetes por funcionalidad (`auth`, `user`, `category`, `group`, `expense`, `settlement`, `sync`, `image`, `common`), cada uno con controller, service, repository, entidades y DTOs. La configuración de seguridad vive aparte, en `security/`.
+- Login con **JWT firmado HS256** (`iss=clearaccounts`, `sub` = id del usuario, `exp` = 30 días). No hay tabla `sessions`: el `JwtDecoder` valida la firma y la caducidad en cada petición y el usuario se lee del claim `sub`. El logout responde 204 pero no invalida el token (la app borra el suyo).
+- **Librerías en el backend**: se pueden usar librerías y herramientas ya hechas del ecosistema Spring/Java (Spring Security, starters de Spring Boot, etc.) en vez de programarlo a mano. Criterio: que sean conocidas y mantenidas, que se apunten en esta sección con para qué sirven y que el equipo sepa explicarlas.
 - Imágenes en una carpeta del servidor (volumen de Docker), servidas en `/images/{archivo}` con nombres aleatorios (UUID).
-- PostgreSQL en Docker (`docker-compose.yml`); configuración por variables de entorno (`.env` no se sube; `.env.example` sí).
+- PostgreSQL en Docker (`docker-compose.yml`); configuración por variables de entorno (`.env` no se sube; `.env.example` sí). La clave de los JWT es `JWT_SECRET` (en local hay un valor de desarrollo en `application.yml`; en el servidor es obligatoria una propia de al menos 32 bytes) y la duración se ajusta con `JWT_EXPIRATION_DAYS`.
 - Versiones elegidas (B01): **Spring Boot 4.2.0** y **Java 25**. En Boot 4 el starter web se llama `spring-boot-starter-webmvc`.
 - Esquema: **`ddl-auto=update`** (decidido por Marcos): Hibernate crea las tablas a partir de las clases `@Entity`. Sin Flyway.
 - Correo en desarrollo: **Mailpit** en Docker (SMTP `1025`, bandeja web `http://localhost:8025`). En el despliegue (B08) hará falta un SMTP real.
@@ -190,7 +194,7 @@ Carpeta `backend/` de este repo (no entra en el ZIP de la entrega). Lo decide y 
 | `ListView` + `BaseAdapter` | RecyclerView | La rúbrica dice «custom list view» |
 | Escrituras solo con conexión | Escritura offline con cola | Sin conflictos de sincronización; hay 12 días |
 | Repartos y saldos calculados en la app | En el servidor | Funcionan sin conexión y se prueban con JUnit; el servidor solo valida |
-| Token opaco en la BD | JWT | Más fácil de implementar y de explicar |
+| **JWT firmado HS256** con Spring Security + OAuth2 Resource Server | Token opaco guardado en `sessions` (lo anterior) | Decisión de Marcos: usar el estándar de Spring, sin tabla de sesiones ni interceptor propio; contra: el logout no invalida el token hasta que caduca (30 días) |
 | SQLite como caché (se recrea al cambiar de versión) | Migraciones con `ALTER TABLE` | El servidor tiene todos los datos |
 | Importes en céntimos (`long`) | `double` | Sin errores de redondeo |
 | Cargador de imágenes propio | Glide | Igual que la sesión 7 y necesario para el modo offline |
@@ -203,3 +207,4 @@ Carpeta `backend/` de este repo (no entra en el ZIP de la entrega). Lo decide y 
 | 2026-12-05 | Primera versión | Marcos (con IA) |
 | 2026-12-05 | §13: B01 hecho — Spring Boot 4.2.0, Java 25, `ddl-auto=update` y Mailpit | Marcos (con IA) |
 | 2026-12-05 | Fuera el canal de notificación de presupuesto (presupuestos descartados) | Marcos (con IA) |
+| 2026-12-05 | §13: Spring Security + JWT HS256 (OAuth2 Resource Server), sin tabla `sessions`, `JWT_SECRET` y política de librerías del backend; §2 aclara que las dependencias aprobadas son solo de la app Android | Marcos (con IA) |

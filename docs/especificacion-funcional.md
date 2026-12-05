@@ -61,7 +61,8 @@ Con Login (1) + Inserción/edición (1) + Fragments (1) + SQLite (2) ya se llega
 ### 4.2 RegisterActivity — F02
 - Campos: nombre, correo, contraseña, repetir contraseña y foto de perfil opcional (cámara o galería).
 - Validación: nombre de 2 a 40 caracteres, correo válido, contraseña de 8 caracteres o más y contraseñas iguales. Correo ya registrado → error 409.
-- Tras registrarse, la sesión queda iniciada y guardada (como si se marcara la casilla) y se abre MainActivity.
+- Tras pulsar «Registrarse», se abre la pantalla/diálogo de **introducir el código** de 6 dígitos que llega por correo (caduca a los 5 minutos, 5 intentos, botón «Reenviar código»). La cuenta se crea al introducir el código correcto y entonces la sesión queda iniciada y guardada (como si se marcara la casilla) y se abre MainActivity.
+- «Repetir contraseña» se comprueba solo en la app (el servidor no la recibe).
 
 ### 4.3 MainActivity — F01 (y F11)
 - `BottomNavigationView` con 4 pestañas (Inicio, Gastos, Grupos, Perfil) y un `FragmentContainerView`; cambia de fragment con `replace`.
@@ -318,3 +319,4 @@ Versión mejorada del PDF «Clear Balance — Plan de desarrollo» (la app se ll
 |---|---|---|
 | 2026-12-05 | Primera versión a partir del PDF y de las decisiones del equipo | Marcos (con IA) |
 | 2026-12-05 | Se descartan los presupuestos: fuera F20, el canal y la preferencia de notificación de presupuesto | Marcos (con IA) |
+| 2026-12-05 | F02: el registro pasa por un código de 6 dígitos enviado por correo; la cuenta se crea al confirmarlo | Marcos (con IA) |

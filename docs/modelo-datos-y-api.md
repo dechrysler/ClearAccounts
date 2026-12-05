@@ -12,7 +12,7 @@
 - Enumeraciones: texto en mayúsculas.
 - Imágenes: **rutas relativas** al servidor (`images/9b…e2.jpg`). La app les pone delante `BuildConfig.API_BASE_URL`.
 - Borrado lógico: lo que se sincroniza lleva `updatedAt` y `deleted`. Borrar = `deleted: true`, para que el borrado llegue a los demás móviles.
-- Autenticación: cabecera `Authorization: Bearer <token>` en todo `/api/**`, salvo registro, login y health.
+- Autenticación: cabecera `Authorization: Bearer <token>` en todo `/api/**`, salvo registro, login y health. El token es un **JWT** firmado con HS256 que **caduca a los 30 días**: si falta, está manipulado o ha caducado, el servidor responde 401 y la app vuelve al login.
 
 | Enum | Valores |
 |---|---|
@@ -35,13 +35,17 @@
 | avatar_url | varchar(300) | ruta relativa o null |
 | created_at, updated_at | bigint | ms |
 
-**sessions** (solo servidor)
+**pending_registrations** (solo servidor; registros a medias: el usuario **no** existe en `users` hasta que confirma el código que recibe por correo)
 
 | Columna | Tipo | Notas |
 |---|---|---|
-| token | varchar(64) PK | aleatorio |
-| user_id | bigint FK → users | |
-| created_at | bigint | |
+| email | varchar(120) PK | correo en minúsculas; solo puede haber uno pendiente por correo |
+| name | varchar(40) | nombre elegido |
+| password_hash | varchar(100) | BCrypt. **Nunca** sale del servidor |
+| code_hash | varchar(100) | BCrypt del código de 6 dígitos |
+| code_expires_at | bigint | ms; el código caduca a los 5 minutos |
+| failed_attempts | int | intentos fallidos; al 5.º se borra el registro pendiente |
+| created_at | bigint | ms |
 
 **categories** (fijas; se crean al arrancar el servidor)
 
@@ -163,7 +167,7 @@ No hay tabla de presupuestos: se descartaron (especificación, 6.12).
 
 Mismas tablas y columnas que el servidor, con estas diferencias:
 - `_id` (de `BaseColumns`) guarda el **id del servidor** (`INTEGER PRIMARY KEY`, sin autoincremento).
-- No existen `sessions` ni `password_hash`.
+- No existen `pending_registrations` ni `password_hash` (son cosas del servidor: la contraseña nunca se guarda), y **no hay tabla de sesiones**: el token es un JWT autoválido que la app guarda cifrado en `SharedPreferences`.
 - `group_members` y `expense_splits` no tienen `_id`; usan una clave única (`group_id`, `user_id`) y (`expense_id`, `user_id`).
 - Booleanos como `INTEGER` 0/1; fechas como `TEXT` `yyyy-MM-dd`; marcas de tiempo como `INTEGER` (ms).
 - Lo que llega con `deleted: true` se borra de la tabla local (y, si es un gasto, también sus partes).
@@ -177,9 +181,11 @@ Base: `BuildConfig.API_BASE_URL` (por ejemplo `http://10.0.2.2:8080/`).
 | Método | Ruta | Auth | Petición | Respuesta | Errores |
 |---|---|---|---|---|---|
 | GET | `/api/health` | No | — | `200 {"status":"ok"}` | — |
-| POST | `/api/auth/register` | No | `{name, email, password}` | `201 {token, user}` | 400 `VALIDATION_ERROR`, 409 `EMAIL_TAKEN` |
+| POST | `/api/auth/register` | No | `{name, email, password}` | `202 {message}` (envía un código al correo) | 400 `VALIDATION_ERROR`, 409 `EMAIL_TAKEN` |
+| POST | `/api/auth/register/verify` | No | `{email, code}` | `201 {token, user}` (crea la cuenta y devuelve un JWT) | 400 `WRONG_CODE`, 400 `CODE_EXPIRED`, 409 `EMAIL_TAKEN` |
+| POST | `/api/auth/register/resend` | No | `{email}` | `202 {message}` (código nuevo) | 400 `CODE_EXPIRED` |
 | POST | `/api/auth/login` | No | `{email, password}` | `200 {token, user}` | 401 `BAD_CREDENTIALS` |
-| POST | `/api/auth/logout` | Sí | — | `204` | — |
+| POST | `/api/auth/logout` | Sí | — | `204` (sin efecto en el servidor: la app borra su token) | 401 |
 | GET | `/api/me` | Sí | — | `200 User` | 401 |
 | PUT | `/api/me` | Sí | `{name, avatarUrl}` | `200 User` | 400 |
 | GET | `/api/categories` | Sí | — | `200 [Category]` | — |
@@ -233,10 +239,13 @@ En un gasto personal, `groupId`, `splitType` y `splits` van a `null` y el servid
 |---|---|---|
 | 400 | `VALIDATION_ERROR` | Un campo no es válido (el `message` dice cuál) |
 | 400 | `SPLIT_MISMATCH` | Las partes no suman el importe o hay participantes que no son miembros |
-| 401 | `UNAUTHORIZED` | Falta el token o no es válido → la app cierra la sesión |
+| 401 | `UNAUTHORIZED` | Falta el token, no es un JWT válido, ha caducado o está manipulado → la app cierra la sesión |
+| 400 | `WRONG_CODE` | Código de verificación incorrecto (el `message` dice cuántos intentos quedan) |
+| 400 | `CODE_EXPIRED` | No hay registro pendiente, el código ha caducado (5 min) o se agotaron los 5 intentos |
 | 401 | `BAD_CREDENTIALS` | Correo o contraseña incorrectos |
 | 403 | `NOT_MEMBER` | No eres miembro del grupo |
 | 403 | `NOT_CREATOR` | Solo el creador puede hacerlo |
+| 403 | `FORBIDDEN` | Autenticado pero sin permiso (regla general de seguridad) |
 | 404 | `NOT_FOUND` | No existe |
 | 404 | `INVALID_CODE` | Código de invitación incorrecto |
 | 409 | `EMAIL_TAKEN` | El correo ya está registrado |
@@ -250,9 +259,26 @@ Iconos PNG servidos por el backend en `images/categories/`.
 
 ## 8. Pruebas rápidas del backend
 
+Flujo de registro completo (en PowerShell, ver [`backend-guia.md`](backend-guia.md) para las comillas):
+
 ```bash
+# 1) Registro: responde 202 y envía un código de 6 dígitos al correo
 curl -X POST http://localhost:8080/api/auth/register -H "Content-Type: application/json" \
      -d '{"name":"Ana","email":"ana@example.com","password":"12345678"}'
+# El código se lee en Mailpit: http://localhost:8025
+
+# 2) Verificación: responde 201 con el JWT; la cuenta se crea aquí
+curl -X POST http://localhost:8080/api/auth/register/verify -H "Content-Type: application/json" \
+     -d '{"email":"ana@example.com","code":"123456"}'
+
+# 2b) Si el código no llega o caduca, se pide otro
+curl -X POST http://localhost:8080/api/auth/register/resend -H "Content-Type: application/json" \
+     -d '{"email":"ana@example.com"}'
+
+# 3) Con el JWT: datos del usuario y cierre de sesión
+curl http://localhost:8080/api/me -H "Authorization: Bearer <token>"
+curl -X POST http://localhost:8080/api/auth/logout -H "Authorization: Bearer <token>"
+
 curl "http://localhost:8080/api/sync?since=0" -H "Authorization: Bearer <token>"
 ```
 
@@ -262,3 +288,5 @@ curl "http://localhost:8080/api/sync?since=0" -H "Authorization: Bearer <token>"
 |---|---|---|
 | 2026-12-05 | Primera versión (propuesta de contrato) | Marcos (con IA) |
 | 2026-12-05 | Se quita la tabla `budgets` (presupuestos descartados) | Marcos (con IA) |
+| 2026-12-05 | B02: registro con código por correo (`pending_registrations`, `/register` 202, `/register/verify` 201, `/register/resend` 202) y errores `WRONG_CODE` y `CODE_EXPIRED` | Marcos (con IA) |
+| 2026-12-05 | Autenticación con **Spring Security + JWT HS256** (caducidad 30 días): fuera la tabla `sessions`, el logout ya no invalida el token en el servidor y 401 también si el JWT caduca o se manipula | Marcos (con IA) |
