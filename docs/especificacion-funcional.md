@@ -15,7 +15,7 @@ ClearAccounts es una app Android para **registrar gastos personales** y **dividi
 
 No es un producto final: el objetivo es cubrir la rúbrica con código sencillo que el equipo sepa explicar en la defensa.
 
-**Fuera de alcance:** varias monedas (todo en euros), OCR de tickets, bancos o pagos reales, crear o editar sin conexión, notificaciones push en tiempo real (FCM), salir de un grupo o borrarlo, varias cuentas en el mismo móvil, versión para tablet.
+**Fuera de alcance:** presupuestos y límites de gasto, varias monedas (todo en euros), OCR de tickets, bancos o pagos reales, crear o editar sin conexión, notificaciones push en tiempo real (FCM), salir de un grupo o borrarlo, varias cuentas en el mismo móvil, versión para tablet.
 
 ## 2. Requisitos de la asignatura y cómo los cubrimos
 
@@ -71,7 +71,7 @@ Con Login (1) + Inserción/edición (1) + Fragments (1) + SQLite (2) ya se llega
 
 ### 4.4 HomeFragment (Inicio) — F16
 - Selector de mes (‹ Diciembre 2026 ›).
-- **Mi gasto del mes** (ver 6.4) y, si se define, el presupuesto (**PENDIENTE**, ver 6.12).
+- **Mi gasto del mes** (ver 6.4).
 - Gráfico circular por categoría con leyenda (vista propia dibujada con `Canvas`, sin librerías).
 - Resumen de deudas de todos los grupos: «Te deben X € · Debes Y €».
 - Últimos 5 movimientos del mes (misma fila que la lista de Gastos) → ExpenseDetailActivity.
@@ -109,8 +109,7 @@ Con Login (1) + Inserción/edición (1) + Fragments (1) + SQLite (2) ya se llega
 
 ### 4.11 ProfileFragment (Perfil) — F17
 - Foto, nombre y correo (se pueden cambiar el nombre y la foto).
-- Presupuesto mensual (**PENDIENTE**).
-- Preferencias de notificaciones: interruptores para gastos compartidos, liquidaciones y presupuesto.
+- Preferencias de notificaciones: interruptores para gastos compartidos y liquidaciones.
 - Última sincronización y botón **Sincronizar ahora**.
 - **Cerrar sesión** (con confirmación): borra la sesión y todos los datos locales.
 
@@ -211,14 +210,13 @@ Lo calcula la app con los datos locales (`BalanceCalculator`, con tests JUnit); 
 |---|---|---|---|
 | Nuevo gasto compartido | Gastos compartidos (importancia alta) | Al sincronizar llega un gasto de un grupo, creado por otro, en el que tengo parte | ExpenseDetailActivity |
 | Liquidación | Liquidaciones (normal) | Al sincronizar llega una liquidación registrada por otro en la que pago o cobro | GroupDetailActivity |
-| Presupuesto | Presupuesto (normal) | **PENDIENTE** (6.12) | Inicio |
 
 - Ejemplo: «Ana ha añadido "Hotel" (240,00 €) en Viaje a Sevilla. Tu parte: 60,00 €».
 - Cada tipo se puede desactivar en Perfil. Nunca se notifica lo que ha hecho uno mismo.
 - Android 13+: hay que pedir el permiso `POST_NOTIFICATIONS`; si se deniega, la app funciona igual.
 
-### 6.12 Presupuesto — PENDIENTE
-Lo deciden Marcos y su compañero. Opciones habladas: (a) un límite global por mes (si un mes no tiene, se usa el del anterior), contando solo mi parte de los compartidos y avisando al 80 % y al 100 % una vez al mes; (b) global y por categoría; (c) quitarlo. Hasta que se decida, nadie implementa F20.
+### 6.12 Presupuesto — descartado
+El equipo decidió el 5/12/2026 no hacer presupuestos ni límites de gasto. Se mantiene el número de este apartado para no romper las referencias de los demás.
 
 ### 6.13 Sesión
 - Con «Mantener sesión iniciada»: el token (nunca la contraseña) se guarda cifrado con Android Keystore y la próxima vez se entra directamente.
@@ -278,7 +276,7 @@ Una funcionalidad = una petición al agente = un Pull Request. Usad el ID en las
 | F17 | Perfil: datos, foto, preferencias, sincronizar y cerrar sesión | PENDIENTE | F02, F11 | Media | Cerrar sesión borra los datos locales |
 | F18 | Invitación por QR | PENDIENTE | F07 | Media | Un móvil escanea el QR del otro y se une |
 | F19 | Invitación por enlace | PENDIENTE | F18, B08 | Baja | — |
-| F20 | Presupuesto + aviso | PENDIENTE | **decidir 6.12** | PENDIENTE | — |
+| ~~F20~~ | ~~Presupuesto + aviso~~ (descartado, ver 6.12) | — | — | — | — |
 | F21 | Pulido, pruebas y demo | Todos | Todo | Final | Guion de la demo ensayado |
 
 Mientras el backend no esté listo se puede avanzar con datos de prueba en SQLite (ver el encargo de F01) y con las clases de `domain/` (`SplitCalculator`, `BalanceCalculator`), que son Java puro y no dependen de nada.
@@ -289,7 +287,7 @@ Mientras el backend no esté listo se puede avanzar con datos de prueba en SQLit
 | Sáb 5/12 | Setup del repo, documentación y ramas |
 | Dom 6 – Lun 7 | F01 en main (chrysler). B01–B03 (Marcos). `SplitCalculator` y `BalanceCalculator` con tests |
 | Mar 8 – Vie 11 | F02–F10 y B04–B07; backend desplegado (B08) |
-| Sáb 12 – Lun 14 | F11–F18 (y F20 si se decide) |
+| Sáb 12 – Lun 14 | F11–F18 |
 | Mar 15 | **Congelación**: en main solo se arreglan errores. Prueba completa con 2 dispositivos y modo avión |
 | Mié 16 | Presentación (cada requisito → clase y método) y ensayo de 7–8 min |
 | Jue 17 | Margen. Entregar el ZIP de `app/src/main` + presentación antes de las 23:59 |
@@ -305,7 +303,6 @@ Mientras el backend no esté listo se puede avanzar con datos de prueba en SQLit
 Para forzar el JobService sin esperar 15 min: `adb shell cmd jobscheduler run -f es.upm.clearaccounts 1001`.
 
 ## 11. Pendientes
-- **Presupuesto** (6.12): Marcos y su compañero.
 - **Responsables** de F02–F18: reparto por áreas entre chrysler e ivan (Marcos hace el backend).
 - Fecha de la defensa.
 - Dispositivos de la demo y cómo se conectan al backend.
@@ -320,3 +317,4 @@ Versión mejorada del PDF «Clear Balance — Plan de desarrollo» (la app se ll
 | Fecha | Cambio | Quién |
 |---|---|---|
 | 2026-12-05 | Primera versión a partir del PDF y de las decisiones del equipo | Marcos (con IA) |
+| 2026-12-05 | Se descartan los presupuestos: fuera F20, el canal y la preferencia de notificación de presupuesto | Marcos (con IA) |

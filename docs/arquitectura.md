@@ -150,7 +150,7 @@ Patrón de la sesión 8b ampliado con red: **Modelo → Contract → DbHelper �
 
 ## 11. Notificaciones
 
-- `NotificationHandler extends ContextWrapper` (patrón del curso) crea los canales `shared_expenses` (importancia alta), `settlements` y `budget` (normal) y construye las notificaciones con `Notification.Builder(context, channelId)` (API 26+, válido con minSdk 30).
+- `NotificationHandler extends ContextWrapper` (patrón del curso) crea los canales `shared_expenses` (importancia alta) y `settlements` (normal) y construye las notificaciones con `Notification.Builder(context, channelId)` (API 26+, válido con minSdk 30).
 - Al pulsar: `PendingIntent.getActivity(…, FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE)` hacia el detalle.
 - Permiso `POST_NOTIFICATIONS` (Android 13+) pedido desde MainActivity con `registerForActivityResult(new ActivityResultContracts.RequestPermission(), …)`; si se deniega, la app sigue funcionando.
 - Cada notificación usa como id el del gasto o la liquidación (con una etiqueta por tipo), así no se duplican.
@@ -199,3 +199,4 @@ Carpeta `backend/` de este repo (no entra en el ZIP de la entrega). Lo decide y 
 | Fecha | Cambio | Quién |
 |---|---|---|
 | 2026-12-05 | Primera versión | Marcos (con IA) |
+| 2026-12-05 | Fuera el canal de notificación de presupuesto (presupuestos descartados) | Marcos (con IA) |

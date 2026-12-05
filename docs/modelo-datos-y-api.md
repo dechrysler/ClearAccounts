@@ -121,7 +121,7 @@ Al editar un gasto se sustituyen todas sus partes. Viajan dentro del JSON del ga
 | created_at, updated_at | bigint | |
 | deleted | boolean | |
 
-**budgets** — **PENDIENTE** (ver la especificación, 6.12). Propuesta si se hace: `user_id`, `year`, `month`, `limit_cents`, `updated_at`; PK (`user_id`, `year`, `month`).
+No hay tabla de presupuestos: se descartaron (especificación, 6.12).
 
 ## 3. Objetos JSON
 
@@ -261,3 +261,4 @@ curl "http://localhost:8080/api/sync?since=0" -H "Authorization: Bearer <token>"
 | Fecha | Cambio | Quién |
 |---|---|---|
 | 2026-12-05 | Primera versión (propuesta de contrato) | Marcos (con IA) |
+| 2026-12-05 | Se quita la tabla `budgets` (presupuestos descartados) | Marcos (con IA) |
