@@ -7,20 +7,28 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+
+import es.upm.clearaccounts.backend.security.SecurityConfig;
+import es.upm.clearaccounts.backend.user.UserRepository;
 
 /**
  * Test del {@link HealthController}.
  *
  * <p>Comprueba, sin arrancar el servidor entero ni necesitar PostgreSQL, que
- * {@code GET /api/health} responde 200 y devuelve {@code status = ok}. Es el
- * test más básico del backend y sirve para detectar que la configuración web
- * (controladores, JSON) funciona.</p>
+ * {@code GET /api/health} responde 200 y devuelve {@code status = ok} <b>sin token</b>
+ * (es una ruta pública en la configuración de seguridad). Es el test más básico del backend
+ * y sirve para detectar que la configuración web funciona.</p>
  */
 // @WebMvcTest arranca SOLO la parte web de Spring (controladores y MockMvc),
 // no la base de datos ni los servicios. Por eso este test no necesita Docker
 // ni PostgreSQL y puede correr en cualquier máquina o en la CI.
 @WebMvcTest(HealthController.class)
+// @Import trae la cadena de filtros real: así se demuestra que /api/health es pública.
+@Import(SecurityConfig.class)
 class HealthControllerTest {
 
 	/**
@@ -30,6 +38,20 @@ class HealthControllerTest {
 	 */
 	@Autowired
 	private MockMvc mockMvc;
+
+	/**
+	 * Repositorio de usuarios falso: SecurityConfig lo necesita para construir el
+	 * UserDetailsService del login, aunque este test no haga login.
+	 */
+	@MockitoBean
+	private UserRepository userRepository;
+
+	/**
+	 * Verificador de JWT falso: la cadena de filtros exige un JwtDecoder para arrancar. Al
+	 * mockearlo, el test sigue sin necesitar claves ni base de datos.
+	 */
+	@MockitoBean
+	private JwtDecoder jwtDecoder;
 
 	/**
 	 * Llama a {@code GET /api/health} y comprueba la respuesta.

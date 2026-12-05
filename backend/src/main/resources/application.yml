@@ -55,3 +55,17 @@ app:
     # Remitente que aparecerá en los correos que envíe el backend
     # (por ejemplo, el del código de verificación al registrarse, en B02).
     from: ${MAIL_FROM:no-reply@clearaccounts.local}
+
+  jwt:
+    # Clave secreta con la que se FIRMAN y se VERIFICAN los JWT (HS256).
+    # ¡IMPORTANTE! El valor por defecto es SOLO para desarrollo local (y para
+    # los tests): está escrito en el repositorio, que es público, así que
+    # cualquiera podría falsificar tokens si se usara en producción.
+    # En el servidor (B08) hay que definir la variable de entorno JWT_SECRET
+    # con una clave aleatoria de al menos 32 bytes; si es más corta, el
+    # backend NO arranca y lo dice con un mensaje claro (ver JwtService).
+    # Cómo generar una en PowerShell: ver backend/.env.example.
+    secret: ${JWT_SECRET:clearaccounts-dev-secret-solo-para-local-cambialo-en-produccion}
+    # Días que dura el token. Se puede cambiar con JWT_EXPIRATION_DAYS; si
+    # caduca, el servidor responde 401 y la app vuelve a pedir login.
+    expiration-days: ${JWT_EXPIRATION_DAYS:30}
