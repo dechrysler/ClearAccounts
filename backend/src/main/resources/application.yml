@@ -1,106 +1,54 @@
 # ============================================================================
 # Configuración del backend de ClearAccounts
 # ============================================================================
-# Este archivo (application.yml) sustituye al application.properties que genera
-# Spring Boot. Spring lo lee al arrancar y de ahí saca el puerto, la conexión a
-# PostgreSQL y el servidor de correo.
-#
-# La sintaxis ${VARIABLE:valor_por_defecto} significa: "usa la variable de
-# entorno VARIABLE si existe; si no, usa valor_por_defecto". Así el mismo código
-# funciona en local y en el servidor (con variables de entorno).
-#
-# Los SECRETOS (DB_PASSWORD y JWT_SECRET) son la excepción: se escriben como
-# ${VARIABLE}, SIN valor por defecto. El repositorio es público, así que un
-# valor por defecto escrito aquí lo podría leer cualquiera (y, con la clave del
-# JWT, fabricar tokens válidos). Si falta alguno, el backend NO arranca y dice
-# qué variable falta (lo comprueba ClearAccountsBackendApplication).
+# ${VARIABLE:valor} = usa la variable de entorno VARIABLE si existe; si no, el
+# valor por defecto. Los SECRETOS (DB_PASSWORD y JWT_SECRET) van sin valor por
+# defecto porque el repositorio es público: si faltan, el backend no arranca y
+# dice cuál falta (ClearAccountsBackendApplication).
 # ============================================================================
 
-# --- Servidor web (Tomcat, que viene dentro de Spring Boot) -----------------
 server:
-  # Puerto en el que escucha el servidor. En local será el 8080; en el servidor
-  # de despliegue se puede cambiar con la variable de entorno PORT.
   port: ${PORT:8080}
 
 spring:
-  # --- Archivo .env -----------------------------------------------------------
-  # Spring lee también el archivo ".env" de la carpeta desde la que se arranca
-  # (backend/) como si fuera un .properties: cada línea CLAVE=valor pasa a ser
-  # una propiedad más, y así ${JWT_SECRET} y ${DB_PASSWORD} se rellenan con lo
-  # que pongas allí. "optional:" = si no existe no es un error (en el servidor
-  # se usan variables de entorno de verdad). El .env NO se sube a git.
+  # Lee también backend/.env (si existe) como si fuera un .properties. Por eso
+  # hay que arrancar desde la carpeta backend/. El .env NO se sube a git.
   config:
     import: optional:file:.env[.properties]
 
-  # --- Base de datos PostgreSQL --------------------------------------------
   datasource:
-    # Dirección JDBC de la base de datos. "jdbc:postgresql://host:puerto/nombre"
-    # apunta al contenedor de PostgreSQL que levanta docker-compose.yml.
     url: ${DB_URL:jdbc:postgresql://localhost:5432/clearaccounts}
-    # Usuario y contraseña con los que nos conectamos. Deben coincidir con los
-    # del contenedor (ver docker-compose.yml y .env.example).
-    # La contraseña NO tiene valor por defecto: sale de DB_PASSWORD (.env).
     username: ${DB_USER:clearaccounts}
     password: ${DB_PASSWORD}
 
-  # --- JPA / Hibernate (la capa que traduce objetos Java a tablas SQL) ------
   jpa:
     hibernate:
-      # "update" hace que Hibernate cree o modifique las tablas automáticamente
-      # a partir de las clases @Entity. Es cómodo para desarrollar el proyecto;
-      # en producción de verdad se usarían migraciones (Flyway).
+      # Hibernate crea o amplía las tablas a partir de las clases @Entity (sin
+      # Flyway, decisión de Marcos). Nunca borra columnas ni tablas.
       ddl-auto: update
-    # open-in-view a false evita que Hibernate mantenga la conexión abierta
-    # mientras se genera la respuesta: es la configuración recomendada.
+    # No mantener la conexión abierta mientras se escribe la respuesta.
     open-in-view: false
-    # show-sql a false para no llenar la consola con cada consulta SQL.
-    show-sql: false
 
-  # --- Correo (Mailpit en desarrollo) ---------------------------------------
+  # Correo: en local, Mailpit (bandeja web en http://localhost:8025).
   mail:
-    # Servidor SMTP. Mailpit es un "buzón de pruebas": recibe los correos y los
-    # muestra en una web, sin enviarlos a Internet de verdad.
     host: ${MAIL_HOST:localhost}
-    # Puerto SMTP estándar de Mailpit. No hace falta usuario ni contraseña ni
-    # TLS porque es un servidor local de pruebas.
     port: ${MAIL_PORT:1025}
 
-# --- Documentación interactiva de la API (springdoc + Swagger UI) ----------
-# springdoc es una librería que LEE los controladores (@RestController, @Operation…)
-# al arrancar y genera solo un documento OpenAPI en JSON que describe la API.
-# Swagger UI es la página web que muestra ese JSON y deja probar los endpoints.
-# Ojo: la documentación se genera del código, pero el CONTRATO de verdad sigue
-# siendo docs/modelo-datos-y-api.md: si el JSON y el documento no coinciden,
-# manda el documento y se corrige el código.
+# Documentación de la API (/v3/api-docs y /swagger-ui.html). En el servidor de
+# despliegue (B08) se apaga con SWAGGER_ENABLED=false.
 springdoc:
   api-docs:
-    # Ruta del documento OpenAPI en JSON (la que consumen otras herramientas).
-    path: /v3/api-docs
-    # Se puede apagar en el servidor de despliegue (B08) con SWAGGER_ENABLED=false.
     enabled: ${SWAGGER_ENABLED:true}
   swagger-ui:
-    # Página interactiva. /swagger-ui.html redirige a /swagger-ui/index.html.
-    path: /swagger-ui.html
-    # Se puede apagar en el servidor de despliegue (B08) con SWAGGER_ENABLED=false.
     enabled: ${SWAGGER_ENABLED:true}
-    # Guarda en el navegador el token que se pega en el botón "Authorize", para no
-    # tener que volver a pegarlo al recargar. Solo afecta a tu navegador.
+    # El navegador recuerda el token pegado en «Authorize» al recargar.
     persist-authorization: true
 
-# --- Configuración propia de la aplicación ---------------------------------
 app:
   mail:
-    # Remitente que aparecerá en los correos que envíe el backend
-    # (por ejemplo, el del código de verificación al registrarse, en B02).
     from: ${MAIL_FROM:no-reply@clearaccounts.local}
-
   jwt:
-    # Clave secreta con la que se FIRMAN y se VERIFICAN los JWT (HS256).
-    # ¡IMPORTANTE! NO hay valor por defecto: JWT_SECRET se define en
-    # backend/.env (local) o como variable de entorno (servidor). Si falta, el
-    # backend NO arranca; si tiene menos de 32 bytes, tampoco (ver JwtService).
-    # Cómo generar una: ver backend/.env.example (48 bytes aleatorios en Base64).
+    # Clave con la que se firman y verifican los JWT. Obligatoria y de al menos
+    # 32 bytes (ver JwtService y backend/.env.example).
     secret: ${JWT_SECRET}
-    # Días que dura el token. Se puede cambiar con JWT_EXPIRATION_DAYS; si
-    # caduca, el servidor responde 401 y la app vuelve a pedir login.
     expiration-days: ${JWT_EXPIRATION_DAYS:30}

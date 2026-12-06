@@ -6,9 +6,55 @@ defender el código. No sustituye a la documentación del contrato
 ([`modelo-datos-y-api.md`](modelo-datos-y-api.md)): la complementa explicando **por qué** y
 **en qué orden** leer el código.
 
-> Estado: cubre lo hecho hasta **B02**, con la autenticación migrada a **Spring Security +
-> JWT**: registro con código por correo, login, `GET /api/me` y logout (sin tabla de
-> sesiones).
+> Estado: cubre lo hecho hasta **B02.6**: registro con código por correo, login,
+> `GET /api/me` y logout (sin tabla de sesiones), con JWT validado por Spring Security.
+
+## Arrancar el backend en otro ordenador (equipo de Android)
+
+Para que quien hace la app pueda probarla contra el backend real en su propio ordenador.
+
+**Requisitos**: Git, Java 25 (JDK) y Docker Desktop **abierto** (el icono de la ballena
+tiene que estar quieto, no arrancando).
+
+```powershell
+git clone https://github.com/dechrysler/ClearAccounts.git
+cd ClearAccounts
+git switch dev/marcos          # o main, cuando se fusione
+cd backend
+Copy-Item .env.example .env
+```
+
+1. Abre `backend/.env` y rellena:
+   - `DB_PASSWORD`: la contraseña que quieras para tu PostgreSQL local.
+   - `JWT_SECRET`: una clave aleatoria. Genérala con esta línea y pega el resultado:
+
+   ```powershell
+   [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))
+   ```
+
+2. Levanta PostgreSQL y Mailpit y arranca el backend (déjalo abierto):
+
+   ```powershell
+   docker compose up -d
+   .\mvnw.cmd spring-boot:run
+   ```
+
+3. Comprueba que funciona:
+   - <http://localhost:8080/api/health> → `{"status":"ok"}`
+   - <http://localhost:8080/swagger-ui.html> → probar la API desde el navegador (§6)
+   - <http://localhost:8025> → Mailpit: aquí llegan los correos con el código de registro
+
+**Desde el emulador de Android** el ordenador se llama `10.0.2.2`, no `localhost`: la URL
+base de la app es `http://10.0.2.2:8080/`.
+
+Problemas típicos:
+
+| Síntoma | Causa y solución |
+|---|---|
+| `docker compose` falla o dice que no encuentra el motor | Docker Desktop está apagado: ábrelo y espera a que arranque |
+| `port is already allocated` o el backend no arranca por el 5432 o el 8080 | Otro programa usa ese puerto (otro PostgreSQL local, otro backend): ciérralo |
+| El backend dice `Faltan variables obligatorias: [...]` | Falta `backend/.env` o una de sus variables, o arrancaste desde otra carpeta: hazlo desde `backend/` |
+| `password authentication failed` | El volumen de PostgreSQL se creó con otra contraseña: `docker compose down -v` (borra los datos locales) y vuelve a empezar |
 
 ## 1. Conceptos mínimos
 
@@ -50,24 +96,39 @@ defender el código. No sustituye a la documentación del contrato
   y la caducidad del JWT y, si está bien, apunta quién es el usuario en el
   `SecurityContext`. Si no, corta la petición con 401 antes de llegar al controlador.
   Por eso los errores 401/403 de seguridad **no** los genera `GlobalExceptionHandler` (que
-  solo ve lo que lanzan los controladores), sino `RestAuthenticationEntryPoint` y
-  `RestAccessDeniedHandler`.
+  solo ve lo que lanzan los controladores), sino dos pequeñas lambdas de `SecurityConfig`
+  que escriben el JSON de error (`writeError`).
+- **Resource server**: una API que acepta tokens `Bearer` en cada petición. Spring Security
+  guarda ahí (`oauth2ResourceServer`) su validación de JWT, aunque nosotros **no** usemos
+  OAuth: solo aprovechamos el filtro que lee la cabecera, comprueba la firma y rellena el
+  `SecurityContext`.
 - **`SecurityContext`, `Authentication` y `@AuthenticationPrincipal`**: el
   `SecurityContext` es "quién ha hecho esta petición". Lo que hay dentro es un
   `Authentication` (autenticado o no) con un *principal* (el usuario). En `GET /api/me` el
-  controlador lo recibe con `@AuthenticationPrincipal Jwt jwt` y saca el id de
-  `jwt.getSubject()`.
-- **`UserDetailsService`, `AuthenticationManager` y `DaoAuthenticationProvider`**: son las
-  piezas del login. `DbUserDetailsService` busca al usuario por correo en nuestra tabla y
-  devuelve un `UserDetails` (con el hash de la contraseña). `DaoAuthenticationProvider` lo
-  compara con BCrypt. `AuthenticationManager` es la fachada que llama a todo lo anterior:
-  `authenticate(correo, contraseña)` responde "autenticado" o lanza un error.
+  controlador lo recibe con `@AuthenticationPrincipal Jwt jwt` y saca el id con
+  `CurrentUser.id(jwt)`.
+- **Login a mano**: no usamos `AuthenticationManager` ni `UserDetailsService`. `AuthService.login`
+  busca al usuario con `UserRepository.findByEmail` y compara con `passwordEncoder.matches`.
+  Así hay una sola forma de comprobar contraseñas y menos piezas que explicar.
+- **Ataque de tiempo y hash ficticio**: si el correo no existe y respondemos al instante,
+  mientras que con un correo real BCrypt tarda ~100 ms, midiendo el tiempo se averigua qué
+  correos tienen cuenta. Por eso, cuando el usuario no existe, `login` compara igualmente
+  contra un **hash ficticio** (`dummyHash`): tarda lo mismo y la respuesta (401
+  `BAD_CREDENTIALS`) es idéntica.
 - **STATELESS y CSRF**: la seguridad es *sin estado* (el servidor no guarda sesión: cada
   petición se autentica con su JWT) y con CSRF desactivado, porque CSRF protege formularios
   que usan cookies de navegador y aquí no hay cookies.
+- **Margen de 60 s del `exp`**: el validador de JWT de Spring acepta tokens hasta 60 s
+  después de su caducidad, para tolerar relojes desajustados entre máquinas. Es la
+  configuración por defecto y la dejamos así.
+- **202 frente a 201**: `201 Created` = "he creado el recurso" (verify crea la cuenta);
+  `202 Accepted` = "he recibido la petición pero aún no está hecho" (register solo
+  envía un código; la cuenta no existe todavía).
 - **Transacción**: un bloque de operaciones de base de datos que se guarda **entero o
-  nada** (`@Transactional`). Si salta una excepción, se deshace (rollback). Hay una
-  excepción curiosa en `verify`: ver el comentario de `AuthService.verify`.
+  nada** (`@Transactional`). Si salta una excepción, se deshace (rollback). Ojo: por
+  defecto **solo se deshace con `RuntimeException`** (las excepciones comprobadas confirman
+  igualmente). Hay una excepción curiosa en `verify`: ver el comentario de
+  `AuthService.verify`.
 
 ## 2. Las tablas de B02
 
@@ -80,9 +141,8 @@ users                                   pending_registrations
 | password_hash varchar(100)     |      | code_hash     varchar(100)     |
 | avatar_url    varchar(300)     |      | code_expires_at bigint         |
 | created_at    bigint           |      | failed_attempts int            |
-| updated_at    bigint           |      | created_at    bigint           |
-+--------------------------------+      | last_sent_at  bigint (null=0)  |
-                                        | resend_count  int    (null=0)  |
+| updated_at    bigint           |      | last_sent_at  bigint           |
++--------------------------------+      | resend_count  int              |
                                         +--------------------------------+
                                                 (se borra al confirmar el código:
                                                  los datos pasan a users)
@@ -93,9 +153,12 @@ No hay tabla `sessions`: el JWT no se guarda en el servidor, se valida con su fi
 - Un usuario puede tener varios JWT a la vez (varios móviles): no se guarda ninguno.
 - Un correo puede tener **como mucho un** registro pendiente (su email es la PK).
 - La cuenta no existe en `users` hasta que se acierta el código.
-- `last_sent_at` y `resend_count` sirven para los límites de envío (§3.1 y §8). Admiten
-  `null` porque `ddl-auto=update` las añadió a una tabla que ya tenía filas; `null` cuenta
-  como 0.
+- `last_sent_at` y `resend_count` sirven para los límites de envío (§3.1 y §8).
+- Una pendiente **agotada** (5 fallos, código caducado o más de 3 reenvíos) no se borra:
+  queda en la tabla, responde `CODE_EXPIRED` y conserva `last_sent_at`. Las pendientes
+  abandonadas tampoco se limpian: se quedan en la tabla (aceptado en este proyecto).
+- Hasta el despliegue (B08) no se escribe código para filas antiguas: si una entidad
+  cambia de forma incompatible, se recrea la BD local con `docker compose down -v`.
 
 ## 3. Flujos paso a paso
 
@@ -123,19 +186,20 @@ No hay tabla `sessions`: el JWT no se guarda en el servidor, se valida con su fi
 2. `AuthController.verify(...)` → `AuthService.verify(...)` (transacción con
    `noRollbackFor = ApiException.class`).
 3. El servicio:
-   - si no hay pendiente, ha caducado o ya hay 5 fallos → borra la pendiente y 400
-     `CODE_EXPIRED`;
+   - si no hay pendiente, ha caducado o ya hay 5 fallos → 400 `CODE_EXPIRED` (la pendiente
+     **no** se borra: queda agotada);
    - si el código no coincide → suma un intento (y lo guarda), y responde 400
-     `WRONG_CODE` con los intentos que quedan; al 5.º fallo borra la pendiente;
+     `WRONG_CODE` con los intentos que quedan; el 5.º fallo la deja agotada (sin borrarla);
    - si el código coincide pero la contraseña **no** es la de la pendiente → borra la
      pendiente y 400 `REGISTRATION_MISMATCH` (ver §8, secuestro previo de la cuenta);
-   - si todo coincide → crea el `User` en `users` con `saveAndFlush`, borra la pendiente,
+   - si todo coincide → crea el `User` en `users` con `saveAndFlush` (si dos `verify`
+     chocan con el UNIQUE del correo, se traduce a 409 `EMAIL_TAKEN`), borra la pendiente,
      firma un **JWT** con `JwtService` y responde **201** con `{token, user}`.
 4. A partir de aquí la app está autenticada: guarda el JWT y lo manda en cada petición.
 
 **Reenviar el código** (`POST /api/auth/register/resend` con `{email}`): genera un código
-nuevo (5 minutos) y lo envía, pero como máximo 3 veces (el 4.º borra la pendiente: 400
-`CODE_EXPIRED`), con 60 s entre correos (si no, 429) y **sin** devolver los intentos
+nuevo (5 minutos) y lo envía, pero como máximo 3 veces (el 4.º deja la pendiente agotada:
+400 `CODE_EXPIRED`), con 60 s entre correos (si no, 429) y **sin** devolver los intentos
 fallidos ya gastados.
 
 > Ojo con la transacción: guardar el intento fallido y lanzar la excepción en el mismo
@@ -147,12 +211,13 @@ fallidos ya gastados.
 
 1. `POST /api/auth/login` con `{email, password}`.
 2. `AuthController.login(...)` → `AuthService.login(...)`.
-3. El servicio llama a `authenticationManager.authenticate(...)`. Spring Security busca el
-   usuario por correo (`DbUserDetailsService`), compara la contraseña con el hash BCrypt
-   (`DaoAuthenticationProvider`) y lanza `BadCredentialsException` si algo no cuadra.
-4. Si falla, el servicio responde **401 `BAD_CREDENTIALS`** (mismo error para correo
+3. El servicio busca al usuario con `userRepository.findByEmail(...)` y compara la
+   contraseña con `passwordEncoder.matches(password, hash)`. Si el correo no existe,
+   compara contra `dummyHash` para tardar lo mismo (ataque de tiempo, §1).
+4. Si algo no cuadra, responde **401 `BAD_CREDENTIALS`** (mismo error para correo
    inexistente y contraseña mala: así no se puede averiguar qué correos están registrados).
-5. Si va bien, firma un **JWT** con `JwtService` y responde **200** con `{token, user}`.
+5. Si va bien, firma un **JWT** con `JwtService.generateToken` y responde **200** con
+   `{token, user}`.
 
 ### 3.4 Petición autenticada: `GET /api/me`
 
@@ -162,11 +227,12 @@ fallidos ya gastados.
    - comprueba que la ruta no es pública (no lo es);
    - valida con el `JwtDecoder` la firma HS256 y los datos: `iss` = `clearaccounts`,
      `exp` presente y no pasado, y `sub` presente y numérico;
-   - si falta, está manipulado, ha caducado o sus datos no cuadran, escribe el 401 JSON con
-     `RestAuthenticationEntryPoint` y no sigue;
+   - si falta, está manipulado, ha caducado o sus datos no cuadran, escribe el 401 JSON
+     (lambda de `SecurityConfig`) y no sigue;
    - si es válido, guarda la identidad en el `SecurityContext`.
-3. `UserController.me(@AuthenticationPrincipal Jwt jwt)` lee el id de `jwt.getSubject()` y
-   llama a `UserService.getById(...)`.
+3. `UserController.me(@AuthenticationPrincipal Jwt jwt)` saca el id con
+   `CurrentUser.id(jwt)` y llama a `UserService.getById(...)`. Si el usuario del token ya
+   no existe, responde 401.
 4. Responde **200** con el `UserDto` (`id, name, email, avatarUrl, updatedAt`).
 
 ### 3.5 Logout
@@ -188,20 +254,22 @@ fallidos ya gastados.
 3. `auth/PendingRegistration.java` + su repositorio: la tabla de registros a medias.
 4. `auth/RegisterRequest.java`, `VerifyRequest.java`, `LoginRequest.java`: las reglas de
    validación de entrada y las respuestas `AuthResponse` / `MessageResponse`.
-5. `auth/VerificationCodeGenerator.java` y `mail/EmailService.java`: las dos piezas "externas" del
-   flujo (aleatoriedad de los códigos y correo).
+5. `mail/EmailService.java`: el envío del correo (el código aleatorio se genera dentro de
+   `AuthService`, con `SecureRandom`).
 6. `auth/AuthService.java`: **el corazón**; léelo con los flujos de §3 al lado.
 7. `auth/AuthController.java`: cómo se conecta el HTTP con el servicio.
-8. `auth/JwtService.java`: cómo se firma un JWT (claims y HS256). Después,
-   `security/SecurityConfig.java` (qué rutas son públicas y cómo se valida el token:
-   firma y claims `iss`/`exp`/`sub`),
-   `security/DbUserDetailsService.java` + `AppUserDetails.java` (cómo se busca el usuario
-   para el login) y los dos handlers de error JSON.
-9. `user/UserController.java` + `user/UserService.java`: `/api/me` con
-   `@AuthenticationPrincipal Jwt`.
-10. `common/ApiException.java`, `ErrorResponse.java` y `GlobalExceptionHandler.java`: cómo
-    se convierten los errores en JSON.
-11. Tests: `backend/src/test/java/.../auth/AuthServiceTest.java`, `JwtServiceTest.java`,
+8. **Login**, en este orden: `AuthController.login` → `AuthService.login` →
+   `UserRepository.findByEmail` → `passwordEncoder.matches` / `dummyHash` →
+   `JwtService.generateToken`.
+9. `auth/JwtService.java`: cómo se firma un JWT (claims y HS256). Después,
+   `security/SecurityConfig.java` (qué rutas son públicas, cómo se valida el token con
+   `iss`/`exp`/`sub` y las lambdas que escriben los 401/403 en JSON).
+10. `common/CurrentUser.java`, `common/Emails.java` y `user/UserController.java` +
+    `user/UserService.java`: `/api/me` con `@AuthenticationPrincipal Jwt` y
+    `CurrentUser.id(jwt)`.
+11. `common/ApiException.java`, `ErrorResponse.java` y `GlobalExceptionHandler.java`: cómo
+    se convierten los errores en JSON (incluido el 409 `CONFLICT` genérico).
+12. Tests: `backend/src/test/java/.../auth/AuthServiceTest.java`, `JwtServiceTest.java`,
     `AuthControllerTest.java` y `security/JwtDecoderValidationTest.java`.
 
 ## 5. Cómo probarlo todo
@@ -308,13 +376,9 @@ docker exec -it clearaccounts-postgres psql -U clearaccounts `
   -c "select id,name,email,left(password_hash,7) from users;"
 ```
 
-Ya **no existe** la tabla `sessions`. Si en tu base de datos quedó la de la versión
-anterior, `ddl-auto=update` no la borra (nunca elimina tablas). No molesta, pero se puede
-quitar a mano (esto **no** lo ejecuta el agente; lo decide quien tenga la base de datos):
-
-```powershell
-docker exec clearaccounts-postgres psql -U clearaccounts -c "drop table if exists sessions;"
-```
+Si cambia la forma de una entidad y la base de datos local se queja (`ddl-auto=update`
+solo añade, nunca borra ni cambia columnas), recrea la BD local: `docker compose down -v`
+y `docker compose up -d` (borra los datos de prueba).
 
 Borrar un usuario de prueba:
 
@@ -331,8 +395,7 @@ docker exec clearaccounts-postgres psql -U clearaccounts -d clearaccounts `
 
 No necesitan base de datos, Docker ni `.env`: `AuthServiceTest` usa Mockito,
 `JwtServiceTest` y `JwtDecoderValidationTest` crean el servicio y el verificador a mano y
-`AuthControllerTest`/`HealthControllerTest` usan `@WebMvcTest` con la seguridad real (sin
-PostgreSQL). Las claves falsas que puedan necesitar están en
+`AuthControllerTest` usa `@WebMvcTest` con la seguridad real (sin PostgreSQL). Las claves falsas que puedan necesitar están en
 `src/test/resources/application.properties`.
 
 ## 6. Probar la API con Swagger (Swagger UI)
@@ -383,7 +446,8 @@ rutas responden 404.
 | 400 `VALIDATION_ERROR` | Falta un campo o no cumple las reglas (el `message` dice cuál) | Revisa el JSON: nombre 2–40, correo válido, contraseña 8–72 caracteres y como mucho 72 bytes (la ñ y las tildes cuentan 2) |
 | 409 `EMAIL_TAKEN` | Ese correo ya tiene cuenta | Inicia sesión o usa otro correo |
 | 400 `WRONG_CODE` | Código incorrecto; el `message` dice los intentos que quedan | Copia el código exacto del correo |
-| 400 `CODE_EXPIRED` | No hay registro pendiente, pasaron 5 minutos, se agotaron los 5 intentos o se pidieron más de 3 reenvíos | Vuelve a llamar a `/register` (o a `/register/resend` si aún quedan reenvíos) |
+| 400 `CODE_EXPIRED` | No hay registro pendiente, pasaron 5 minutos, se agotaron los 5 intentos o se pidieron más de 3 reenvíos | Vuelve a llamar a `/register` (si hace menos de 60 s del último correo, 429: espera) |
+| 409 `CONFLICT` | Choque genérico con la base de datos que ningún servicio ha traducido a un error propio | Mira el `message` y la consola del backend |
 | 400 `REGISTRATION_MISMATCH` | El código era bueno pero la contraseña no es la del registro (la pendiente se ha borrado) | Vuelve a registrarte y manda en `verify` la misma contraseña |
 | 429 `TOO_MANY_REQUESTS` | Pediste otro código al mismo correo hace menos de 60 s | Espera los segundos que dice el `message` |
 | 415 `UNSUPPORTED_MEDIA_TYPE` | El cuerpo no va como JSON | Añade `-H "Content-Type: application/json"` |
@@ -408,6 +472,7 @@ Cada defensa existe por un ataque concreto. Explicado sin jerga:
 | **Tokens con datos raros** | Un token bien firmado pero con otro emisor, sin caducidad (valdría para siempre) o con `sub = "abc"` (el controlador hace `Long.parseLong` y daba 500). | El `JwtDecoder` comprueba `iss`, que `exp` exista y que `sub` sea un número (`SecurityConfig.jwtDecoder`). Cualquier fallo → 401. |
 | **Contraseñas de más de 72 bytes** | BCrypt solo admite 72 bytes; en UTF-8 la ñ o una tilde ocupan 2. 72 «ñ» pasan `@Size(max = 72)` pero son 144 bytes: BCrypt lanzaba un error y el usuario veía un 500. | `@AssertTrue` que cuenta bytes en `RegisterRequest` y `VerifyRequest` → 400 `VALIDATION_ERROR` con un mensaje claro. |
 | **Dos `verify` a la vez** | Las dos comprueban que el correo está libre antes de que ninguna guarde; la segunda choca con el UNIQUE de `users.email` y daba 500. | `saveAndFlush` hace que el choque salte dentro de `verify`, y `GlobalExceptionHandler` lo convierte en 409 `EMAIL_TAKEN`. |
+| **Saltarse los límites borrando la fila** | Si la pendiente se borraba al 5.º fallo, al caducar o al pasar de 3 reenvíos, un `/register` inmediato la recreaba con intentos y reenvíos a 0 y **sin** espera de 60 s: se podía seguir probando códigos y enviando correos sin límite. | La pendiente **no se borra**: queda «agotada» (responde `CODE_EXPIRED`) y conserva `last_sent_at`, así que un `/register` inmediato da 429. Solo se borra al crear la cuenta y con `REGISTRATION_MISMATCH` (`AuthService`). |
 | **Cuerpo que no es JSON** | `Content-Type: text/plain` en el login daba 500 («error interno»), que no es verdad. | 415 `UNSUPPORTED_MEDIA_TYPE` en `GlobalExceptionHandler` (y 400 para parámetros de URL de tipo incorrecto o que faltan). |
 
 ### Pruebas de seguridad realizadas (2026-12-06)
@@ -428,6 +493,20 @@ ejecutar la versión vieja.
 | Arrancar el backend sin `.env` ni `JWT_SECRET` | arrancaba con la clave por defecto | no arranca: `Faltan variables obligatorias: [DB_PASSWORD, JWT_SECRET]...` |
 | `POST /api/auth/login` con `Content-Type: text/plain` | 500 `INTERNAL_ERROR` | 415 `UNSUPPORTED_MEDIA_TYPE` |
 
+**Bypass corregido en B02.6** (comprobado contra el backend real):
+
+| Ataque | Antes | Ahora |
+|---|---|---|
+| `/register`, 5 `verify` malos y otro `/register` inmediato | los 5 fallos borraban la fila y el `/register` daba 202 con otro correo y los intentos a 0 | 429 `TOO_MANY_REQUESTS`; solo hay 1 correo en Mailpit y `verify` responde `CODE_EXPIRED` |
+
+**Límites aceptados** (decisiones conscientes, no olvidos):
+
+- `/register` responde 409 `EMAIL_TAKEN` si el correo ya tiene cuenta, así que **revela si
+  un correo existe**. Se acepta porque la app necesita decirle al usuario que ya tiene
+  cuenta; el login, en cambio, no lo revela (§1, ataque de tiempo).
+- Las pendientes abandonadas (el usuario nunca confirma el código) **se quedan en la tabla**
+  `pending_registrations`: no hay tarea de limpieza.
+
 El login con 72 «ñ» no necesitaba cambios: BCrypt no lanza error al **comparar** (devuelve
 «no coincide»), así que responde 401 `BAD_CREDENTIALS`.
 
@@ -439,3 +518,4 @@ El login con 72 «ñ» no necesitaba cambios: BCrypt no lanza error al **compara
 | 2026-12-05 | Migración a Spring Security + JWT: cadena de filtros, `SecurityConfig`, `JwtService`, sin tabla `sessions` y logout sin efecto en el servidor | Marcos (con IA) |
 | 2026-12-06 | §6 nueva «Probar la API con Swagger»: springdoc genera `/v3/api-docs` y `/swagger-ui.html`, registro → JWT → botón **Authorize** → `/api/me`; aviso de que el token es un secreto y `SWAGGER_ENABLED=false` en el servidor | Marcos (con IA) |
 | 2026-12-06 | B02.5: arranque con `backend/.env` (sin secretos por defecto), `verify` con contraseña, límites de 60 s y 3 reenvíos, validación de `iss`/`exp`/`sub`, errores nuevos (`REGISTRATION_MISMATCH`, `TOO_MANY_REQUESTS`, `UNSUPPORTED_MEDIA_TYPE`), `TokenGenerator` → `VerificationCodeGenerator` y §8 nueva «Defensas de seguridad» con las pruebas realizadas | Marcos (con IA) |
+| 2026-12-06 | B02.6: sección «Arrancar el backend en otro ordenador»; login con BCrypt a mano (sin `AuthenticationManager` ni `UserDetailsService`) con `dummyHash`; handlers 401/403 como lambdas de `SecurityConfig`; `CurrentUser`/`Emails`; la pendiente agotada ya no se borra (bypass de los límites corregido); glosario ampliado | Marcos (con IA) |

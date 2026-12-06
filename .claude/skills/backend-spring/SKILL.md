@@ -18,8 +18,10 @@ Lo mantiene Marcos en `dev/marcos`. Es una propuesta: si Marcos decide otra cosa
 - Spring Boot (última versión estable de start.spring.io), Java 25 (o 21) y Maven con wrapper (`mvnw`, `mvnw.cmd`).
 - Dependencias:
   - `spring-boot-starter-webmvc`, `spring-boot-starter-data-jpa` y `spring-boot-starter-validation`;
-  - `spring-boot-starter-security` (login con `AuthenticationManager`, BCrypt, cadena de filtros);
+  - `spring-boot-starter-security` (BCrypt y cadena de filtros);
   - `spring-boot-starter-security-oauth2-resource-server` (valida los JWT con Nimbus, incluido);
+  - `spring-boot-starter-mail` (envío del código; en local lo recibe **Mailpit**);
+  - `springdoc-openapi-starter-webmvc-ui` (OpenAPI en `/v3/api-docs` y Swagger UI en `/swagger-ui.html`);
   - `postgresql` (runtime);
   - `spring-boot-starter-security-test` (solo test, para `jwt()` de MockMvc).
 - **Librerías en el backend**: se pueden usar librerías y herramientas ya hechas del ecosistema Spring/Java (Spring Security, starters de Spring Boot…) en vez de programarlo a mano. Criterio: que sean conocidas y mantenidas, que se apunten en `docs/arquitectura.md` §13 con para qué sirven y que el equipo sepa explicarlas. Sigue prohibido subir secretos al repositorio.
@@ -34,9 +36,10 @@ backend/
 ├── .env.example              variables de ejemplo (el .env real NO se sube: el repo es público)
 └── src/main/java/es/upm/clearaccounts/backend/
     ├── ClearAccountsBackendApplication.java
-    ├── common/      ApiException, ErrorResponse, GlobalExceptionHandler
-    ├── auth/        AuthController, AuthService, JwtService, PendingRegistration, DTOs
-    ├── security/    SecurityConfig, DbUserDetailsService, AppUserDetails, handlers JSON
+    ├── common/      ApiException, ErrorResponse, GlobalExceptionHandler, HealthController, OpenApiConfig, CurrentUser, Emails
+    ├── auth/        AuthController, AuthService, JwtService, PendingRegistration(+Repository), RegisterRequest, VerifyRequest, ResendCodeRequest, LoginRequest, AuthResponse, MessageResponse
+    ├── mail/        EmailService
+    ├── security/    SecurityConfig (cadena de filtros, JwtDecoder y errores 401/403 en JSON)
     ├── user/        User, UserRepository, UserController (/api/me), UserService, UserDto
     ├── category/    Category, CategoryRepository, CategorySeeder
     ├── group/       ExpenseGroup, GroupMember, repositorios, GroupController, GroupService
@@ -66,13 +69,13 @@ backend/
 - Registro verificado y login devuelven `{token, user}`, donde `token` es un **JWT firmado con HS256** (`JwtService`): `iss=clearaccounts`, `sub` = id del usuario, `email`, `iat` y `exp` = 30 días. No hay tabla `sessions`.
 - Contraseñas con `BCryptPasswordEncoder`; el correo se guarda en minúsculas y sin espacios.
 - `SecurityConfig` define la cadena de filtros:
-  - públicas: `GET /api/health`, `POST /api/auth/register`, `/api/auth/register/**`, `POST /api/auth/login` y `/error`;
+  - públicas: `GET /api/health`, `POST /api/auth/register`, `/api/auth/register/**`, `POST /api/auth/login`, `/error` y, solo por `GET`, las rutas de Swagger (`/v3/api-docs`, `/v3/api-docs/**`, `/swagger-ui.html`, `/swagger-ui/**`); con `SWAGGER_ENABLED=false` estas dan 404;
   - todo lo demás, autenticado con `Authorization: Bearer <jwt>`;
-  - `oauth2ResourceServer().jwt(...)` valida firma y caducidad con el `JwtDecoder` (misma clave que `JwtService`);
+  - `oauth2ResourceServer().jwt(...)` valida con el `JwtDecoder` (misma clave que `JwtService`): firma HS256, `iss` = `clearaccounts`, `exp` obligatorio y no pasado, y `sub` obligatorio y numérico;
   - sin sesión HTTP (STATELESS) y sin CSRF (la API no usa cookies).
-- Login: `AuthService` llama a `AuthenticationManager`, que carga el usuario con `DbUserDetailsService` y compara con BCrypt. Cualquier fallo → 401 `BAD_CREDENTIALS`.
-- `@AuthenticationPrincipal Jwt` da el token validado en los controladores; el id del usuario se lee de `jwt.getSubject()`.
-- Los filtros de seguridad van **antes** del `@RestControllerAdvice`: 401/403 se escriben con `RestAuthenticationEntryPoint` y `RestAccessDeniedHandler` en el JSON del contrato.
+- **Login a mano**: `AuthService.login` busca con `UserRepository.findByEmail` y compara con `passwordEncoder.matches`; si el correo no existe compara contra `dummyHash` (mismo tiempo de respuesta). Cualquier fallo → 401 `BAD_CREDENTIALS`. No hay `AuthenticationManager` ni `UserDetailsService`.
+- En los controladores: `@AuthenticationPrincipal Jwt jwt` y `CurrentUser.id(jwt)` para el id del usuario (nunca `Long.parseLong(jwt.getSubject())` suelto).
+- Los filtros de seguridad van **antes** del `@RestControllerAdvice`: los 401/403 los escriben dos lambdas de `SecurityConfig` (`writeError`) con el JSON del contrato.
 - `POST /api/auth/logout` responde 204 pero no invalida el JWT (la app borra su copia); el token sigue valiendo hasta `exp`.
 - Nunca escribas tokens, claves ni contraseñas en los logs.
 
@@ -80,6 +83,7 @@ backend/
 
 - `ApiException(status, code, message)` + `@RestControllerAdvice` → `{"error": "CODE", "message": "texto en español"}`.
 - Errores de validación → 400 `VALIDATION_ERROR` con el primer campo que falla.
+- `DataIntegrityViolationException` → 409 `CONFLICT` genérico en `GlobalExceptionHandler`. Cada servicio traduce sus casos concretos a un error propio (p. ej. `AuthService.verify` → `EMAIL_TAKEN`).
 - Códigos: los de la tabla de `docs/modelo-datos-y-api.md` §6.
 
 ## Reglas de negocio que comprueba el servidor
@@ -118,8 +122,11 @@ backend/
   - `DB_URL` (por defecto `jdbc:postgresql://localhost:5432/clearaccounts`), `DB_USER` y `DB_PASSWORD` (**obligatoria, sin valor por defecto**);
   - `JWT_SECRET` (**obligatoria, sin valor por defecto**: clave HS256 de al menos 32 bytes; en local va en `backend/.env`, en el servidor como variable de entorno) y `JWT_EXPIRATION_DAYS` (30 por defecto);
   - nunca se escribe un secreto como valor por defecto en `application.yml`: el repo es público. Los tests usan `src/test/resources/application.properties` con valores claramente falsos;
+  - `SWAGGER_ENABLED` (`true` por defecto; en el servidor de despliegue, `false`);
   - `APP_UPLOAD_DIR` (por defecto `./uploads`) y `PORT` (8080).
-- `spring.jpa.hibernate.ddl-auto=update` para ir rápido, o Flyway con migraciones SQL versionadas (decide Marcos y lo apunta en `docs/arquitectura.md` §13).
+- `spring.jpa.hibernate.ddl-auto=update` (decidido por Marcos; sin Flyway).
+- **Filas antiguas**: hasta el despliegue (B08) no se escribe código para filas antiguas (columnas que admitan `null`, migraciones…). Si una entidad cambia de forma incompatible, se recrea la BD local con `docker compose down -v`.
+- **Swagger mínimo**: `@Tag` en el controlador, `@Operation(summary)` en cada método y `@SecurityRequirements` vacío en los públicos. Sin `@ApiResponse`: los errores se documentan en el contrato.
 - `docker-compose.yml` con `postgres` (volumen persistente y variables desde `.env`). En el repo va `.env.example`, nunca `.env`.
 
 ## Tests
@@ -131,11 +138,11 @@ backend/
 ## Lista para un endpoint nuevo
 
 1. Contrato actualizado y aprobado (`docs/modelo-datos-y-api.md` + historial).
-2. DTO de petición y de respuesta.
-3. Reglas en el service (permisos, validaciones, `updatedAt`).
-4. Controller y códigos de error.
-5. Anotaciones de Swagger (`@Operation`, `@ApiResponse` por cada código y `@SecurityRequirements` si es público), y `@Schema` en los DTOs.
-6. Test y prueba con `curl`.
+2. **DTO** de petición y de respuesta como `record` (con las validaciones de `jakarta.validation`).
+3. **Controller fino** con `@Operation(summary)` (y `@SecurityRequirements` vacío si es público): solo HTTP, `@Valid` y el código de respuesta.
+4. **Service** con las reglas (permisos, validaciones, `updatedAt`) y `ApiException` para los errores previstos.
+5. **2–4 tests** de las reglas que pueden fallar (no de cada getter).
+6. **Contrato actualizado** (`docs/modelo-datos-y-api.md` y su historial) y prueba con `curl` o Swagger.
 7. Si afecta a la sincronización, `SyncService` actualizado.
 8. Aviso al equipo si cambia algo que use la app.
 

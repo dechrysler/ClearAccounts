@@ -6,92 +6,60 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 /**
- * Registro "a medias": alguien ha pedido crear una cuenta, pero todavía no ha
- * introducido el código que le llegó por correo.
+ * Registro a medias: alguien pidió una cuenta y aún no ha escrito el código del correo
+ * (tabla {@code pending_registrations}, solo del servidor).
  *
- * <p>Existe para que la tabla {@code users} no se llene de cuentas sin confirmar. Hasta
- * que el código es correcto, los datos (nombre, hash de la contraseña y código) viven
- * aquí; al confirmar se crea el {@code User}, se firma un JWT y se borra esta fila.
- * También permite reenviar el código y contar los intentos fallidos.</p>
- *
- * <p>La clave primaria es el propio correo: solo puede haber un registro pendiente por
- * correo, y registrar de nuevo ese correo lo sustituye.</p>
- *
- * <p>Corresponde a la tabla {@code pending_registrations} de
- * docs/modelo-datos-y-api.md §2. Es interna del servidor: nunca se devuelve en la API.</p>
+ * <p>Existe para que {@code users} no se llene de cuentas sin confirmar. La clave es el
+ * correo, así que hay como mucho una fila por correo. Las reglas que la usan están en
+ * {@link AuthService}.</p>
  */
 @Entity
 @Table(name = "pending_registrations")
 public class PendingRegistration {
 
-    /** Correo pendiente de confirmar; es la clave primaria. */
-    // @Id en un String: la PK es el texto del correo (varchar(120)), no un número.
     @Id
     @Column(length = 120)
     private String email;
 
-    /** Nombre que tendrá el usuario cuando confirme. */
     @Column(length = 40)
     private String name;
 
-    /** Hash BCrypt de la contraseña elegida (nunca en claro). */
+    /** Hash BCrypt de la contraseña elegida. */
     @Column(name = "password_hash", length = 100)
     private String passwordHash;
 
-    /** Hash BCrypt del código de 6 dígitos (nunca el código en claro). */
+    /** Hash BCrypt del código: quien lea la tabla no puede usarlo. */
     @Column(name = "code_hash", length = 100)
     private String codeHash;
 
-    /** Momento (ms) en que el código deja de valer: 5 minutos después de generarse. */
+    /** Milisegundos en que el código deja de valer. */
     @Column(name = "code_expires_at")
     private long codeExpiresAt;
 
-    /** Veces que se ha probado un código incorrecto (máximo 5). */
     @Column(name = "failed_attempts")
     private int failedAttempts;
 
-    /** Momento (ms) en que se pidió el registro. */
-    @Column(name = "created_at")
-    private long createdAt;
-
-    /**
-     * Momento (ms) del último correo con código, para exigir 60 s entre dos envíos.
-     *
-     * <p>Es {@code Long} (admite null) y no {@code long} a propósito: con
-     * {@code ddl-auto=update}, Hibernate añade la columna a una tabla que ya tiene filas y
-     * no puede ponerla NOT NULL sin valor por defecto. Esas filas antiguas quedan con null,
-     * que {@code AuthService} trata como 0 (nunca se envió nada).</p>
-     */
+    /** Milisegundos del último correo enviado; sirve para la espera entre envíos. */
     @Column(name = "last_sent_at")
-    private Long lastSentAt;
+    private long lastSentAt;
 
-    /**
-     * Cuántas veces se ha reenviado el código (máximo 3 por registro pendiente). Admite
-     * null por la misma razón que {@link #lastSentAt}; null cuenta como 0.
-     */
     @Column(name = "resend_count")
-    private Integer resendCount;
+    private int resendCount;
 
-    /**
-     * Constructor vacío que exige JPA.
-     *
-     * <p>Hibernate lo usa para reconstruir la entidad al leer de la base de datos.</p>
-     */
+    /** Constructor vacío que exige JPA para leer filas. */
     protected PendingRegistration() {
     }
 
     /**
-     * Crea un registro pendiente para un correo.
+     * Crea una fila nueva para un correo; el resto lo rellena {@link AuthService}.
      *
-     * <p>El resto de campos se rellenan desde el servicio con los setters.</p>
-     *
-     * @param email correo normalizado (minúsculas, sin espacios).
+     * @param email correo normalizado.
      */
     public PendingRegistration(String email) {
         this.email = email;
     }
 
-    /** @return el correo pendiente de confirmar. */
+    /** @return correo (clave primaria). */
     public String getEmail() {
         return email;
     }
@@ -106,73 +74,63 @@ public class PendingRegistration {
         this.name = name;
     }
 
-    /** @return hash BCrypt de la contraseña. */
+    /** @return hash de la contraseña. */
     public String getPasswordHash() {
         return passwordHash;
     }
 
-    /** @param passwordHash hash BCrypt de la contraseña. */
+    /** @param passwordHash hash de la contraseña. */
     public void setPasswordHash(String passwordHash) {
         this.passwordHash = passwordHash;
     }
 
-    /** @return hash BCrypt del código. */
+    /** @return hash del código. */
     public String getCodeHash() {
         return codeHash;
     }
 
-    /** @param codeHash hash BCrypt del código. */
+    /** @param codeHash hash del código. */
     public void setCodeHash(String codeHash) {
         this.codeHash = codeHash;
     }
 
-    /** @return milisegundos en que caduca el código. */
+    /** @return milisegundos de caducidad del código. */
     public long getCodeExpiresAt() {
         return codeExpiresAt;
     }
 
-    /** @param codeExpiresAt milisegundos en que caduca el código. */
+    /** @param codeExpiresAt milisegundos de caducidad del código. */
     public void setCodeExpiresAt(long codeExpiresAt) {
         this.codeExpiresAt = codeExpiresAt;
     }
 
-    /** @return intentos fallidos acumulados. */
+    /** @return intentos fallidos. */
     public int getFailedAttempts() {
         return failedAttempts;
     }
 
-    /** @param failedAttempts intentos fallidos acumulados. */
+    /** @param failedAttempts intentos fallidos. */
     public void setFailedAttempts(int failedAttempts) {
         this.failedAttempts = failedAttempts;
     }
 
-    /** @return milisegundos de creación del registro pendiente. */
-    public long getCreatedAt() {
-        return createdAt;
-    }
-
-    /** @param createdAt milisegundos de creación del registro pendiente. */
-    public void setCreatedAt(long createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    /** @return milisegundos del último envío de código (null = nunca). */
-    public Long getLastSentAt() {
+    /** @return milisegundos del último correo enviado. */
+    public long getLastSentAt() {
         return lastSentAt;
     }
 
-    /** @param lastSentAt milisegundos del último envío de código. */
-    public void setLastSentAt(Long lastSentAt) {
+    /** @param lastSentAt milisegundos del último correo enviado. */
+    public void setLastSentAt(long lastSentAt) {
         this.lastSentAt = lastSentAt;
     }
 
-    /** @return contador de reenvíos (null = 0). */
-    public Integer getResendCount() {
+    /** @return reenvíos hechos. */
+    public int getResendCount() {
         return resendCount;
     }
 
-    /** @param resendCount contador de reenvíos. */
-    public void setResendCount(Integer resendCount) {
+    /** @param resendCount reenvíos hechos. */
+    public void setResendCount(int resendCount) {
         this.resendCount = resendCount;
     }
 

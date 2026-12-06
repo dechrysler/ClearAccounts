@@ -3,11 +3,8 @@ package es.upm.clearaccounts.backend.auth;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 /**
- * Repositorio de la tabla {@code pending_registrations}.
- *
- * <p>La clave primaria es el correo, así que {@code findById(email)} y
- * {@code deleteById(email)} son las operaciones que usa el registro. No hacen falta
- * métodos derivados extra.</p>
+ * Acceso a {@code pending_registrations}. La clave es el correo, así que basta con los
+ * métodos heredados ({@code findById}, {@code save}, {@code delete}).
  */
 public interface PendingRegistrationRepository extends JpaRepository<PendingRegistration, String> {
 }

@@ -16,182 +16,140 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
- * Traduce cualquier excepción que llegue a la capa web en el JSON de error del contrato.
+ * Convierte las excepciones que salen de los controladores en el JSON de error del
+ * contrato ({@link ErrorResponse}), para que la app nunca reciba una página HTML ni otro
+ * formato.
  *
- * <p>Sin esta clase, Spring devolvería páginas de error HTML o JSON con otro formato. Con
- * ella, TODOS los errores salen como {@code {"error": "...", "message": "..."}} y la app
- * Android puede interpretarlos siempre igual. Es la pieza que hace que los errores
- * {@code VALIDATION_ERROR}, {@code WRONG_CODE}, {@code CODE_EXPIRED},
- * {@code BAD_CREDENTIALS} y {@code UNAUTHORIZED} del registro/login tengan el formato
- * acordado.</p>
+ * <p>Los 401/403 de los filtros de seguridad no pasan por aquí: los escribe
+ * {@code SecurityConfig}.</p>
  */
-// @RestControllerAdvice = @ControllerAdvice + @ResponseBody. Registra esta clase como
-// "consejo global": sus métodos @ExceptionHandler se ejecutan cuando un controlador (o un
-// interceptor) lanza una excepción, y lo que devuelvan se escribe como JSON.
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    /** Logger de la clase: sirve para dejar rastro de los errores inesperados en consola. */
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     /**
-     * Errores de negocio lanzados a propósito con {@link ApiException}: usa el estado y el
-     * código que trae la propia excepción.
+     * Errores previstos lanzados por los servicios: usa su estado y su código.
      *
-     * @param ex la excepción de negocio.
-     * @return respuesta con su código HTTP y el JSON de error.
+     * @param ex error de negocio.
+     * @return respuesta con el estado y el código de la excepción.
      */
-    // @ExceptionHandler declara qué tipo de excepción atiende este método. Spring elige el
-    // más específico: ApiException antes que Exception.
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<ErrorResponse> handleApiException(ApiException ex) {
-        // ResponseEntity permite elegir el código HTTP y el cuerpo a la vez.
-        return ResponseEntity.status(ex.getStatus())
-                .body(new ErrorResponse(ex.getCode(), ex.getMessage()));
+        return error(ex.getStatus(), ex.getCode(), ex.getMessage());
     }
 
     /**
-     * Errores de validación de los DTOs (campos con {@code @NotBlank}, {@code @Email}…).
+     * Un campo del cuerpo no cumple sus anotaciones ({@code @NotBlank}, {@code @Email}…):
+     * 400 con el primer campo que falla, como {@code "campo: explicación"}.
      *
-     * <p>Devuelve 400 {@code VALIDATION_ERROR} e indica el primer campo que ha fallado,
-     * con el formato {@code "nombreDelCampo: explicación"}.</p>
-     *
-     * @param ex excepción que lanza Spring al validar un {@code @RequestBody} con {@code @Valid}.
+     * @param ex fallo de {@code @Valid}.
      * @return 400 {@code VALIDATION_ERROR}.
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException ex) {
-        // getBindingResult() contiene todos los fallos; nos quedamos con el primero para
-        // no liar al usuario con una lista larga.
         String message = ex.getBindingResult().getFieldErrors().stream()
                 .findFirst()
-                // Cada FieldError sabe el nombre del campo y el mensaje que pusimos en la anotación.
-                .map(error -> error.getField() + ": " + error.getDefaultMessage())
+                .map(fieldError -> fieldError.getField() + ": " + fieldError.getDefaultMessage())
                 .orElse("Datos no válidos");
-        return badRequest(message);
+        return error(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", message);
     }
 
     /**
-     * El cliente envió un cuerpo que no es JSON válido (o le faltan llaves, comillas…).
+     * El cuerpo no es un JSON válido.
      *
-     * @param ex excepción de Jackson al leer el cuerpo de la petición.
-     * @return 400 {@code VALIDATION_ERROR} con un mensaje genérico.
+     * @param ex error de lectura del cuerpo.
+     * @return 400 {@code VALIDATION_ERROR}.
      */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleUnreadable(HttpMessageNotReadableException ex) {
-        return badRequest("JSON mal formado");
+        return error(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "JSON mal formado");
     }
 
     /**
-     * La ruta pedida no existe (por ejemplo, {@code GET /api/no-existe}).
+     * Un parámetro de la URL no tiene el tipo esperado (p. ej. {@code ?since=abc}).
      *
-     * @param ex excepción que lanza Spring al no encontrar un recurso o controlador.
+     * @param ex error de conversión del parámetro.
+     * @return 400 {@code VALIDATION_ERROR}.
+     */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        return error(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", ex.getName() + ": valor no válido");
+    }
+
+    /**
+     * Falta un parámetro obligatorio de la URL.
+     *
+     * @param ex parámetro que falta.
+     * @return 400 {@code VALIDATION_ERROR}.
+     */
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ErrorResponse> handleMissingParam(MissingServletRequestParameterException ex) {
+        return error(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", ex.getParameterName() + ": es obligatorio");
+    }
+
+    /**
+     * La ruta no existe.
+     *
+     * @param ex ruta sin controlador.
      * @return 404 {@code NOT_FOUND}.
      */
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<ErrorResponse> handleNotFound(NoResourceFoundException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(new ErrorResponse("NOT_FOUND", "Recurso no encontrado"));
+        return error(HttpStatus.NOT_FOUND, "NOT_FOUND", "Recurso no encontrado");
     }
 
     /**
-     * Se usó un método HTTP que la ruta no admite (por ejemplo, {@code DELETE /api/me}).
+     * La ruta existe pero no con ese método HTTP (p. ej. {@code DELETE /api/me}).
      *
-     * @param ex excepción de Spring por método no soportado.
+     * @param ex método no admitido.
      * @return 405 {@code METHOD_NOT_ALLOWED}.
      */
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<ErrorResponse> handleMethodNotAllowed(HttpRequestMethodNotSupportedException ex) {
-        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
-                .body(new ErrorResponse("METHOD_NOT_ALLOWED", "Método HTTP no permitido"));
+        return error(HttpStatus.METHOD_NOT_ALLOWED, "METHOD_NOT_ALLOWED", "Método HTTP no permitido");
     }
 
     /**
-     * El cliente envió el cuerpo con un {@code Content-Type} que no es JSON (por ejemplo
-     * {@code text/plain} o un formulario).
+     * El cuerpo no viene como JSON: es un fallo del cliente (415), no un error interno.
      *
-     * <p>Sin este método, la excepción caería en {@link #handleUnexpected} y el cliente
-     * vería un 500 "Error interno", que es falso: el fallo es suyo y tiene arreglo.</p>
-     *
-     * @param ex excepción de Spring por tipo de contenido no soportado.
+     * @param ex tipo de contenido no admitido.
      * @return 415 {@code UNSUPPORTED_MEDIA_TYPE}.
      */
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
     public ResponseEntity<ErrorResponse> handleUnsupportedMediaType(HttpMediaTypeNotSupportedException ex) {
-        return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
-                .body(new ErrorResponse("UNSUPPORTED_MEDIA_TYPE",
-                        "El cuerpo debe ser JSON (Content-Type: application/json)"));
+        return error(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_MEDIA_TYPE",
+                "El cuerpo debe ser JSON (Content-Type: application/json)");
     }
 
     /**
-     * Un parámetro de la URL no tiene el tipo esperado (por ejemplo {@code ?since=abc}
-     * cuando se espera un número).
+     * La base de datos rechazó una escritura por una restricción (un UNIQUE, una clave
+     * ajena…). Es una red de seguridad genérica: cada servicio traduce a su código
+     * concreto los casos que conoce (p. ej. {@code AuthService.verify} → {@code EMAIL_TAKEN}).
      *
-     * @param ex excepción de Spring al no poder convertir el parámetro.
-     * @return 400 {@code VALIDATION_ERROR} con el nombre del parámetro.
-     */
-    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
-    public ResponseEntity<ErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
-        return badRequest(ex.getName() + ": valor no válido");
-    }
-
-    /**
-     * Falta un parámetro obligatorio de la URL (por ejemplo {@code ?since=}).
-     *
-     * @param ex excepción de Spring por parámetro que falta.
-     * @return 400 {@code VALIDATION_ERROR} con el nombre del parámetro.
-     */
-    @ExceptionHandler(MissingServletRequestParameterException.class)
-    public ResponseEntity<ErrorResponse> handleMissingParam(MissingServletRequestParameterException ex) {
-        return badRequest(ex.getParameterName() + ": es obligatorio");
-    }
-
-    /**
-     * La base de datos rechazó una escritura por una restricción (por ejemplo, un valor
-     * repetido en una columna UNIQUE).
-     *
-     * <p>Es una <b>red de seguridad</b> para una carrera: si dos peticiones
-     * {@code /register/verify} del mismo correo llegan a la vez, las dos comprueban que el
-     * correo está libre antes de que ninguna lo guarde; la segunda en hacer el INSERT choca
-     * con el UNIQUE de {@code users.email}. Hoy ese es el único UNIQUE de la base de datos,
-     * por eso se responde {@code EMAIL_TAKEN}; si se añaden más, habrá que distinguirlos.</p>
-     *
-     * @param ex excepción de Spring por violación de una restricción de la base de datos.
-     * @return 409 {@code EMAIL_TAKEN}.
+     * @param ex restricción violada.
+     * @return 409 {@code CONFLICT}.
      */
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> handleDataIntegrityViolation(DataIntegrityViolationException ex) {
-        return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(new ErrorResponse("EMAIL_TAKEN", "Ya existe una cuenta con ese correo"));
+        return error(HttpStatus.CONFLICT, "CONFLICT", "El dato ya existe o entra en conflicto con otro");
     }
 
     /**
-     * Red de seguridad: cualquier excepción no prevista acaba aquí como 500.
+     * Cualquier otra excepción: se registra en el log y se responde un 500 sin detalles
+     * internos (podrían filtrar información).
      *
-     * <p>Se registra en el log para poder depurar, pero **nunca** se devuelve el detalle
-     * interno al cliente (podría filtrar información).</p>
-     *
-     * @param ex la excepción inesperada.
-     * @return 500 {@code INTERNAL_ERROR} con un mensaje genérico.
+     * @param ex excepción no prevista.
+     * @return 500 {@code INTERNAL_ERROR}.
      */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleUnexpected(Exception ex) {
-        // log.error deja en consola el tipo y el mensaje del fallo, sin datos sensibles:
-        // las contraseñas y los códigos nunca se meten en el mensaje de una excepción.
         log.error("Error no controlado en el backend", ex);
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(new ErrorResponse("INTERNAL_ERROR", "Error interno del servidor"));
+        return error(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Error interno del servidor");
     }
 
-    /**
-     * Atajo para construir un 400 {@code VALIDATION_ERROR}.
-     *
-     * @param message explicación en español del fallo.
-     * @return respuesta 400 con el JSON de error.
-     */
-    private ResponseEntity<ErrorResponse> badRequest(String message) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                .body(new ErrorResponse("VALIDATION_ERROR", message));
+    private static ResponseEntity<ErrorResponse> error(HttpStatus status, String code, String message) {
+        return ResponseEntity.status(status).body(new ErrorResponse(code, message));
     }
 
 }
