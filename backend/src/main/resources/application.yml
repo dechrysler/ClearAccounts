@@ -1,57 +1,54 @@
 # ============================================================================
 # Configuración del backend de ClearAccounts
 # ============================================================================
-# Este archivo (application.yml) sustituye al application.properties que genera
-# Spring Boot. Spring lo lee al arrancar y de ahí saca el puerto, la conexión a
-# PostgreSQL y el servidor de correo.
-#
-# La sintaxis ${VARIABLE:valor_por_defecto} significa: "usa la variable de
-# entorno VARIABLE si existe; si no, usa valor_por_defecto". Así el mismo código
-# funciona en local (sin variables) y en el servidor (con variables de entorno).
+# ${VARIABLE:valor} = usa la variable de entorno VARIABLE si existe; si no, el
+# valor por defecto. Los SECRETOS (DB_PASSWORD y JWT_SECRET) van sin valor por
+# defecto porque el repositorio es público: si faltan, el backend no arranca y
+# dice cuál falta (ClearAccountsBackendApplication).
 # ============================================================================
 
-# --- Servidor web (Tomcat, que viene dentro de Spring Boot) -----------------
 server:
-  # Puerto en el que escucha el servidor. En local será el 8080; en el servidor
-  # de despliegue se puede cambiar con la variable de entorno PORT.
   port: ${PORT:8080}
 
-# --- Base de datos PostgreSQL ----------------------------------------------
 spring:
-  datasource:
-    # Dirección JDBC de la base de datos. "jdbc:postgresql://host:puerto/nombre"
-    # apunta al contenedor de PostgreSQL que levanta docker-compose.yml.
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/clearaccounts}
-    # Usuario y contraseña con los que nos conectamos. Deben coincidir con los
-    # del contenedor (ver docker-compose.yml y .env.example).
-    username: ${DB_USER:clearaccounts}
-    password: ${DB_PASSWORD:clearaccounts}
+  # Lee también backend/.env (si existe) como si fuera un .properties. Por eso
+  # hay que arrancar desde la carpeta backend/. El .env NO se sube a git.
+  config:
+    import: optional:file:.env[.properties]
 
-  # --- JPA / Hibernate (la capa que traduce objetos Java a tablas SQL) ------
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/clearaccounts}
+    username: ${DB_USER:clearaccounts}
+    password: ${DB_PASSWORD}
+
   jpa:
     hibernate:
-      # "update" hace que Hibernate cree o modifique las tablas automáticamente
-      # a partir de las clases @Entity. Es cómodo para desarrollar el proyecto;
-      # en producción de verdad se usarían migraciones (Flyway).
+      # Hibernate crea o amplía las tablas a partir de las clases @Entity (sin
+      # Flyway, decisión de Marcos). Nunca borra columnas ni tablas.
       ddl-auto: update
-    # open-in-view a false evita que Hibernate mantenga la conexión abierta
-    # mientras se genera la respuesta: es la configuración recomendada.
+    # No mantener la conexión abierta mientras se escribe la respuesta.
     open-in-view: false
-    # show-sql a false para no llenar la consola con cada consulta SQL.
-    show-sql: false
 
-  # --- Correo (Mailpit en desarrollo) ---------------------------------------
+  # Correo: en local, Mailpit (bandeja web en http://localhost:8025).
   mail:
-    # Servidor SMTP. Mailpit es un "buzón de pruebas": recibe los correos y los
-    # muestra en una web, sin enviarlos a Internet de verdad.
     host: ${MAIL_HOST:localhost}
-    # Puerto SMTP estándar de Mailpit. No hace falta usuario ni contraseña ni
-    # TLS porque es un servidor local de pruebas.
     port: ${MAIL_PORT:1025}
 
-# --- Configuración propia de la aplicación ---------------------------------
+# Documentación de la API (/v3/api-docs y /swagger-ui.html). En el servidor de
+# despliegue (B08) se apaga con SWAGGER_ENABLED=false.
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:true}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:true}
+    # El navegador recuerda el token pegado en «Authorize» al recargar.
+    persist-authorization: true
+
 app:
   mail:
-    # Remitente que aparecerá en los correos que envíe el backend
-    # (por ejemplo, el del código de verificación al registrarse, en B02).
     from: ${MAIL_FROM:no-reply@clearaccounts.local}
+  jwt:
+    # Clave con la que se firman y verifican los JWT. Obligatoria y de al menos
+    # 32 bytes (ver JwtService y backend/.env.example).
+    secret: ${JWT_SECRET}
+    expiration-days: ${JWT_EXPIRATION_DAYS:30}

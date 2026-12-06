@@ -12,7 +12,7 @@
 - Enumeraciones: texto en mayúsculas.
 - Imágenes: **rutas relativas** al servidor (`images/9b…e2.jpg`). La app les pone delante `BuildConfig.API_BASE_URL`.
 - Borrado lógico: lo que se sincroniza lleva `updatedAt` y `deleted`. Borrar = `deleted: true`, para que el borrado llegue a los demás móviles.
-- Autenticación: cabecera `Authorization: Bearer <token>` en todo `/api/**`, salvo registro, login y health.
+- Autenticación: cabecera `Authorization: Bearer <token>` en todo `/api/**`, salvo registro, login y health. El token es un **JWT** firmado con HS256 que **caduca a los 30 días**: si falta, está manipulado o ha caducado, el servidor responde 401 y la app vuelve al login.
 
 | Enum | Valores |
 |---|---|
@@ -35,13 +35,20 @@
 | avatar_url | varchar(300) | ruta relativa o null |
 | created_at, updated_at | bigint | ms |
 
-**sessions** (solo servidor)
+**pending_registrations** (solo servidor; registros a medias: el usuario **no** existe en `users` hasta que confirma el código que recibe por correo)
 
 | Columna | Tipo | Notas |
 |---|---|---|
-| token | varchar(64) PK | aleatorio |
-| user_id | bigint FK → users | |
-| created_at | bigint | |
+| email | varchar(120) PK | correo en minúsculas; solo puede haber uno pendiente por correo |
+| name | varchar(40) | nombre elegido |
+| password_hash | varchar(100) | BCrypt. **Nunca** sale del servidor |
+| code_hash | varchar(100) | BCrypt del código de 6 dígitos |
+| code_expires_at | bigint | ms; el código caduca a los 5 minutos |
+| failed_attempts | int | intentos fallidos; al 5.º el registro queda «agotado» (no se borra: sigue ahí con su `last_sent_at`, así que un `register` inmediato da 429). Reenviar el código **no** los reinicia |
+| last_sent_at | bigint | ms del último correo con código; hacen falta 60 s para enviar otro |
+| resend_count | int | reenvíos hechos; como máximo 3 (el 4.º deja el registro «agotado») |
+
+Un registro pendiente «agotado» (5 fallos, código caducado o más de 3 reenvíos) responde `CODE_EXPIRED` y solo se sustituye con un `register` nuevo cuando han pasado los 60 s. Se borra al crear la cuenta y con `REGISTRATION_MISMATCH`; los abandonados se quedan en la tabla.
 
 **categories** (fijas; se crean al arrancar el servidor)
 
@@ -163,7 +170,7 @@ No hay tabla de presupuestos: se descartaron (especificación, 6.12).
 
 Mismas tablas y columnas que el servidor, con estas diferencias:
 - `_id` (de `BaseColumns`) guarda el **id del servidor** (`INTEGER PRIMARY KEY`, sin autoincremento).
-- No existen `sessions` ni `password_hash`.
+- No existen `pending_registrations` ni `password_hash` (son cosas del servidor: la contraseña nunca se guarda), y **no hay tabla de sesiones**: el token es un JWT autoválido que la app guarda cifrado en `SharedPreferences`.
 - `group_members` y `expense_splits` no tienen `_id`; usan una clave única (`group_id`, `user_id`) y (`expense_id`, `user_id`).
 - Booleanos como `INTEGER` 0/1; fechas como `TEXT` `yyyy-MM-dd`; marcas de tiempo como `INTEGER` (ms).
 - Lo que llega con `deleted: true` se borra de la tabla local (y, si es un gasto, también sus partes).
@@ -174,13 +181,17 @@ Mismas tablas y columnas que el servidor, con estas diferencias:
 
 Base: `BuildConfig.API_BASE_URL` (por ejemplo `http://10.0.2.2:8080/`).
 
+> Documentación interactiva: el backend la genera en `/swagger-ui.html` (y el JSON de OpenAPI en `/v3/api-docs`). Si no coincide con esta tabla, **manda este documento** y se corrige el código.
+
 | Método | Ruta | Auth | Petición | Respuesta | Errores |
 |---|---|---|---|---|---|
 | GET | `/api/health` | No | — | `200 {"status":"ok"}` | — |
-| POST | `/api/auth/register` | No | `{name, email, password}` | `201 {token, user}` | 400 `VALIDATION_ERROR`, 409 `EMAIL_TAKEN` |
-| POST | `/api/auth/login` | No | `{email, password}` | `200 {token, user}` | 401 `BAD_CREDENTIALS` |
-| POST | `/api/auth/logout` | Sí | — | `204` | — |
-| GET | `/api/me` | Sí | — | `200 User` | 401 |
+| POST | `/api/auth/register` | No | `{name, email, password}` | `202 {message}` (envía un código al correo; si ya había un registro pendiente lo sustituye) | 400 `VALIDATION_ERROR`, 409 `EMAIL_TAKEN` (este endpoint revela si un correo existe: aceptado), 415 `UNSUPPORTED_MEDIA_TYPE`, 429 `TOO_MANY_REQUESTS` |
+| POST | `/api/auth/register/verify` | No | `{email, code, password}` (la **misma** contraseña del registro) | `201 {token, user}` (crea la cuenta y devuelve un JWT) | 400 `VALIDATION_ERROR`, 400 `WRONG_CODE`, 400 `CODE_EXPIRED`, 400 `REGISTRATION_MISMATCH`, 409 `EMAIL_TAKEN` |
+| POST | `/api/auth/register/resend` | No | `{email}` | `202 {message}` (código nuevo, 5 min; máx. 3 reenvíos) | 400 `VALIDATION_ERROR`, 400 `CODE_EXPIRED`, 429 `TOO_MANY_REQUESTS` |
+| POST | `/api/auth/login` | No | `{email, password}` | `200 {token, user}` | 400 `VALIDATION_ERROR`, 401 `BAD_CREDENTIALS`, 415 `UNSUPPORTED_MEDIA_TYPE` |
+| POST | `/api/auth/logout` | Sí | — | `204` (sin efecto en el servidor: la app borra su token) | 401 |
+| GET | `/api/me` | Sí | — | `200 User` | 401 (también si el usuario del token ya no existe) |
 | PUT | `/api/me` | Sí | `{name, avatarUrl}` | `200 User` | 400 |
 | GET | `/api/categories` | Sí | — | `200 [Category]` | — |
 | POST | `/api/images` | Sí | multipart, campo `file` (JPEG o PNG, ≤ 5 MB) | `201 {"url": "images/…"}` | 400, 413 `PAYLOAD_TOO_LARGE` |
@@ -233,14 +244,22 @@ En un gasto personal, `groupId`, `splitType` y `splits` van a `null` y el servid
 |---|---|---|
 | 400 | `VALIDATION_ERROR` | Un campo no es válido (el `message` dice cuál) |
 | 400 | `SPLIT_MISMATCH` | Las partes no suman el importe o hay participantes que no son miembros |
-| 401 | `UNAUTHORIZED` | Falta el token o no es válido → la app cierra la sesión |
+| 401 | `UNAUTHORIZED` | Falta el token, no es un JWT válido, ha caducado o está manipulado → la app cierra la sesión |
+| 400 | `WRONG_CODE` | Código de verificación incorrecto (el `message` dice cuántos intentos quedan) |
+| 400 | `CODE_EXPIRED` | No hay registro pendiente, el código ha caducado (5 min), se agotaron los 5 intentos o se pidieron más de 3 reenvíos (el registro queda agotado, no borrado) |
+| 400 | `REGISTRATION_MISMATCH` | En `/register/verify` el código es correcto pero la contraseña no es la del registro pendiente; se borra la pendiente y hay que volver a registrarse |
 | 401 | `BAD_CREDENTIALS` | Correo o contraseña incorrectos |
 | 403 | `NOT_MEMBER` | No eres miembro del grupo |
 | 403 | `NOT_CREATOR` | Solo el creador puede hacerlo |
+| 403 | `FORBIDDEN` | Autenticado pero sin permiso (regla general de seguridad) |
 | 404 | `NOT_FOUND` | No existe |
 | 404 | `INVALID_CODE` | Código de invitación incorrecto |
+| 405 | `METHOD_NOT_ALLOWED` | El método HTTP no está permitido en esa ruta |
 | 409 | `EMAIL_TAKEN` | El correo ya está registrado |
+| 409 | `CONFLICT` | Conflicto genérico con los datos guardados (p. ej. una restricción de la base de datos); cada servicio traduce sus casos concretos a un código propio, como `EMAIL_TAKEN` |
 | 413 | `PAYLOAD_TOO_LARGE` | Imagen de más de 5 MB |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | El cuerpo no es JSON (falta `Content-Type: application/json`) |
+| 429 | `TOO_MANY_REQUESTS` | Se pidió otro código al mismo correo antes de 60 s (`message`: «Espera N segundos antes de pedir otro código») |
 | 500 | `INTERNAL_ERROR` | Error del servidor |
 
 ## 7. Datos iniciales
@@ -250,9 +269,28 @@ Iconos PNG servidos por el backend en `images/categories/`.
 
 ## 8. Pruebas rápidas del backend
 
+Flujo de registro completo (en PowerShell, ver [`backend-guia.md`](backend-guia.md) para las comillas):
+
 ```bash
+# 1) Registro: responde 202 y envía un código de 6 dígitos al correo
 curl -X POST http://localhost:8080/api/auth/register -H "Content-Type: application/json" \
      -d '{"name":"Ana","email":"ana@example.com","password":"12345678"}'
+# El código se lee en Mailpit: http://localhost:8025
+
+# 2) Verificación: responde 201 con el JWT; la cuenta se crea aquí.
+#    Lleva la MISMA contraseña del paso 1 (si no, 400 REGISTRATION_MISMATCH)
+curl -X POST http://localhost:8080/api/auth/register/verify -H "Content-Type: application/json" \
+     -d '{"email":"ana@example.com","code":"123456","password":"12345678"}'
+
+# 2b) Si el código no llega o caduca, se pide otro (60 s después del anterior; si no,
+#     429 TOO_MANY_REQUESTS; como máximo 3 veces)
+curl -X POST http://localhost:8080/api/auth/register/resend -H "Content-Type: application/json" \
+     -d '{"email":"ana@example.com"}'
+
+# 3) Con el JWT: datos del usuario y cierre de sesión
+curl http://localhost:8080/api/me -H "Authorization: Bearer <token>"
+curl -X POST http://localhost:8080/api/auth/logout -H "Authorization: Bearer <token>"
+
 curl "http://localhost:8080/api/sync?since=0" -H "Authorization: Bearer <token>"
 ```
 
@@ -262,3 +300,8 @@ curl "http://localhost:8080/api/sync?since=0" -H "Authorization: Bearer <token>"
 |---|---|---|
 | 2026-12-05 | Primera versión (propuesta de contrato) | Marcos (con IA) |
 | 2026-12-05 | Se quita la tabla `budgets` (presupuestos descartados) | Marcos (con IA) |
+| 2026-12-05 | B02: registro con código por correo (`pending_registrations`, `/register` 202, `/register/verify` 201, `/register/resend` 202) y errores `WRONG_CODE` y `CODE_EXPIRED` | Marcos (con IA) |
+| 2026-12-05 | Autenticación con **Spring Security + JWT HS256** (caducidad 30 días): fuera la tabla `sessions`, el logout ya no invalida el token en el servidor y 401 también si el JWT caduca o se manipula | Marcos (con IA) |
+| 2026-12-06 | §5: la documentación interactiva está en `/swagger-ui.html` (JSON en `/v3/api-docs`); si no coincide con este documento, manda el documento | Marcos (con IA) |
+| 2026-12-06 | B02.5: `/register/verify` pide también `password` (400 `REGISTRATION_MISMATCH` si no es la del registro); 60 s entre correos (429 `TOO_MANY_REQUESTS`) y máx. 3 reenvíos, que no reinician los intentos; columnas `last_sent_at` y `resend_count`; error 415 `UNSUPPORTED_MEDIA_TYPE` | Marcos (con IA) |
+| 2026-12-06 | B02.6: `pending_registrations` sin `created_at` y con `last_sent_at`/`resend_count` no nulos; el registro pendiente ya no se borra al agotarse (queda «agotado» con `CODE_EXPIRED` y un `register` inmediato da 429); errores `VALIDATION_ERROR` en login/verify/resend, 405 `METHOD_NOT_ALLOWED` y 409 `CONFLICT` | Marcos (con IA) |
