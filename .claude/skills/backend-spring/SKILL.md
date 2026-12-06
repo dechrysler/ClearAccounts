@@ -114,9 +114,10 @@ backend/
 
 ## Configuración
 
-- `application.yml` lee variables de entorno con valores por defecto para desarrollo:
-  - `DB_URL` (por defecto `jdbc:postgresql://localhost:5432/clearaccounts`), `DB_USER` y `DB_PASSWORD`;
-  - `JWT_SECRET` (clave HS256 de al menos 32 bytes; en local hay un valor de desarrollo, en el servidor es obligatoria) y `JWT_EXPIRATION_DAYS` (30 por defecto);
+- `application.yml` importa `backend/.env` (`spring.config.import: optional:file:.env[.properties]`) y lee variables de entorno:
+  - `DB_URL` (por defecto `jdbc:postgresql://localhost:5432/clearaccounts`), `DB_USER` y `DB_PASSWORD` (**obligatoria, sin valor por defecto**);
+  - `JWT_SECRET` (**obligatoria, sin valor por defecto**: clave HS256 de al menos 32 bytes; en local va en `backend/.env`, en el servidor como variable de entorno) y `JWT_EXPIRATION_DAYS` (30 por defecto);
+  - nunca se escribe un secreto como valor por defecto en `application.yml`: el repo es público. Los tests usan `src/test/resources/application.properties` con valores claramente falsos;
   - `APP_UPLOAD_DIR` (por defecto `./uploads`) y `PORT` (8080).
 - `spring.jpa.hibernate.ddl-auto=update` para ir rápido, o Flyway con migraciones SQL versionadas (decide Marcos y lo apunta en `docs/arquitectura.md` §13).
 - `docker-compose.yml` con `postgres` (volumen persistente y variables desde `.env`). En el repo va `.env.example`, nunca `.env`.

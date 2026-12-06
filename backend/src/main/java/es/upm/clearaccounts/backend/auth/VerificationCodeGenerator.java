@@ -12,13 +12,13 @@ import org.springframework.stereotype.Component;
  * cuyos resultados se pueden predecir). Si un atacante pudiera adivinar los códigos, podría
  * confirmar registros ajenos.</p>
  *
- * <p>Los tokens de sesión ya no se generan aquí: ahora son JWT y los firma
- * {@link JwtService}.</p>
+ * <p>Antes se llamaba {@code TokenGenerator}; se renombró porque ya solo genera códigos de
+ * verificación: los tokens de acceso son JWT y los firma {@link JwtService}.</p>
  */
 // @Component registra la clase como "componente" de Spring: se crea una sola instancia
 // (singleton) y se inyecta donde se pida, igual que @Service pero sin significado de capa.
 @Component
-public class TokenGenerator {
+public class VerificationCodeGenerator {
 
     /**
      * Generador aleatorio seguro, compartido por toda la aplicación y creado una sola vez.

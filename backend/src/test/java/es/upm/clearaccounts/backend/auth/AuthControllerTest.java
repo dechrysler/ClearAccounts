@@ -2,6 +2,7 @@ package es.upm.clearaccounts.backend.auth;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -13,7 +14,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
+import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -140,6 +143,99 @@ class AuthControllerTest {
         mockMvc.perform(post("/api/auth/logout")
                 .with(jwt().jwt(token -> token.subject("5"))))
                 .andExpect(status().isNoContent());
+    }
+
+    /**
+     * Si al guardar el usuario la base de datos rechaza el correo repetido (carrera de dos
+     * {@code verify} a la vez), {@code GlobalExceptionHandler} responde 409
+     * {@code EMAIL_TAKEN} en vez de un 500.
+     */
+    @Test
+    void verifyRaceOnUniqueEmailReturnsEmailTaken() throws Exception {
+        when(authService.verify(any(VerifyRequest.class)))
+                .thenThrow(new DataIntegrityViolationException("duplicate key users.email"));
+
+        mockMvc.perform(post("/api/auth/register/verify")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"ana@example.com\",\"code\":\"123456\",\"password\":\"Secreta123\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").value("EMAIL_TAKEN"))
+                .andExpect(jsonPath("$.message").value("Ya existe una cuenta con ese correo"));
+    }
+
+    /**
+     * Una contraseña de 72 "ñ" cabe en {@code @Size(max = 72)} (son 72 caracteres) pero
+     * ocupa 144 bytes: se rechaza con 400 {@code VALIDATION_ERROR} antes de llegar a BCrypt
+     * (que daría un 500), y el servicio no llega a llamarse.
+     */
+    @Test
+    void registerWithPasswordOver72BytesReturnsValidationError() throws Exception {
+        String password = "ñ".repeat(72);
+
+        mockMvc.perform(post("/api/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Ana\",\"email\":\"ana@example.com\",\"password\":\"" + password + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.message").value("passwordWithinBcryptLimit: La contraseña es demasiado "
+                        + "larga: como máximo 72 bytes (la ñ y las tildes ocupan 2 bytes)"));
+
+        verifyNoInteractions(authService);
+    }
+
+    /**
+     * A nivel HTTP: {@code POST /api/auth/register} responde 202 y
+     * {@code POST /api/auth/register/verify} (con correo, código y contraseña) responde 201.
+     */
+    @Test
+    void registerReturnsAcceptedAndVerifyReturnsCreated() throws Exception {
+        when(authService.register(any(RegisterRequest.class)))
+                .thenReturn(new MessageResponse("Te hemos enviado un código a tu correo"));
+        when(authService.verify(any(VerifyRequest.class)))
+                .thenReturn(new AuthResponse("token.firmado",
+                        new UserDto(1L, "Ana", "ana@example.com", null, 0L)));
+
+        mockMvc.perform(post("/api/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Ana\",\"email\":\"ana@example.com\",\"password\":\"Secreta123\"}"))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.message").value("Te hemos enviado un código a tu correo"));
+
+        mockMvc.perform(post("/api/auth/register/verify")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"email\":\"ana@example.com\",\"code\":\"123456\",\"password\":\"Secreta123\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.token").value("token.firmado"));
+    }
+
+    /**
+     * {@code POST /api/auth/login} con Content-Type text/plain responde 415
+     * {@code UNSUPPORTED_MEDIA_TYPE}.
+     */
+    @Test
+    void loginWithTextPlainReturnsUnsupportedMediaType() throws Exception {
+        mockMvc.perform(post("/api/auth/login")
+                .contentType(MediaType.TEXT_PLAIN)
+                .content("email=ana@example.com&password=Secreta123"))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(jsonPath("$.error").value("UNSUPPORTED_MEDIA_TYPE"))
+                .andExpect(jsonPath("$.message").value("El cuerpo debe ser JSON (Content-Type: application/json)"));
+    }
+
+    /**
+     * {@code GET /api/me} con Authorization: Bearer basura (JwtDecoder lanza
+     * BadJwtException) responde 401 {@code UNAUTHORIZED}.
+     */
+    @Test
+    void meWithInvalidJwtReturnsUnauthorized() throws Exception {
+        // El JwtDecoder mockeado lanza BadJwtException al validar el token basura.
+        when(jwtDecoder.decode("basura")).thenThrow(new BadJwtException("Invalid token"));
+
+        mockMvc.perform(get("/api/me")
+                .header("Authorization", "Bearer basura"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error").value("UNAUTHORIZED"))
+                .andExpect(jsonPath("$.message").value("Debes iniciar sesión para hacer esto"));
     }
 
 }

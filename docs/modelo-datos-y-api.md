@@ -44,8 +44,10 @@
 | password_hash | varchar(100) | BCrypt. **Nunca** sale del servidor |
 | code_hash | varchar(100) | BCrypt del código de 6 dígitos |
 | code_expires_at | bigint | ms; el código caduca a los 5 minutos |
-| failed_attempts | int | intentos fallidos; al 5.º se borra el registro pendiente |
+| failed_attempts | int | intentos fallidos; al 5.º se borra el registro pendiente (reenviar el código **no** los reinicia) |
 | created_at | bigint | ms |
+| last_sent_at | bigint, admite null | ms del último correo con código; hacen falta 60 s para enviar otro. `null` (filas antiguas) = 0 |
+| resend_count | int, admite null | reenvíos hechos; como máximo 3. `null` (filas antiguas) = 0 |
 
 **categories** (fijas; se crean al arrancar el servidor)
 
@@ -183,9 +185,9 @@ Base: `BuildConfig.API_BASE_URL` (por ejemplo `http://10.0.2.2:8080/`).
 | Método | Ruta | Auth | Petición | Respuesta | Errores |
 |---|---|---|---|---|---|
 | GET | `/api/health` | No | — | `200 {"status":"ok"}` | — |
-| POST | `/api/auth/register` | No | `{name, email, password}` | `202 {message}` (envía un código al correo) | 400 `VALIDATION_ERROR`, 409 `EMAIL_TAKEN` |
-| POST | `/api/auth/register/verify` | No | `{email, code}` | `201 {token, user}` (crea la cuenta y devuelve un JWT) | 400 `WRONG_CODE`, 400 `CODE_EXPIRED`, 409 `EMAIL_TAKEN` |
-| POST | `/api/auth/register/resend` | No | `{email}` | `202 {message}` (código nuevo) | 400 `CODE_EXPIRED` |
+| POST | `/api/auth/register` | No | `{name, email, password}` | `202 {message}` (envía un código al correo; si ya había un registro pendiente lo sustituye) | 400 `VALIDATION_ERROR`, 409 `EMAIL_TAKEN`, 429 `TOO_MANY_REQUESTS` |
+| POST | `/api/auth/register/verify` | No | `{email, code, password}` (la **misma** contraseña del registro) | `201 {token, user}` (crea la cuenta y devuelve un JWT) | 400 `WRONG_CODE`, 400 `CODE_EXPIRED`, 400 `REGISTRATION_MISMATCH`, 409 `EMAIL_TAKEN` |
+| POST | `/api/auth/register/resend` | No | `{email}` | `202 {message}` (código nuevo, 5 min; máx. 3 reenvíos) | 400 `CODE_EXPIRED`, 429 `TOO_MANY_REQUESTS` |
 | POST | `/api/auth/login` | No | `{email, password}` | `200 {token, user}` | 401 `BAD_CREDENTIALS` |
 | POST | `/api/auth/logout` | Sí | — | `204` (sin efecto en el servidor: la app borra su token) | 401 |
 | GET | `/api/me` | Sí | — | `200 User` | 401 |
@@ -243,7 +245,8 @@ En un gasto personal, `groupId`, `splitType` y `splits` van a `null` y el servid
 | 400 | `SPLIT_MISMATCH` | Las partes no suman el importe o hay participantes que no son miembros |
 | 401 | `UNAUTHORIZED` | Falta el token, no es un JWT válido, ha caducado o está manipulado → la app cierra la sesión |
 | 400 | `WRONG_CODE` | Código de verificación incorrecto (el `message` dice cuántos intentos quedan) |
-| 400 | `CODE_EXPIRED` | No hay registro pendiente, el código ha caducado (5 min) o se agotaron los 5 intentos |
+| 400 | `CODE_EXPIRED` | No hay registro pendiente, el código ha caducado (5 min), se agotaron los 5 intentos o se pidieron más de 3 reenvíos |
+| 400 | `REGISTRATION_MISMATCH` | En `/register/verify` el código es correcto pero la contraseña no es la del registro pendiente; se borra la pendiente y hay que volver a registrarse |
 | 401 | `BAD_CREDENTIALS` | Correo o contraseña incorrectos |
 | 403 | `NOT_MEMBER` | No eres miembro del grupo |
 | 403 | `NOT_CREATOR` | Solo el creador puede hacerlo |
@@ -252,6 +255,8 @@ En un gasto personal, `groupId`, `splitType` y `splits` van a `null` y el servid
 | 404 | `INVALID_CODE` | Código de invitación incorrecto |
 | 409 | `EMAIL_TAKEN` | El correo ya está registrado |
 | 413 | `PAYLOAD_TOO_LARGE` | Imagen de más de 5 MB |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | El cuerpo no es JSON (falta `Content-Type: application/json`) |
+| 429 | `TOO_MANY_REQUESTS` | Se pidió otro código al mismo correo antes de 60 s (`message`: «Espera N segundos antes de pedir otro código») |
 | 500 | `INTERNAL_ERROR` | Error del servidor |
 
 ## 7. Datos iniciales
@@ -269,11 +274,13 @@ curl -X POST http://localhost:8080/api/auth/register -H "Content-Type: applicati
      -d '{"name":"Ana","email":"ana@example.com","password":"12345678"}'
 # El código se lee en Mailpit: http://localhost:8025
 
-# 2) Verificación: responde 201 con el JWT; la cuenta se crea aquí
+# 2) Verificación: responde 201 con el JWT; la cuenta se crea aquí.
+#    Lleva la MISMA contraseña del paso 1 (si no, 400 REGISTRATION_MISMATCH)
 curl -X POST http://localhost:8080/api/auth/register/verify -H "Content-Type: application/json" \
-     -d '{"email":"ana@example.com","code":"123456"}'
+     -d '{"email":"ana@example.com","code":"123456","password":"12345678"}'
 
-# 2b) Si el código no llega o caduca, se pide otro
+# 2b) Si el código no llega o caduca, se pide otro (60 s después del anterior; si no,
+#     429 TOO_MANY_REQUESTS; como máximo 3 veces)
 curl -X POST http://localhost:8080/api/auth/register/resend -H "Content-Type: application/json" \
      -d '{"email":"ana@example.com"}'
 
@@ -293,3 +300,4 @@ curl "http://localhost:8080/api/sync?since=0" -H "Authorization: Bearer <token>"
 | 2026-12-05 | B02: registro con código por correo (`pending_registrations`, `/register` 202, `/register/verify` 201, `/register/resend` 202) y errores `WRONG_CODE` y `CODE_EXPIRED` | Marcos (con IA) |
 | 2026-12-05 | Autenticación con **Spring Security + JWT HS256** (caducidad 30 días): fuera la tabla `sessions`, el logout ya no invalida el token en el servidor y 401 también si el JWT caduca o se manipula | Marcos (con IA) |
 | 2026-12-06 | §5: la documentación interactiva está en `/swagger-ui.html` (JSON en `/v3/api-docs`); si no coincide con este documento, manda el documento | Marcos (con IA) |
+| 2026-12-06 | B02.5: `/register/verify` pide también `password` (400 `REGISTRATION_MISMATCH` si no es la del registro); 60 s entre correos (429 `TOO_MANY_REQUESTS`) y máx. 3 reenvíos, que no reinician los intentos; columnas `last_sent_at` y `resend_count`; error 415 `UNSUPPORTED_MEDIA_TYPE` | Marcos (con IA) |

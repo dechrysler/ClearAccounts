@@ -11,7 +11,7 @@ import jakarta.persistence.Table;
  *
  * <p>Existe para que la tabla {@code users} no se llene de cuentas sin confirmar. Hasta
  * que el código es correcto, los datos (nombre, hash de la contraseña y código) viven
- * aquí; al confirmar se crea el {@code User}, se crea su sesión y se borra esta fila.
+ * aquí; al confirmar se crea el {@code User}, se firma un JWT y se borra esta fila.
  * También permite reenviar el código y contar los intentos fallidos.</p>
  *
  * <p>La clave primaria es el propio correo: solo puede haber un registro pendiente por
@@ -53,6 +53,24 @@ public class PendingRegistration {
     /** Momento (ms) en que se pidió el registro. */
     @Column(name = "created_at")
     private long createdAt;
+
+    /**
+     * Momento (ms) del último correo con código, para exigir 60 s entre dos envíos.
+     *
+     * <p>Es {@code Long} (admite null) y no {@code long} a propósito: con
+     * {@code ddl-auto=update}, Hibernate añade la columna a una tabla que ya tiene filas y
+     * no puede ponerla NOT NULL sin valor por defecto. Esas filas antiguas quedan con null,
+     * que {@code AuthService} trata como 0 (nunca se envió nada).</p>
+     */
+    @Column(name = "last_sent_at")
+    private Long lastSentAt;
+
+    /**
+     * Cuántas veces se ha reenviado el código (máximo 3 por registro pendiente). Admite
+     * null por la misma razón que {@link #lastSentAt}; null cuenta como 0.
+     */
+    @Column(name = "resend_count")
+    private Integer resendCount;
 
     /**
      * Constructor vacío que exige JPA.
@@ -136,6 +154,26 @@ public class PendingRegistration {
     /** @param createdAt milisegundos de creación del registro pendiente. */
     public void setCreatedAt(long createdAt) {
         this.createdAt = createdAt;
+    }
+
+    /** @return milisegundos del último envío de código (null = nunca). */
+    public Long getLastSentAt() {
+        return lastSentAt;
+    }
+
+    /** @param lastSentAt milisegundos del último envío de código. */
+    public void setLastSentAt(Long lastSentAt) {
+        this.lastSentAt = lastSentAt;
+    }
+
+    /** @return contador de reenvíos (null = 0). */
+    public Integer getResendCount() {
+        return resendCount;
+    }
+
+    /** @param resendCount contador de reenvíos. */
+    public void setResendCount(Integer resendCount) {
+        this.resendCount = resendCount;
     }
 
 }

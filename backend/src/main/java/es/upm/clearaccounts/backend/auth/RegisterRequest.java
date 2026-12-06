@@ -1,7 +1,9 @@
 package es.upm.clearaccounts.backend.auth;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -22,7 +24,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
  *
  * @param name     nombre visible: obligatorio, entre 2 y 40 caracteres.
  * @param email    correo: obligatorio, con formato válido y como máximo 120 caracteres.
- * @param password contraseña: obligatoria, entre 8 y 72 caracteres (límite de BCrypt).
+ * @param password contraseña: obligatoria, entre 8 y 72 caracteres (límite de BCrypt en
+ *                 <b>bytes</b>, no en caracteres; 72 'ñ' = 144 bytes → 400).
  */
 public record RegisterRequest(
 
@@ -43,6 +46,8 @@ public record RegisterRequest(
 
         // 72 es el máximo que admite BCrypt: por encima, la parte extra se ignoraría y dos
         // contraseñas distintas podrían considerarse iguales. Por eso se rechaza antes.
+        // Ojo: @Size cuenta CARACTERES y BCrypt cuenta BYTES; el límite en bytes lo
+        // comprueba isPasswordWithinBcryptLimit() más abajo.
         @Schema(description = "Contraseña en claro (el servidor guarda solo su hash BCrypt)",
                 example = "secreta123")
         @NotBlank(message = "La contraseña es obligatoria")
@@ -64,6 +69,28 @@ public record RegisterRequest(
         // Locale.ROOT evita que la conversión a minúsculas dependa del idioma del servidor
         // (el turco, por ejemplo, convierte "I" en "ı" si se usa Locale.getDefault()).
         email = email == null ? null : email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * Comprueba que la contraseña no pasa de 72 bytes en UTF-8 (el límite de BCrypt).
+     *
+     * <p>Por qué hace falta además de {@code @Size(max = 72)}: {@code @Size} cuenta
+     * caracteres, pero BCrypt cuenta bytes, y en UTF-8 la "ñ" o una vocal con tilde ocupan
+     * 2 bytes. Una contraseña de 72 "ñ" pasa {@code @Size} pero ocupa 144 bytes; sin esta
+     * comprobación, el {@code BCryptPasswordEncoder} de Spring Security 7 lanzaría un error
+     * y el usuario vería un 500. Con ella recibe un 400 {@code VALIDATION_ERROR} que se
+     * entiende.</p>
+     *
+     * @return {@code true} si la contraseña cabe en 72 bytes (o es null: de eso ya se
+     *         encarga {@code @NotBlank}).
+     */
+    // @AssertTrue sobre un método "isXxx()": Bean Validation lo llama al validar el
+    // @RequestBody y, si devuelve false, da el error con este mensaje. No es público para
+    // que Jackson y Swagger no lo confundan con un campo más del JSON.
+    @AssertTrue(message = "La contraseña es demasiado larga: como máximo 72 bytes "
+            + "(la ñ y las tildes ocupan 2 bytes)")
+    boolean isPasswordWithinBcryptLimit() {
+        return password == null || password.getBytes(StandardCharsets.UTF_8).length <= 72;
     }
 
 }

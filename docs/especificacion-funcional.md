@@ -62,6 +62,8 @@ Con Login (1) + Inserción/edición (1) + Fragments (1) + SQLite (2) ya se llega
 - Campos: nombre, correo, contraseña, repetir contraseña y foto de perfil opcional (cámara o galería).
 - Validación: nombre de 2 a 40 caracteres, correo válido, contraseña de 8 caracteres o más y contraseñas iguales. Correo ya registrado → error 409.
 - Tras pulsar «Registrarse», se abre la pantalla/diálogo de **introducir el código** de 6 dígitos que llega por correo (caduca a los 5 minutos, 5 intentos, botón «Reenviar código»). La cuenta se crea al introducir el código correcto y entonces la sesión queda iniciada y guardada (como si se marcara la casilla) y se abre MainActivity.
+- Al confirmar el código, la app envía **también la contraseña** que se escribió en el formulario (el servidor comprueba que es la del registro: así nadie puede «colar» su contraseña registrando antes el mismo correo). La app la mantiene solo en memoria entre las dos pantallas (lo más sencillo: pedir el código en un diálogo de la propia RegisterActivity, que ya tiene la contraseña en su campo), **sin guardarla** en `SharedPreferences` ni en SQLite. Si el servidor responde `REGISTRATION_MISMATCH`, se vuelve al formulario de registro.
+- «Reenviar código»: hay que esperar **60 s** desde el último correo (si no, el servidor responde 429 con los segundos que faltan; la app puede desactivar el botón con una cuenta atrás) y se puede pulsar **como máximo 3 veces**; después hay que volver a registrarse. Reenviar no devuelve los intentos ya gastados.
 - «Repetir contraseña» se comprueba solo en la app (el servidor no la recibe).
 
 ### 4.3 MainActivity — F01 (y F11)
@@ -320,3 +322,4 @@ Versión mejorada del PDF «Clear Balance — Plan de desarrollo» (la app se ll
 | 2026-12-05 | Primera versión a partir del PDF y de las decisiones del equipo | Marcos (con IA) |
 | 2026-12-05 | Se descartan los presupuestos: fuera F20, el canal y la preferencia de notificación de presupuesto | Marcos (con IA) |
 | 2026-12-05 | F02: el registro pasa por un código de 6 dígitos enviado por correo; la cuenta se crea al confirmarlo | Marcos (con IA) |
+| 2026-12-06 | F02 (B02.5): la pantalla del código envía también la contraseña (en memoria, sin guardarla); «Reenviar código» con espera de 60 s y máximo 3 reenvíos | Marcos (con IA) |

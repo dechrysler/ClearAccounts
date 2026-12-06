@@ -1,5 +1,7 @@
 package es.upm.clearaccounts.backend.security;
 
+import java.util.List;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -13,8 +15,14 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtClaimNames;
+import org.springframework.security.oauth2.jwt.JwtClaimValidator;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
 
@@ -162,18 +170,54 @@ public class SecurityConfig {
     /**
      * Crea el verificador de JWT con la misma clave con la que {@link JwtService} firma.
      *
-     * <p>{@code macAlgorithm(HS256)} obliga a que el token venga firmado con HS256; así no
-     * se acepta, por ejemplo, un token sin firma ({@code alg: none}) ni otro algoritmo. El
-     * decodificador también comprueba automáticamente la caducidad ({@code exp}).</p>
+     * <p>Verificar un JWT tiene dos partes:</p>
+     * <ol>
+     *   <li><b>La firma</b>: {@code macAlgorithm(HS256)} obliga a que el token venga
+     *       firmado con HS256 y con nuestra clave; así no se acepta un token sin firma
+     *       ({@code alg: none}), con otro algoritmo o firmado con otra clave.</li>
+     *   <li><b>Los datos (claims)</b>: una firma correcta solo dice "lo firmó quien tiene la
+     *       clave", no que el contenido tenga sentido. Por eso también se exige:
+     *     <ul>
+     *       <li>{@code iss} = {@code "clearaccounts"} ({@link JwtService#ISSUER}, la misma
+     *           constante con la que se firma): el token es nuestro;</li>
+     *       <li>{@code exp} presente y no pasado: un token sin caducidad valdría para
+     *           siempre (Spring, por defecto, solo comprueba {@code exp} si viene);</li>
+     *       <li>{@code sub} presente y numérico (de 1 a 18 cifras, para que quepa en un
+     *           {@code long}): los controladores hacen {@code Long.parseLong(sub)} para
+     *           saber el id del usuario, y con {@code sub = "abc"} o sin {@code sub}
+     *           acabarían en un 500 en vez de en un 401.</li>
+     *     </ul>
+     *   </li>
+     * </ol>
+     *
+     * <p>Si algo falla, el filtro del resource server responde 401 {@code UNAUTHORIZED} en
+     * JSON (con {@link RestAuthenticationEntryPoint}) y la petición no llega al
+     * controlador.</p>
      *
      * @param jwtService servicio que tiene la clave secreta.
      * @return el verificador que usa el resource server.
      */
     @Bean
     public JwtDecoder jwtDecoder(JwtService jwtService) {
-        return NimbusJwtDecoder.withSecretKey(jwtService.secretKey())
+        // Validadores por defecto (fechas exp/nbf si vienen) + emisor obligatorio.
+        OAuth2TokenValidator<Jwt> defaultsWithIssuer = JwtValidators.createDefaultWithIssuer(JwtService.ISSUER);
+        // JwtClaimValidator(nombreDelClaim, condición): el token solo es válido si la
+        // condición se cumple con el valor del claim (que es null si el claim no viene).
+        OAuth2TokenValidator<Jwt> expRequired = new JwtClaimValidator<Object>(JwtClaimNames.EXP,
+                exp -> exp != null);
+        OAuth2TokenValidator<Jwt> numericSub = new JwtClaimValidator<String>(JwtClaimNames.SUB,
+                sub -> sub != null && sub.matches("^\\d{1,18}$"));
+        // DelegatingOAuth2TokenValidator junta varios validadores: el token tiene que pasar
+        // TODOS.
+        OAuth2TokenValidator<Jwt> validator = new DelegatingOAuth2TokenValidator<>(
+                List.of(defaultsWithIssuer, expRequired, numericSub));
+        NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(jwtService.secretKey())
                 .macAlgorithm(MacAlgorithm.HS256)
                 .build();
+        // setJwtValidator SUSTITUYE los validadores por defecto; por eso la lista de arriba
+        // incluye también los de JwtValidators.
+        decoder.setJwtValidator(validator);
+        return decoder;
     }
 
 }

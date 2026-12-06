@@ -3,6 +3,7 @@ package es.upm.clearaccounts.backend.auth;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -21,6 +22,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -43,8 +45,6 @@ import es.upm.clearaccounts.backend.user.UserRepository;
  * comprueban las reglas del registro con código y del login en milisegundos y en cualquier
  * máquina, también en la CI.</p>
  */
-// @ExtendWith(MockitoExtension.class) activa Mockito en JUnit 5 y crea los mocks de los
-// campos anotados con @Mock antes de cada test.
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTest {
 
@@ -72,7 +72,7 @@ class AuthServiceTest {
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     /** Generador real: sus valores son aleatorios, pero no dependen de nada externo. */
-    private final TokenGenerator tokenGenerator = new TokenGenerator();
+    private final VerificationCodeGenerator verificationCodeGenerator = new VerificationCodeGenerator();
 
     /** El servicio que se prueba, construido a mano con los mocks. */
     private AuthService authService;
@@ -83,7 +83,7 @@ class AuthServiceTest {
     @BeforeEach
     void setUp() {
         authService = new AuthService(userRepository, pendingRegistrationRepository,
-                authenticationManager, passwordEncoder, tokenGenerator, jwtService, emailService);
+                authenticationManager, passwordEncoder, verificationCodeGenerator, jwtService, emailService);
     }
 
     /**
@@ -130,6 +130,9 @@ class AuthServiceTest {
         // Se empieza con 0 intentos y el código caduca dentro de 5 minutos.
         assertEquals(0, saved.getFailedAttempts());
         assertTrue(saved.getCodeExpiresAt() > System.currentTimeMillis());
+        // lastSentAt y resendCount inicializados.
+        assertNotNull(saved.getLastSentAt());
+        assertEquals(0, saved.getResendCount());
 
         // Se captura el código que viaja por correo y se comprueba que coincide con el hash.
         ArgumentCaptor<String> codeCaptor = ArgumentCaptor.forClass(String.class);
@@ -141,54 +144,135 @@ class AuthServiceTest {
     }
 
     /**
-     * Verificar con el código correcto crea el usuario, borra la pendiente y devuelve el JWT
-     * que firma {@link JwtService}.
+     * Volver a registrarse cuando ya pasaron 60 s reutiliza la MISMA fila pendiente (la
+     * clave es el correo) y la deja como nueva: datos nuevos, 0 intentos, 0 reenvíos y un
+     * código nuevo.
      */
     @Test
-    void verifyWithCorrectCodeCreatesUserAndReturnsJwt() {
-        PendingRegistration pending = pendingWithCode("123456", 0, 5 * 60 * 1000L);
+    void registerOverExistingPendingAfterCooldownReusesRow() {
+        when(userRepository.existsByEmail("ana@example.com")).thenReturn(false);
+        PendingRegistration oldPending = pendingWithCodeAndPassword("111111", "OldPass123", 2, 5 * 60 * 1000L);
+        oldPending.setLastSentAt(System.currentTimeMillis() - 61 * 1000L); // hace 61 s
+        oldPending.setResendCount(1);
+        when(pendingRegistrationRepository.findById("ana@example.com")).thenReturn(Optional.of(oldPending));
+
+        MessageResponse response = authService.register(
+                new RegisterRequest("NewName", "ana@example.com", "NewPass456"));
+
+        assertEquals("Te hemos enviado un código a tu correo", response.message());
+
+        ArgumentCaptor<PendingRegistration> captor = ArgumentCaptor.forClass(PendingRegistration.class);
+        verify(pendingRegistrationRepository).save(captor.capture());
+        PendingRegistration saved = captor.getValue();
+
+        // Es el mismo objeto (misma fila), pero con los datos del registro nuevo.
+        assertSame(oldPending, saved);
+        assertEquals("NewName", saved.getName());
+        assertTrue(passwordEncoder.matches("NewPass456", saved.getPasswordHash()));
+        assertEquals(0, saved.getFailedAttempts());
+        assertEquals(0, saved.getResendCount());
+        // El hash guardado corresponde al código NUEVO que se ha enviado por correo.
+        ArgumentCaptor<String> codeCaptor = ArgumentCaptor.forClass(String.class);
+        verify(emailService).sendVerificationCode(eq("ana@example.com"), codeCaptor.capture());
+        assertTrue(passwordEncoder.matches(codeCaptor.getValue(), saved.getCodeHash()));
+    }
+
+    /**
+     * Volver a registrarse antes de 60 s da 429 {@code TOO_MANY_REQUESTS} (con los segundos
+     * que faltan) y no envía ningún correo ni cambia la pendiente.
+     */
+    @Test
+    void registerOverExistingPendingBeforeCooldownThrowsTooManyRequests() {
+        when(userRepository.existsByEmail("ana@example.com")).thenReturn(false);
+        PendingRegistration oldPending = pendingWithCodeAndPassword("111111", "Secreta123", 0, 5 * 60 * 1000L);
+        oldPending.setLastSentAt(System.currentTimeMillis() - 10 * 1000L); // hace 10 s
+        when(pendingRegistrationRepository.findById("ana@example.com")).thenReturn(Optional.of(oldPending));
+
+        ApiException error = assertThrows(ApiException.class,
+                () -> authService.register(new RegisterRequest("Ana", "ana@example.com", "OtraClave999")));
+
+        assertEquals("TOO_MANY_REQUESTS", error.getCode());
+        assertEquals(429, error.getStatus().value());
+        // Faltan 50 s (60 - 10), redondeando hacia arriba.
+        assertEquals("Espera 50 segundos antes de pedir otro código", error.getMessage());
+        verify(pendingRegistrationRepository, never()).save(any(PendingRegistration.class));
+        verifyNoInteractions(emailService);
+    }
+
+    /**
+     * Verificar con el código correcto Y la contraseña correcta crea el usuario, borra la
+     * pendiente y devuelve el JWT.
+     */
+    @Test
+    void verifyWithCorrectCodeAndPasswordCreatesUserAndReturnsJwt() {
+        PendingRegistration pending = pendingWithCodeAndPassword("123456", "Secreta123", 0, 5 * 60 * 1000L);
         when(userRepository.existsByEmail("ana@example.com")).thenReturn(false);
         when(pendingRegistrationRepository.findById("ana@example.com")).thenReturn(Optional.of(pending));
-        // save devuelve el mismo objeto que recibe (como haría JPA, que además pondría el id).
-        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        // saveAndFlush devuelve la misma entidad que recibe (como haría JPA).
+        when(userRepository.saveAndFlush(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(jwtService.generateToken(any(User.class))).thenReturn("cabecera.payload.firma");
 
-        AuthResponse response = authService.verify(new VerifyRequest("ana@example.com", "123456"));
+        AuthResponse response = authService.verify(new VerifyRequest("ana@example.com", "123456", "Secreta123"));
 
-        assertNotNull(response.token());
         assertEquals("cabecera.payload.firma", response.token());
         assertEquals("ana@example.com", response.user().email());
         assertEquals("Ana", response.user().name());
 
-        // Se ha creado el usuario y se ha borrado la pendiente.
-        verify(userRepository).save(any(User.class));
+        verify(userRepository).saveAndFlush(any(User.class));
         verify(pendingRegistrationRepository).delete(pending);
-        // Se ha firmado un JWT para ese usuario.
         verify(jwtService).generateToken(any(User.class));
     }
 
     /**
+     * Escenario de secuestro previo de la cuenta: el código es correcto pero la contraseña
+     * no es la de la pendiente (porque un atacante la sustituyó con la suya). Responde 400
+     * {@code REGISTRATION_MISMATCH}, borra la pendiente, no crea el usuario y NO cuenta como
+     * intento fallido.
+     */
+    @Test
+    void verifyWithCorrectCodeButWrongPasswordThrowsRegistrationMismatch() {
+        // La pendiente guarda la contraseña del "atacante".
+        PendingRegistration pending = pendingWithCodeAndPassword("123456", "DelAtacante1", 0, 5 * 60 * 1000L);
+        when(userRepository.existsByEmail("ana@example.com")).thenReturn(false);
+        when(pendingRegistrationRepository.findById("ana@example.com")).thenReturn(Optional.of(pending));
+
+        // La víctima escribe el código que le ha llegado y SU contraseña.
+        ApiException error = assertThrows(ApiException.class,
+                () -> authService.verify(new VerifyRequest("ana@example.com", "123456", "DeLaVictima1")));
+
+        assertEquals("REGISTRATION_MISMATCH", error.getCode());
+        assertEquals(400, error.getStatus().value());
+        assertEquals("Los datos no coinciden con el registro pendiente. Vuelve a registrarte", error.getMessage());
+        verify(pendingRegistrationRepository).delete(pending);
+        // No se guarda un intento fallido (save) ni se crea el usuario.
+        assertEquals(0, pending.getFailedAttempts());
+        verify(pendingRegistrationRepository, never()).save(any(PendingRegistration.class));
+        verify(userRepository, never()).saveAndFlush(any(User.class));
+        verifyNoInteractions(jwtService);
+    }
+
+    /**
      * Un código incorrecto suma un intento fallido y devuelve {@code WRONG_CODE} con los
-     * intentos restantes.
+     * intentos restantes (mensaje exacto).
      */
     @Test
     void verifyWithWrongCodeIncrementsAttempts() {
-        PendingRegistration pending = pendingWithCode("123456", 0, 5 * 60 * 1000L);
+        PendingRegistration pending = pendingWithCodeAndPassword("123456", "Secreta123", 0, 5 * 60 * 1000L);
         when(userRepository.existsByEmail("ana@example.com")).thenReturn(false);
         when(pendingRegistrationRepository.findById("ana@example.com")).thenReturn(Optional.of(pending));
 
         ApiException error = assertThrows(ApiException.class,
-                () -> authService.verify(new VerifyRequest("ana@example.com", "000000")));
+                () -> authService.verify(new VerifyRequest("ana@example.com", "000000", "Secreta123")));
 
         assertEquals("WRONG_CODE", error.getCode());
-        assertTrue(error.getMessage().contains("4"));
+        assertEquals("Código incorrecto. Te quedan 4 intentos", error.getMessage());
 
         // Se guarda el intento (esto es lo que se perdería sin noRollbackFor en producción).
         ArgumentCaptor<PendingRegistration> captor = ArgumentCaptor.forClass(PendingRegistration.class);
         verify(pendingRegistrationRepository).save(captor.capture());
         assertEquals(1, captor.getValue().getFailedAttempts());
         // No se crea usuario ni se firma ningún token.
-        verify(userRepository, never()).save(any(User.class));
+        verify(userRepository, never()).saveAndFlush(any(User.class));
         verifyNoInteractions(jwtService);
     }
 
@@ -197,12 +281,12 @@ class AuthServiceTest {
      */
     @Test
     void verifyWithFifthWrongCodeDeletesPendingAndExpires() {
-        PendingRegistration pending = pendingWithCode("123456", 4, 5 * 60 * 1000L);
+        PendingRegistration pending = pendingWithCodeAndPassword("123456", "Secreta123", 4, 5 * 60 * 1000L);
         when(userRepository.existsByEmail("ana@example.com")).thenReturn(false);
         when(pendingRegistrationRepository.findById("ana@example.com")).thenReturn(Optional.of(pending));
 
         ApiException error = assertThrows(ApiException.class,
-                () -> authService.verify(new VerifyRequest("ana@example.com", "000000")));
+                () -> authService.verify(new VerifyRequest("ana@example.com", "000000", "Secreta123")));
 
         assertEquals("CODE_EXPIRED", error.getCode());
         verify(pendingRegistrationRepository).delete(pending);
@@ -215,12 +299,12 @@ class AuthServiceTest {
      */
     @Test
     void verifyWithExpiredCodeDeletesPending() {
-        PendingRegistration pending = pendingWithCode("123456", 0, -1000L);
+        PendingRegistration pending = pendingWithCodeAndPassword("123456", "Secreta123", 0, -1000L);
         when(userRepository.existsByEmail("ana@example.com")).thenReturn(false);
         when(pendingRegistrationRepository.findById("ana@example.com")).thenReturn(Optional.of(pending));
 
         ApiException error = assertThrows(ApiException.class,
-                () -> authService.verify(new VerifyRequest("ana@example.com", "123456")));
+                () -> authService.verify(new VerifyRequest("ana@example.com", "123456", "Secreta123")));
 
         assertEquals("CODE_EXPIRED", error.getCode());
         verify(pendingRegistrationRepository).delete(pending);
@@ -235,30 +319,146 @@ class AuthServiceTest {
         when(pendingRegistrationRepository.findById("ana@example.com")).thenReturn(Optional.empty());
 
         ApiException error = assertThrows(ApiException.class,
-                () -> authService.verify(new VerifyRequest("ana@example.com", "123456")));
+                () -> authService.verify(new VerifyRequest("ana@example.com", "123456", "Secreta123")));
 
         assertEquals("CODE_EXPIRED", error.getCode());
         verify(pendingRegistrationRepository, never()).delete(any(PendingRegistration.class));
     }
 
     /**
-     * Reenviar el código reinicia los intentos y la caducidad.
+     * Verificar cuando el correo ya está en {@code users} da 409 {@code EMAIL_TAKEN} sin
+     * tocar la tabla de pendientes.
      */
     @Test
-    void resendResetsAttemptsAndSendsNewCode() {
-        PendingRegistration pending = pendingWithCode("123456", 3, 1000L);
+    void verifyWithEmailAlreadyInUsersThrowsEmailTaken() {
+        when(userRepository.existsByEmail("ana@example.com")).thenReturn(true);
+
+        ApiException error = assertThrows(ApiException.class,
+                () -> authService.verify(new VerifyRequest("ana@example.com", "123456", "Secreta123")));
+
+        assertEquals("EMAIL_TAKEN", error.getCode());
+        assertEquals(409, error.getStatus().value());
+        assertEquals("Ya existe una cuenta con ese correo", error.getMessage());
+        verifyNoInteractions(pendingRegistrationRepository);
+    }
+
+    /**
+     * Carrera de dos {@code verify} a la vez: el {@code existsByEmail} dijo que el correo
+     * estaba libre, pero al guardar choca con el UNIQUE de {@code users.email}. La excepción
+     * sale del servicio tal cual (no se captura) para que la transacción se deshaga y
+     * {@code GlobalExceptionHandler} responda 409; no se firma ningún token.
+     */
+    @Test
+    void verifyRaceOnUniqueEmailPropagatesDataIntegrityViolation() {
+        PendingRegistration pending = pendingWithCodeAndPassword("123456", "Secreta123", 0, 5 * 60 * 1000L);
+        when(userRepository.existsByEmail("ana@example.com")).thenReturn(false);
+        when(pendingRegistrationRepository.findById("ana@example.com")).thenReturn(Optional.of(pending));
+        when(userRepository.saveAndFlush(any(User.class)))
+                .thenThrow(new DataIntegrityViolationException("duplicate key users.email"));
+
+        assertThrows(DataIntegrityViolationException.class,
+                () -> authService.verify(new VerifyRequest("ana@example.com", "123456", "Secreta123")));
+
+        verifyNoInteractions(jwtService);
+    }
+
+    /**
+     * Reenviar el código NO reinicia los intentos fallidos (si lo hiciera, pidiendo códigos
+     * se tendrían intentos ilimitados), pero sí cambia el código, renueva los 5 minutos y
+     * suma un reenvío.
+     */
+    @Test
+    void resendDoesNotResetFailedAttempts() {
+        // Pendiente con 3 intentos fallidos previos y el último correo hace 61 s.
+        PendingRegistration pending = pendingWithCodeAndPassword("123456", "Secreta123", 3, 1000L);
+        pending.setLastSentAt(System.currentTimeMillis() - 61 * 1000L);
+        pending.setResendCount(0);
         when(pendingRegistrationRepository.findById("ana@example.com")).thenReturn(Optional.of(pending));
 
         MessageResponse response = authService.resend(new ResendCodeRequest("ana@example.com"));
 
         assertEquals("Te hemos enviado un nuevo código a tu correo", response.message());
-        assertEquals(0, pending.getFailedAttempts());
-        assertTrue(pending.getCodeExpiresAt() > System.currentTimeMillis());
+        assertEquals(3, pending.getFailedAttempts());
+        assertEquals(1, pending.getResendCount());
+        // Caduca dentro de unos 5 minutos (más de 4 desde ahora).
+        assertTrue(pending.getCodeExpiresAt() > System.currentTimeMillis() + 4 * 60 * 1000L);
 
-        // El código enviado es nuevo y su hash está actualizado.
+        // El hash guardado es el del código nuevo que viaja por correo.
         ArgumentCaptor<String> codeCaptor = ArgumentCaptor.forClass(String.class);
         verify(emailService).sendVerificationCode(eq("ana@example.com"), codeCaptor.capture());
         assertTrue(passwordEncoder.matches(codeCaptor.getValue(), pending.getCodeHash()));
+    }
+
+    /**
+     * Reenviar antes de 60 s da 429 {@code TOO_MANY_REQUESTS} y no envía nada.
+     */
+    @Test
+    void resendBeforeCooldownThrowsTooManyRequests() {
+        PendingRegistration pending = pendingWithCodeAndPassword("123456", "Secreta123", 0, 1000L);
+        pending.setLastSentAt(System.currentTimeMillis() - 10 * 1000L); // hace 10 s
+        when(pendingRegistrationRepository.findById("ana@example.com")).thenReturn(Optional.of(pending));
+
+        ApiException error = assertThrows(ApiException.class,
+                () -> authService.resend(new ResendCodeRequest("ana@example.com")));
+
+        assertEquals("TOO_MANY_REQUESTS", error.getCode());
+        assertEquals(429, error.getStatus().value());
+        assertEquals("Espera 50 segundos antes de pedir otro código", error.getMessage());
+        verify(pendingRegistrationRepository, never()).save(any(PendingRegistration.class));
+        verifyNoInteractions(emailService);
+    }
+
+    /**
+     * El cuarto reenvío (ya hubo 3) da 400 {@code CODE_EXPIRED} y borra la pendiente, aunque
+     * no hayan pasado 60 s: el límite de reenvíos se mira antes que la espera.
+     */
+    @Test
+    void resendFourthTimeDeletesPendingAndExpires() {
+        PendingRegistration pending = pendingWithCodeAndPassword("123456", "Secreta123", 0, 1000L);
+        pending.setLastSentAt(System.currentTimeMillis() - 10 * 1000L);
+        pending.setResendCount(3); // ya se reenvió 3 veces
+        when(pendingRegistrationRepository.findById("ana@example.com")).thenReturn(Optional.of(pending));
+
+        ApiException error = assertThrows(ApiException.class,
+                () -> authService.resend(new ResendCodeRequest("ana@example.com")));
+
+        assertEquals("CODE_EXPIRED", error.getCode());
+        assertEquals(400, error.getStatus().value());
+        assertEquals("Has pedido demasiados códigos. Vuelve a registrarte", error.getMessage());
+        verify(pendingRegistrationRepository).delete(pending);
+        verifyNoInteractions(emailService);
+    }
+
+    /**
+     * Las filas creadas antes de añadir {@code last_sent_at} y {@code resend_count} tienen
+     * null en esas columnas: se tratan como 0 y el reenvío funciona.
+     */
+    @Test
+    void resendWithLegacyNullColumnsTreatsThemAsZero() {
+        PendingRegistration pending = pendingWithCodeAndPassword("123456", "Secreta123", 0, 1000L);
+        // Ni lastSentAt ni resendCount: se quedan a null, como en la base de datos antigua.
+        when(pendingRegistrationRepository.findById("ana@example.com")).thenReturn(Optional.of(pending));
+
+        authService.resend(new ResendCodeRequest("ana@example.com"));
+
+        assertEquals(1, pending.getResendCount());
+        assertNotNull(pending.getLastSentAt());
+        verify(emailService).sendVerificationCode(eq("ana@example.com"), any(String.class));
+    }
+
+    /**
+     * Reenviar sin ningún registro pendiente da 400 {@code CODE_EXPIRED}.
+     */
+    @Test
+    void resendWithoutPendingThrowsCodeExpired() {
+        when(pendingRegistrationRepository.findById("ana@example.com")).thenReturn(Optional.empty());
+
+        ApiException error = assertThrows(ApiException.class,
+                () -> authService.resend(new ResendCodeRequest("ana@example.com")));
+
+        assertEquals("CODE_EXPIRED", error.getCode());
+        assertEquals("No hay ningún registro pendiente para ese correo. Regístrate primero", error.getMessage());
+        verifyNoInteractions(emailService);
     }
 
     /**
@@ -267,8 +467,6 @@ class AuthServiceTest {
     @Test
     void loginWithCorrectCredentialsReturnsJwt() {
         User user = new User("Ana", "ana@example.com", passwordEncoder.encode("Secreta123"));
-        // El manager devuelve un Authentication autenticado con el principal que crea
-        // nuestro UserDetailsService (AppUserDetails con la entidad dentro).
         when(authenticationManager.authenticate(any(Authentication.class)))
                 .thenReturn(UsernamePasswordAuthenticationToken.authenticated(
                         new AppUserDetails(user), null, List.of()));
@@ -278,7 +476,6 @@ class AuthServiceTest {
 
         assertEquals("un.jwt.firmado", response.token());
         assertEquals("ana@example.com", response.user().email());
-        // El correo que se pasa al manager ya está normalizado.
         verify(authenticationManager).authenticate(any(Authentication.class));
     }
 
@@ -300,17 +497,18 @@ class AuthServiceTest {
     }
 
     /**
-     * Crea un registro pendiente real (con hash BCrypt del código) para los tests.
+     * Crea un registro pendiente real (con hash BCrypt del código y de la contraseña) para los tests.
      *
      * @param code        código en claro que "conocerá" el usuario.
+     * @param password    contraseña en claro.
      * @param failed      intentos fallidos acumulados.
      * @param ttlOffsetMs milisegundos hasta la caducidad (negativo = ya caducado).
      * @return la entidad rellenada.
      */
-    private PendingRegistration pendingWithCode(String code, int failed, long ttlOffsetMs) {
+    private PendingRegistration pendingWithCodeAndPassword(String code, String password, int failed, long ttlOffsetMs) {
         PendingRegistration pending = new PendingRegistration("ana@example.com");
         pending.setName("Ana");
-        pending.setPasswordHash(passwordEncoder.encode("Secreta123"));
+        pending.setPasswordHash(passwordEncoder.encode(password));
         pending.setCodeHash(passwordEncoder.encode(code));
         pending.setCodeExpiresAt(System.currentTimeMillis() + ttlOffsetMs);
         pending.setFailedAttempts(failed);

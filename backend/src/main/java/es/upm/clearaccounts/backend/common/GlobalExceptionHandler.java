@@ -2,13 +2,17 @@ package es.upm.clearaccounts.backend.common;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
@@ -100,6 +104,65 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleMethodNotAllowed(HttpRequestMethodNotSupportedException ex) {
         return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
                 .body(new ErrorResponse("METHOD_NOT_ALLOWED", "Método HTTP no permitido"));
+    }
+
+    /**
+     * El cliente envió el cuerpo con un {@code Content-Type} que no es JSON (por ejemplo
+     * {@code text/plain} o un formulario).
+     *
+     * <p>Sin este método, la excepción caería en {@link #handleUnexpected} y el cliente
+     * vería un 500 "Error interno", que es falso: el fallo es suyo y tiene arreglo.</p>
+     *
+     * @param ex excepción de Spring por tipo de contenido no soportado.
+     * @return 415 {@code UNSUPPORTED_MEDIA_TYPE}.
+     */
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<ErrorResponse> handleUnsupportedMediaType(HttpMediaTypeNotSupportedException ex) {
+        return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+                .body(new ErrorResponse("UNSUPPORTED_MEDIA_TYPE",
+                        "El cuerpo debe ser JSON (Content-Type: application/json)"));
+    }
+
+    /**
+     * Un parámetro de la URL no tiene el tipo esperado (por ejemplo {@code ?since=abc}
+     * cuando se espera un número).
+     *
+     * @param ex excepción de Spring al no poder convertir el parámetro.
+     * @return 400 {@code VALIDATION_ERROR} con el nombre del parámetro.
+     */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        return badRequest(ex.getName() + ": valor no válido");
+    }
+
+    /**
+     * Falta un parámetro obligatorio de la URL (por ejemplo {@code ?since=}).
+     *
+     * @param ex excepción de Spring por parámetro que falta.
+     * @return 400 {@code VALIDATION_ERROR} con el nombre del parámetro.
+     */
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ErrorResponse> handleMissingParam(MissingServletRequestParameterException ex) {
+        return badRequest(ex.getParameterName() + ": es obligatorio");
+    }
+
+    /**
+     * La base de datos rechazó una escritura por una restricción (por ejemplo, un valor
+     * repetido en una columna UNIQUE).
+     *
+     * <p>Es una <b>red de seguridad</b> para una carrera: si dos peticiones
+     * {@code /register/verify} del mismo correo llegan a la vez, las dos comprueban que el
+     * correo está libre antes de que ninguna lo guarde; la segunda en hacer el INSERT choca
+     * con el UNIQUE de {@code users.email}. Hoy ese es el único UNIQUE de la base de datos,
+     * por eso se responde {@code EMAIL_TAKEN}; si se añaden más, habrá que distinguirlos.</p>
+     *
+     * @param ex excepción de Spring por violación de una restricción de la base de datos.
+     * @return 409 {@code EMAIL_TAKEN}.
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> handleDataIntegrityViolation(DataIntegrityViolationException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ErrorResponse("EMAIL_TAKEN", "Ya existe una cuenta con ese correo"));
     }
 
     /**

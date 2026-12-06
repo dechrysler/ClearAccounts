@@ -46,7 +46,7 @@ import es.upm.clearaccounts.backend.user.User;
 public class JwtService {
 
     /** Emisor que se apunta en el claim {@code iss}: identifica a nuestro servidor. */
-    private static final String ISSUER = "clearaccounts";
+    public static final String ISSUER = "clearaccounts";
 
     /**
      * Longitud mínima de la clave en bytes. HS256 funciona mejor con claves de al menos

@@ -11,8 +11,10 @@
 # Se paran con:      docker compose down
 #
 # Docker Compose lee automáticamente un archivo ".env" de esta misma carpeta
-# para rellenar las variables ${...}. Si no existe, se usan los valores por
-# defecto que hay después de ":-" (así funciona sin crear nada).
+# para rellenar las variables ${...}. Si una variable no está, se usa el valor
+# por defecto que hay después de ":-". La contraseña es la excepción: usa ":?",
+# que significa "si falta, para y muestra este mensaje". Antes de arrancar,
+# copia .env.example a .env y rellénalo.
 # ============================================================================
 
 services:
@@ -25,12 +27,13 @@ services:
     # Nombre fijo del contenedor, para reconocerlo con "docker ps".
     container_name: clearaccounts-postgres
     # Variables que PostgreSQL usa al crearse por primera vez: nombre de la
-    # base de datos, usuario y contraseña. Se leen de .env; si no existe, se
-    # usan los valores por defecto (los mismos que application.yml).
+    # base de datos, usuario y contraseña. Se leen de .env; el nombre y el
+    # usuario tienen valor por defecto (los mismos que application.yml), pero
+    # la contraseña NO: el repositorio es público y no debe llevar ninguna.
     environment:
       POSTGRES_DB: ${DB_NAME:-clearaccounts}
       POSTGRES_USER: ${DB_USER:-clearaccounts}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-clearaccounts}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en backend/.env}
     # "puertos" en formato HOST:CONTENEDOR. El 5432 de tu ordenador se conecta
     # con el 5432 del contenedor, para que el backend pueda usar localhost:5432.
     ports:

@@ -11,7 +11,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 /**
  * Cuerpo JSON de {@code POST /api/auth/login}: correo y contraseña.
  *
- * <p>Si coinciden con un usuario registrado, el servidor crea una sesión y responde 200
+ * <p>Si coinciden con un usuario registrado, el servidor firma un JWT y responde 200
  * con {@code {token, user}}. Si falla cualquiera de los dos, responde siempre 401
  * {@code BAD_CREDENTIALS} con el mismo mensaje, para no revelar qué correos existen.</p>
  *

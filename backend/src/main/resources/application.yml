@@ -7,7 +7,13 @@
 #
 # La sintaxis ${VARIABLE:valor_por_defecto} significa: "usa la variable de
 # entorno VARIABLE si existe; si no, usa valor_por_defecto". Así el mismo código
-# funciona en local (sin variables) y en el servidor (con variables de entorno).
+# funciona en local y en el servidor (con variables de entorno).
+#
+# Los SECRETOS (DB_PASSWORD y JWT_SECRET) son la excepción: se escriben como
+# ${VARIABLE}, SIN valor por defecto. El repositorio es público, así que un
+# valor por defecto escrito aquí lo podría leer cualquiera (y, con la clave del
+# JWT, fabricar tokens válidos). Si falta alguno, el backend NO arranca y dice
+# qué variable falta (lo comprueba ClearAccountsBackendApplication).
 # ============================================================================
 
 # --- Servidor web (Tomcat, que viene dentro de Spring Boot) -----------------
@@ -16,16 +22,26 @@ server:
   # de despliegue se puede cambiar con la variable de entorno PORT.
   port: ${PORT:8080}
 
-# --- Base de datos PostgreSQL ----------------------------------------------
 spring:
+  # --- Archivo .env -----------------------------------------------------------
+  # Spring lee también el archivo ".env" de la carpeta desde la que se arranca
+  # (backend/) como si fuera un .properties: cada línea CLAVE=valor pasa a ser
+  # una propiedad más, y así ${JWT_SECRET} y ${DB_PASSWORD} se rellenan con lo
+  # que pongas allí. "optional:" = si no existe no es un error (en el servidor
+  # se usan variables de entorno de verdad). El .env NO se sube a git.
+  config:
+    import: optional:file:.env[.properties]
+
+  # --- Base de datos PostgreSQL --------------------------------------------
   datasource:
     # Dirección JDBC de la base de datos. "jdbc:postgresql://host:puerto/nombre"
     # apunta al contenedor de PostgreSQL que levanta docker-compose.yml.
     url: ${DB_URL:jdbc:postgresql://localhost:5432/clearaccounts}
     # Usuario y contraseña con los que nos conectamos. Deben coincidir con los
     # del contenedor (ver docker-compose.yml y .env.example).
+    # La contraseña NO tiene valor por defecto: sale de DB_PASSWORD (.env).
     username: ${DB_USER:clearaccounts}
-    password: ${DB_PASSWORD:clearaccounts}
+    password: ${DB_PASSWORD}
 
   # --- JPA / Hibernate (la capa que traduce objetos Java a tablas SQL) ------
   jpa:
@@ -80,14 +96,11 @@ app:
 
   jwt:
     # Clave secreta con la que se FIRMAN y se VERIFICAN los JWT (HS256).
-    # ¡IMPORTANTE! El valor por defecto es SOLO para desarrollo local (y para
-    # los tests): está escrito en el repositorio, que es público, así que
-    # cualquiera podría falsificar tokens si se usara en producción.
-    # En el servidor (B08) hay que definir la variable de entorno JWT_SECRET
-    # con una clave aleatoria de al menos 32 bytes; si es más corta, el
-    # backend NO arranca y lo dice con un mensaje claro (ver JwtService).
-    # Cómo generar una en PowerShell: ver backend/.env.example.
-    secret: ${JWT_SECRET:clearaccounts-dev-secret-solo-para-local-cambialo-en-produccion}
+    # ¡IMPORTANTE! NO hay valor por defecto: JWT_SECRET se define en
+    # backend/.env (local) o como variable de entorno (servidor). Si falta, el
+    # backend NO arranca; si tiene menos de 32 bytes, tampoco (ver JwtService).
+    # Cómo generar una: ver backend/.env.example (48 bytes aleatorios en Base64).
+    secret: ${JWT_SECRET}
     # Días que dura el token. Se puede cambiar con JWT_EXPIRATION_DAYS; si
     # caduca, el servidor responde 401 y la app vuelve a pedir login.
     expiration-days: ${JWT_EXPIRATION_DAYS:30}

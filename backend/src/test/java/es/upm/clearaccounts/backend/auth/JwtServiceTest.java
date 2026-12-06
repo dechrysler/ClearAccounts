@@ -8,7 +8,6 @@ import java.time.Clock;
 import java.time.Duration;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtException;
@@ -16,6 +15,7 @@ import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import es.upm.clearaccounts.backend.security.SecurityConfig;
 import es.upm.clearaccounts.backend.user.User;
 
 /**
@@ -23,8 +23,9 @@ import es.upm.clearaccounts.backend.user.User;
  * caduca y que no se puede falsificar con otra clave.
  *
  * <p>No arrancan Spring: se crea el servicio a mano con una clave de prueba y se verifica
- * el token con un {@code JwtDecoder} construido igual que el de
- * {@code SecurityConfig}.</p>
+ * el token con el mismo {@code JwtDecoder} de {@code SecurityConfig}. Las comprobaciones
+ * de los claims ({@code iss}, {@code exp}, {@code sub}) están en
+ * {@code JwtDecoderValidationTest}.</p>
  */
 class JwtServiceTest {
 
@@ -109,15 +110,15 @@ class JwtServiceTest {
     }
 
     /**
-     * Construye el mismo verificador que usa la aplicación, con la clave del servicio.
+     * Devuelve el mismo verificador que usa la aplicación (el bean de
+     * {@link SecurityConfig}, con todos sus validadores), con la clave del servicio.
      *
      * @param jwtService servicio con la clave.
      * @return un decodificador HS256.
      */
     private JwtDecoder decoderFor(JwtService jwtService) {
-        return NimbusJwtDecoder.withSecretKey(jwtService.secretKey())
-                .macAlgorithm(MacAlgorithm.HS256)
-                .build();
+        // Un método @Bean es un método normal de Java: se puede llamar sin arrancar Spring.
+        return new SecurityConfig().jwtDecoder(jwtService);
     }
 
 }

@@ -19,15 +19,25 @@ logout.
 | `src/main/resources/application.yml` | Puerto, base de datos, correo y clave de los JWT. |
 | `src/test/java/...` | Tests (no necesitan base de datos). |
 | `docker-compose.yml` | PostgreSQL y Mailpit (correo de pruebas) en contenedores. |
-| `.env.example` | Ejemplo de variables de entorno. Se copia a `.env` (que no se sube a git). |
+| `.env.example` | Ejemplo de variables de entorno. Se copia a `.env` (que no se sube a git) y lo leen Docker y el backend. |
 
 ## Arrancarlo en local (Windows / PowerShell)
 
-1. Copia el archivo de variables de entorno:
+Todo desde la carpeta `backend/`.
+
+1. **Solo la primera vez**: copia el archivo de variables y rellena `DB_PASSWORD` y
+   `JWT_SECRET` (vienen vacíos a propósito: el repositorio es público y no lleva secretos).
 
    ```powershell
    Copy-Item .env.example .env
+   # Clave aleatoria de 48 bytes para JWT_SECRET (cópiala en .env):
+   $bytes = New-Object byte[] 48
+   [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+   [Convert]::ToBase64String($bytes)
    ```
+
+   Si ya tenías la base de datos creada, pon en `DB_PASSWORD` la contraseña con la que se
+   creó (antes era `clearaccounts`).
 
 2. Levanta PostgreSQL y Mailpit con Docker (el daemon de Docker debe estar encendido):
 
@@ -35,7 +45,8 @@ logout.
    docker compose up -d
    ```
 
-3. Arranca el backend:
+3. Arranca el backend **desde `backend/`** (así lee `.env`; si faltan `DB_PASSWORD` o
+   `JWT_SECRET` no arranca y dice cuáles faltan):
 
    ```powershell
    .\mvnw.cmd spring-boot:run
@@ -63,8 +74,8 @@ Para parar los contenedores: `docker compose down`.
 |---|---|---|---|---|
 | GET | `/api/health` | No | — | `200 {"status":"ok"}` |
 | POST | `/api/auth/register` | No | `{name, email, password}` | `202 {message}` (envía un código al correo) |
-| POST | `/api/auth/register/verify` | No | `{email, code}` | `201 {token, user}` (crea la cuenta; `token` es un JWT) |
-| POST | `/api/auth/register/resend` | No | `{email}` | `202 {message}` (código nuevo) |
+| POST | `/api/auth/register/verify` | No | `{email, code, password}` (misma contraseña del registro) | `201 {token, user}` (crea la cuenta; `token` es un JWT) |
+| POST | `/api/auth/register/resend` | No | `{email}` | `202 {message}` (código nuevo; 60 s entre correos y máx. 3) |
 | POST | `/api/auth/login` | No | `{email, password}` | `200 {token, user}` (JWT) |
 | POST | `/api/auth/logout` | Sí | - | `204` (sin efecto en el servidor: la app borra su token) |
 | GET | `/api/me` | Sí | - | `200 User` |
@@ -83,5 +94,6 @@ probarlo, en [`docs/backend-guia.md`](../docs/backend-guia.md).
 
 El test de `HealthController` usa `@WebMvcTest`: arranca solo la parte web, así que **no
 necesita PostgreSQL ni Docker**. Lo mismo `AuthControllerTest` (con la seguridad real y
-`jwt()` de spring-security-test), y `AuthServiceTest`/`JwtServiceTest` no arrancan Spring
-(usan Mockito o crean el servicio a mano).
+`jwt()` de spring-security-test), y `AuthServiceTest`/`JwtServiceTest`/`JwtDecoderValidationTest`
+no arrancan Spring (usan Mockito o crean el servicio a mano). Tampoco necesitan `.env`: las
+claves falsas de prueba están en `src/test/resources/application.properties`.

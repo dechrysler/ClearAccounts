@@ -31,59 +31,59 @@ import es.upm.clearaccounts.backend.user.UserRepository;
 @Import(SecurityConfig.class)
 class HealthControllerTest {
 
-	/**
-	 * MockMvc es un "cliente HTTP falso": simula peticiones al controlador sin
-	 * abrir un puerto de red real. Spring lo inyecta automáticamente gracias a
-	 * {@code @WebMvcTest}.
-	 */
-	@Autowired
-	private MockMvc mockMvc;
+    /**
+     * MockMvc es un "cliente HTTP falso": simula peticiones al controlador sin
+     * abrir un puerto de red real. Spring lo inyecta automáticamente gracias a
+     * {@code @WebMvcTest}.
+     */
+    @Autowired
+    private MockMvc mockMvc;
 
-	/**
-	 * Repositorio de usuarios falso: SecurityConfig lo necesita para construir el
-	 * UserDetailsService del login, aunque este test no haga login.
-	 */
-	@MockitoBean
-	private UserRepository userRepository;
+    /**
+     * Repositorio de usuarios falso: SecurityConfig lo necesita para construir el
+     * UserDetailsService del login, aunque este test no haga login.
+     */
+    @MockitoBean
+    private UserRepository userRepository;
 
-	/**
-	 * Verificador de JWT falso: la cadena de filtros exige un JwtDecoder para arrancar. Al
-	 * mockearlo, el test sigue sin necesitar claves ni base de datos.
-	 */
-	@MockitoBean
-	private JwtDecoder jwtDecoder;
+    /**
+     * Verificador de JWT falso: la cadena de filtros exige un JwtDecoder para arrancar. Al
+     * mockearlo, el test sigue sin necesitar claves ni base de datos.
+     */
+    @MockitoBean
+    private JwtDecoder jwtDecoder;
 
-	/**
-	 * Llama a {@code GET /api/health} y comprueba la respuesta.
-	 *
-	 * @throws Exception si la petición simulada falla (MockMvc lo declara así).
-	 */
-	@Test
-	void healthReturnsOk() throws Exception {
-		mockMvc.perform(get("/api/health"))
-				// Código HTTP esperado: 200 OK.
-				.andExpect(status().isOk())
-				// En el JSON de respuesta, la propiedad "status" debe valer "ok".
-				.andExpect(jsonPath("$.status").value("ok"));
-	}
+    /**
+     * Llama a {@code GET /api/health} y comprueba la respuesta.
+     *
+     * @throws Exception si la petición simulada falla (MockMvc lo declara así).
+     */
+    @Test
+    void healthReturnsOk() throws Exception {
+        mockMvc.perform(get("/api/health"))
+                // Código HTTP esperado: 200 OK.
+                .andExpect(status().isOk())
+                // En el JSON de respuesta, la propiedad "status" debe valer "ok".
+                .andExpect(jsonPath("$.status").value("ok"));
+    }
 
-	/**
-	 * {@code GET /v3/api-docs} (el JSON de OpenAPI que genera springdoc) es público.
-	 *
-	 * <p>Lo que se comprueba es la regla de {@link SecurityConfig}: si la seguridad
-	 * bloqueara la ruta, respondería 401 {@code UNAUTHORIZED}. En este recorte web
-	 * springdoc no se carga (no forma parte de las auto-configuraciones de
-	 * {@code @WebMvcTest}), así que no hay controlador que atienda la ruta y se llega al
-	 * final: 404 {@code NOT_FOUND}. Ese 404 —y no un 401— demuestra que el filtro la dejó
-	 * pasar. La Swagger UI completa se comprueba a mano contra el servidor arrancado.</p>
-	 *
-	 * @throws Exception si la petición simulada falla (MockMvc lo declara así).
-	 */
-	@Test
-	void apiDocsWithoutTokenIsNotBlockedBySecurity() throws Exception {
-		mockMvc.perform(get("/v3/api-docs"))
-				.andExpect(status().isNotFound())
-				.andExpect(jsonPath("$.error").value("NOT_FOUND"));
-	}
+    /**
+     * {@code GET /v3/api-docs} (el JSON de OpenAPI que genera springdoc) es público.
+     *
+     * <p>Lo que se comprueba es la regla de {@link SecurityConfig}: si la seguridad
+     * bloqueara la ruta, respondería 401 {@code UNAUTHORIZED}. En este recorte web
+     * springdoc no se carga (no forma parte de las auto-configuraciones de
+     * {@code @WebMvcTest}), así que no hay controlador que atienda la ruta y se llega al
+     * final: 404 {@code NOT_FOUND}. Ese 404 —y no un 401— demuestra que el filtro la dejó
+     * pasar. La Swagger UI completa se comprueba a mano contra el servidor arrancado.</p>
+     *
+     * @throws Exception si la petición simulada falla (MockMvc lo declara así).
+     */
+    @Test
+    void apiDocsWithoutTokenIsNotBlockedBySecurity() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error").value("NOT_FOUND"));
+    }
 
 }

@@ -11,9 +11,10 @@ import io.swagger.v3.oas.annotations.media.Schema;
 /**
  * Cuerpo JSON de {@code POST /api/auth/register/resend}: solo el correo.
  *
- * <p>Se usa cuando el código no llega o caduca: genera uno nuevo, reinicia el contador de
- * intentos y envía otro correo. Requiere que antes se haya llamado a
- * {@code /api/auth/register} con ese correo.</p>
+ * <p>Se usa cuando el código no llega o caduca: genera uno nuevo (válido 5 minutos) y
+ * envía otro correo. No reinicia los intentos fallidos, exige 60 s entre envíos y admite
+ * como máximo 3 reenvíos (ver {@code AuthService.resend}). Requiere que antes se haya
+ * llamado a {@code /api/auth/register} con ese correo.</p>
  *
  * @param email correo del registro pendiente.
  */
