@@ -8,4 +8,12 @@
     <string name="login_remember">Mantener sesion iniciada</string>
     <string name="login_button">Iniciar sesion</string>
     <string name="login_register">Crear una cuenta</string>
+    <!-- F02: Registro -->
+    <string name="register_title">Crear cuenta</string>
+    <string name="register_subtitle">Empieza a organizar tus gastos</string>
+    <string name="register_name_hint">Nombre</string>
+    <string name="register_confirm_password_hint">Repetir contraseña</string>
+    <string name="register_button">Registrarme</string>
+    <string name="register_photo_description">Foto de perfil</string>
+    <string name="register_photo_symbol" translatable="false">+</string>
 </resources>

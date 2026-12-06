@@ -13,17 +13,18 @@
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:fillViewport="true"
-        app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent">
+        app:layout_constraintTop_toTopOf="parent">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
             android:gravity="center_vertical"
+            android:orientation="vertical"
             android:padding="24dp">
+
             <TextView
                 android:layout_width="72dp"
                 android:layout_height="72dp"
@@ -43,9 +44,10 @@
                 android:layout_marginBottom="4dp"
                 android:gravity="center"
                 android:text="@string/app_name"
-                android:textSize="26sp"
                 android:textColor="@color/login_text"
+                android:textSize="26sp"
                 android:textStyle="bold" />
+
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -54,47 +56,49 @@
                 android:text="@string/login_subtitle"
                 android:textColor="@color/login_secondary"
                 android:textSize="14sp" />
+
             <EditText
                 android:id="@+id/etEmail"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:hint="@string/login_email_hint"
-                android:inputType="textEmailAddress"
                 android:autofillHints="username"
-                android:singleLine="true"
                 android:background="@drawable/bg_login_field"
                 android:backgroundTint="@null"
+                android:hint="@string/login_email_hint"
+                android:imeOptions="actionNext"
+                android:inputType="textEmailAddress"
+                android:minHeight="48dp"
                 android:padding="14dp"
+                android:singleLine="true"
                 android:textColor="@color/login_text"
                 android:textColorHint="@color/login_secondary"
-                android:textSize="14sp"
-                android:imeOptions="actionNext" />
+                android:textSize="14sp" />
 
             <EditText
                 android:id="@+id/etPassword"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:minHeight="48dp"
+                android:autofillHints="password"
                 android:background="@drawable/bg_login_field"
                 android:backgroundTint="@null"
+                android:hint="@string/login_password_hint"
+                android:imeOptions="actionDone"
+                android:inputType="textPassword"
+                android:minHeight="48dp"
                 android:padding="14dp"
+                android:singleLine="true"
                 android:textColor="@color/login_text"
                 android:textColorHint="@color/login_secondary"
-                android:textSize="14sp"
-                android:hint="@string/login_password_hint"
-                android:inputType="textPassword"
-                android:autofillHints="password"
-                android:singleLine="true"
-                android:imeOptions="actionDone" />
+                android:textSize="14sp" />
+
             <CheckBox
                 android:id="@+id/cbRememberSession"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:minHeight="48dp"
                 android:buttonTint="@color/login_primary"
+                android:minHeight="48dp"
                 android:text="@string/login_remember"
                 android:textColor="@color/login_secondary"
                 android:textSize="14sp" />
@@ -104,9 +108,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:minHeight="48dp"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
+                android:minHeight="48dp"
                 android:text="@string/login_button"
                 android:textAllCaps="false"
                 android:textColor="@color/white"

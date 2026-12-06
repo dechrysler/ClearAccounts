@@ -8,4 +8,5 @@
     <color name="login_secondary">#6F827D</color>
     <color name="login_field_background">#F4F8F6</color>
     <color name="login_field_border">#D7E4DF</color>
+    <color name="register_photo_background">#E7F5EF</color>
 </resources>
