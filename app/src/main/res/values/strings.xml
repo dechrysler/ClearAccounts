@@ -16,4 +16,9 @@
     <string name="register_button">Registrarme</string>
     <string name="register_photo_description">Foto de perfil</string>
     <string name="register_photo_symbol" translatable="false">+</string>
+    <!-- F01.6: MainNavegacion -->
+    <string name="nav_home">Inicio</string>
+    <string name="nav_expenses">Gastos</string>
+    <string name="nav_groups">Grupos</string>
+    <string name="nav_profile">Perfil</string>
 </resources>

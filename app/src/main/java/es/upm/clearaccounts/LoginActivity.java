@@ -30,5 +30,14 @@ public class LoginActivity extends AppCompatActivity {
             Intent intent = new Intent(LoginActivity.this, RegisterActivity.class);
             startActivity(intent);
         });
+
+        MaterialButton btnLogin = findViewById(R.id.btnLogin);
+
+        btnLogin.setOnClickListener( v -> {
+            Intent intent = new Intent(LoginActivity.this, MainActivity.class);
+            startActivity(intent);
+            //Cerramos el login ara no volver a el al pulsar atras.
+            finish();
+        });
     }
 }
