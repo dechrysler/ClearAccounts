@@ -24,26 +24,16 @@
             android:id="@+id/btnOpenExpenseForm"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:minHeight="56dp"
-            android:text="@string/expense_form_title"
-            android:textAllCaps="false"
-            android:textColor="@color/white"
-            android:textSize="18sp"
-            app:backgroundTint="@color/login_primary"
-            app:cornerRadius="10dp" />
+            style="@style/Widget.ClearAccounts.Button.Primary"
+            android:text="@string/expense_form_title"/>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnOpenExpenseDetail"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:minHeight="56dp"
-            android:text="@string/expenses_open_detail_test"
-            android:textAllCaps="false"
-            android:textColor="@color/white"
-            android:textSize="18sp"
-            app:backgroundTint="@color/login_primary"
-            app:cornerRadius="10dp" />
+            style="@style/Widget.ClearAccounts.Button.Primary"
+            android:text="@string/expenses_open_detail_test"/>
 
     </LinearLayout>
 </FrameLayout>

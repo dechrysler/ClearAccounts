@@ -1,16 +1,18 @@
 <resources>
-    <string name="app_name">ClearAccounts</string>
-    <string name="login_email_hint">Correo electronico</string>
-    <string name="login_password_hint">Contraseña</string>
-    <!-- F02:Parte visual-->
 
+    <!-- F01.7: General -->
+    <string name="app_name">ClearAccounts</string>
+
+    <!-- F02: Acceso -->
+    <string name="login_email_hint">Correo electrónico</string>
+    <string name="login_password_hint">Contraseña</string>
     <string name="login_logo" translatable="false">CA</string>
     <string name="login_subtitle">Organiza tus finanzas</string>
-    <string name="login_remember">Mantener sesion iniciada</string>
-    <string name="login_button">Iniciar sesion</string>
+    <string name="login_remember">Mantener sesión iniciada</string>
+    <string name="login_button">Iniciar sesión</string>
     <string name="login_register">Crear una cuenta</string>
-    <!-- F02: Registro -->
 
+    <!-- F02: Registro -->
     <string name="register_title">Crear cuenta</string>
     <string name="register_subtitle">Empieza a organizar tus gastos</string>
     <string name="register_name_hint">Nombre</string>
@@ -18,22 +20,21 @@
     <string name="register_button">Registrarme</string>
     <string name="register_photo_description">Foto de perfil</string>
     <string name="register_photo_symbol" translatable="false">+</string>
-    <!-- F01.6: MainNavegacion -->
 
+    <!-- F01.6: Navegación principal -->
     <string name="nav_home">Inicio</string>
     <string name="nav_expenses">Gastos</string>
     <string name="nav_groups">Grupos</string>
     <string name="nav_profile">Perfil</string>
-    <!-- F01.6: Detalle del gasto -->
 
+    <!-- F01.6: Gastos -->
     <string name="expense_detail_title">Detalle del gasto</string>
     <string name="expenses_open_detail_test">Ver detalle de prueba</string>
     <string name="expense_form_title">Nuevo gasto</string>
-    <!-- F01.6: Detalle del grupo -->
 
+    <!-- F01.6: Grupos -->
     <string name="group_detail_title">Detalle del grupo</string>
     <string name="groups_open_detail_test">Ver detalle de grupo de prueba</string>
-    <!-- F01.6: Formulario de grupo -->
-
     <string name="group_form_title">Nuevo grupo</string>
+
 </resources>

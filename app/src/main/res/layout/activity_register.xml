@@ -131,15 +131,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="32dp"
-                android:minHeight="56dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:text="@string/register_button"
-                android:textAllCaps="false"
-                android:textColor="@color/white"
-                android:textSize="18sp"
-                app:backgroundTint="@color/login_primary"
-                app:cornerRadius="10dp" />
+                style="@style/Widget.ClearAccounts.Button.Primary"
+                android:text="@string/register_button"/>
+
 
         </LinearLayout>
 

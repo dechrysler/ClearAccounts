@@ -105,30 +105,19 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnLogin"
+                style="@style/Widget.ClearAccounts.Button.Primary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:minHeight="48dp"
-                android:text="@string/login_button"
-                android:textAllCaps="false"
-                android:textColor="@color/white"
-                android:textSize="16sp"
-                app:backgroundTint="@color/login_primary"
-                app:cornerRadius="10dp" />
+                android:text="@string/login_button" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnRegister"
-                style="@style/Widget.Material3.Button.TextButton"
+                style="@style/Widget.ClearAccounts.Button.Text"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:minHeight="48dp"
-                android:text="@string/login_register"
-                android:textAllCaps="false"
-                android:textColor="@color/login_primary"
-                android:textSize="14sp" />
+                android:text="@string/login_register" />
         </LinearLayout>
 
     </ScrollView>
