@@ -1,14 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/white">
 
+    <!-- Contenedor que permite desplazarse-->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true">
     <!-- El margen interior se mantiene separado de las barras del sistema. -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="wrap_content"
         android:orientation="vertical"
         android:padding="24dp">
 
@@ -19,7 +25,131 @@
             android:textColor="@color/login_text"
             android:textSize="27sp"
             android:textStyle="bold" />
+        <EditText
+            android:id="@+id/etExpenseAmount"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="32dp"
+            android:minHeight="56dp"
+            android:background="@drawable/bg_login_field"
+            android:backgroundTint="@null"
+            android:padding="16dp"
+            android:hint="@string/expense_amount_hint"
+            android:inputType="numberDecimal"
+            android:singleLine="true"
+            android:imeOptions="actionNext"
+            android:textColor="@color/text_body"
+            android:textColorHint="@color/login_secondary"
+            android:textSize="18sp" />
+        <EditText
+            android:id="@+id/etExpenseConcept"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:minHeight="56dp"
+            android:background="@drawable/bg_login_field"
+            android:backgroundTint="@null"
+            android:padding="16dp"
+            android:hint="@string/expense_concept_hint"
+            android:inputType="textCapSentences"
+            android:maxLength="60"
+            android:singleLine="true"
+            android:imeOptions="actionNext"
+            android:textColor="@color/text_body"
+            android:textColorHint="@color/login_secondary"
+            android:textSize="18sp" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:labelFor="@id/spExpensePaymentMethod"
+            android:text="@string/expense_payment_method_label"
+            android:textColor="@color/login_secondary"
+            android:textSize="16sp" />
+        <!-- Desplegable con los metodos de pagos disponibles-->
+        <Spinner
+            android:id="@+id/spExpensePaymentMethod"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:minHeight="56dp"
+            android:background="@drawable/bg_login_field"
+            android:padding="16dp"
+            android:entries="@array/expense_payment_methods"
+            android:spinnerMode="dropdown" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:labelFor="@id/btnExpenseDate"
+            android:text="@string/expense_date_label"
+            android:textColor="@color/login_secondary"
+            android:textSize="16sp" />
+        <!-- Campo de fecha que abrirá el calendario cuando añadamos su listener. -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnExpenseDate"
+            style="@style/Widget.ClearAccounts.Button.Text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:minHeight="56dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:gravity="start|center_vertical"
+            android:text="@string/expense_date_select"
+            android:textColor="@color/text_body"
+            android:textSize="18sp"
+            app:backgroundTint="@color/login_field_background"
+            app:strokeColor="@color/login_field_border"
+            app:strokeWidth="1dp"
+            app:cornerRadius="10dp" /><TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:labelFor="@id/spExpenseCategory"
+        android:text="@string/expense_category_label"
+        android:textColor="@color/login_secondary"
+        android:textSize="16sp" />
+
+        <!-- Categorías provisionales para comprobar la interfaz. -->
+        <Spinner
+            android:id="@+id/spExpenseCategory"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:minHeight="56dp"
+            android:background="@drawable/bg_login_field"
+            android:padding="16dp"
+            android:entries="@array/expense_category_options"
+            android:spinnerMode="dropdown" />
+        <!-- Descripción opcional de hasta 300 caracteres. -->
+        <EditText
+            android:id="@+id/etExpenseDescription"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:minHeight="120dp"
+            android:minLines="3"
+            android:background="@drawable/bg_login_field"
+            android:backgroundTint="@null"
+            android:padding="16dp"
+            android:gravity="top|start"
+            android:hint="@string/expense_description_hint"
+            android:inputType="textCapSentences|textMultiLine"
+            android:maxLength="300"
+            android:textColor="@color/text_body"
+            android:textColorHint="@color/login_secondary"
+            android:textSize="18sp" />
+
+        <!-- Acción principal del formulario. -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSaveExpense"
+            style="@style/Widget.ClearAccounts.Button.Primary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="32dp"
+            android:text="@string/expense_save_button" />
 
     </LinearLayout>
-
+    </ScrollView>
 </FrameLayout>

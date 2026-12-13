@@ -37,4 +37,46 @@
     <string name="groups_open_detail_test">Ver detalle de grupo de prueba</string>
     <string name="group_form_title">Nuevo grupo</string>
 
+    <!-- F06: Formulario de gasto -->
+    <string name="expense_amount_hint">Importe (€)</string>
+    <string name="expense_concept_hint">Concepto</string>
+    <string name="expense_payment_method_label">Método de pago</string>
+    <string name="payment_card">Tarjeta</string>
+    <string name="payment_cash">Efectivo</string>
+    <string name="payment_bizum">Bizum</string>
+    <string name="payment_transfer">Transferencia</string>
+    <string name="payment_other">Otro</string>
+    <string-array name="expense_payment_methods">
+        <item>@string/payment_card</item>
+        <item>@string/payment_cash</item>
+        <item>@string/payment_bizum</item>
+        <item>@string/payment_transfer</item>
+        <item>@string/payment_other</item>
+    </string-array>
+    <string name="expense_date_label">Fecha del gasto</string>
+    <string name="expense_date_select">Seleccionar fecha</string>
+    <string name="expense_category_label">Categoría</string>
+    <string name="expense_category_hint">Seleccionar categoría</string>
+
+    <!-- F06: Opciones provisionales para maquetar el formulario. -->
+    <string-array name="expense_category_options">
+        <item>@string/expense_category_hint</item>
+        <item>Alimentación</item>
+        <item>Restaurantes</item>
+        <item>Transporte</item>
+        <item>Ocio</item>
+        <item>Compras</item>
+        <item>Hogar</item>
+        <item>Salud</item>
+        <item>Suscripciones</item>
+        <item>Viajes</item>
+        <item>Otros</item>
+    </string-array>
+    <string name="expense_description_hint">Descripción (opcional)</string>
+    <string name="expense_save_button">Guardar gasto</string>
+    <!-- F06: Validaciones del formulario -->
+    <string name="expense_amount_required">Introduce el importe</string>
+    <string name="expense_concept_required">Introduce el concepto</string>
+    <string name="expense_category_required">Selecciona una categoría</string>
+    <string name="expense_amount_invalid">Introduce un importe entre 0,01 y 999999,99 €, con un máximo de dos decimales</string>
 </resources>
