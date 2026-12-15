@@ -72,6 +72,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register",
                                 "/api/auth/register/**", "/api/auth/login").permitAll()
+                        // Imágenes públicas (iconos de categoría y archivos subidos con UUID).
+                        .requestMatchers(HttpMethod.GET, "/images/**").permitAll()
                         // Swagger: solo lectura. Con SWAGGER_ENABLED=false estas rutas dan 404.
                         .requestMatchers(HttpMethod.GET, "/v3/api-docs", "/v3/api-docs/**",
                                 "/swagger-ui.html", "/swagger-ui/**").permitAll()
