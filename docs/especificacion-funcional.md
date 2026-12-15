@@ -255,9 +255,9 @@ Una funcionalidad = una petición al agente = un Pull Request. Usad el ID en las
 | F01 | Base común ([encargo](tareas/F01-base-comun.md)) | chrysler | — | Imprescindible | Compila; la barra inferior cambia entre 4 fragments; existen todas las Activities; SQLite crea todas las tablas; RetrofitClient y ApiService listos |
 | B01 | Backend: proyecto Spring Boot + PostgreSQL en Docker | Marcos | — | Imprescindible | Arranca y `GET /api/health` responde |
 | B02 | Backend: registro, login, logout y `me` | Marcos | B01 | Imprescindible | Endpoints del contrato funcionando con token |
-| B03 | Backend: categorías e imágenes | Marcos | B02 | Imprescindible | Se suben y descargan imágenes; categorías con icono |
-| B04 | Backend: gastos (crear, editar, borrar) | Marcos | B03 | Imprescindible | Permisos y validación de repartos |
-| B05 | Backend: grupos y unirse con código | Marcos | B02 | Imprescindible | Código único de 6 dígitos |
+| B03 | Backend: categorías e imágenes | ivan | B02 | Imprescindible | Se suben y descargan imágenes; categorías con icono |
+| B04 | Backend: gastos (crear, editar, borrar) | ivan | B03 | Imprescindible | Permisos y validación de repartos |
+| B05 | Backend: grupos y unirse con código | ivan | B02 | Imprescindible | Código único de 6 dígitos |
 | B06 | Backend: liquidaciones | Marcos | B05 | Imprescindible | — |
 | B07 | Backend: `GET /api/sync` | Marcos | B04–B06 | Imprescindible | Devuelve solo lo visible y lo cambiado desde `since` |
 | B08 | Backend: despliegue en el servidor de Marcos (HTTPS) | Marcos | B07 | Alta | Accesible desde los móviles |
@@ -323,3 +323,4 @@ Versión mejorada del PDF «Clear Balance — Plan de desarrollo» (la app se ll
 | 2026-12-05 | Se descartan los presupuestos: fuera F20, el canal y la preferencia de notificación de presupuesto | Marcos (con IA) |
 | 2026-12-05 | F02: el registro pasa por un código de 6 dígitos enviado por correo; la cuenta se crea al confirmarlo | Marcos (con IA) |
 | 2026-12-06 | F02 (B02.5): la pantalla del código envía también la contraseña (en memoria, sin guardarla); «Reenviar código» con espera de 60 s y máximo 3 reenvíos | Marcos (con IA) |
+| 2026-12-15 | Mapa de funcionalidades (§8): B03, B04 y B05 asignados a ivan | ivan (con IA) |
