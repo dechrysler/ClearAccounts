@@ -1,0 +1,344 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- F06 / F09 / F14: crear o editar un gasto personal o compartido, con foto del ticket. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/white">
+
+    <!-- Contenedor que permite desplazarse-->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true">
+    <!-- El margen interior se mantiene separado de las barras del sistema. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <TextView
+            android:id="@+id/tvExpenseFormTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/expense_form_title"
+            android:textColor="@color/login_text"
+            android:textSize="27sp"
+            android:textStyle="bold" />
+
+        <!-- Personal / Compartido (al editar no se puede cambiar). -->
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/toggleExpenseType"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            app:checkedButton="@id/btnTypePersonal"
+            app:selectionRequired="true"
+            app:singleSelection="true">
+
+            <Button
+                android:id="@+id/btnTypePersonal"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/filter_personal" />
+
+            <Button
+                android:id="@+id/btnTypeShared"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/filter_shared" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+
+        <EditText
+            android:id="@+id/etExpenseAmount"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:minHeight="56dp"
+            android:background="@drawable/bg_login_field"
+            android:backgroundTint="@null"
+            android:padding="16dp"
+            android:hint="@string/expense_amount_hint"
+            android:importantForAutofill="no"
+            android:inputType="numberDecimal"
+            android:singleLine="true"
+            android:imeOptions="actionNext"
+            android:textColor="@color/text_body"
+            android:textColorHint="@color/login_secondary"
+            android:textSize="18sp" />
+        <EditText
+            android:id="@+id/etExpenseConcept"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:minHeight="56dp"
+            android:background="@drawable/bg_login_field"
+            android:backgroundTint="@null"
+            android:padding="16dp"
+            android:hint="@string/expense_concept_hint"
+            android:importantForAutofill="no"
+            android:inputType="textCapSentences"
+            android:maxLength="60"
+            android:singleLine="true"
+            android:imeOptions="actionNext"
+            android:textColor="@color/text_body"
+            android:textColorHint="@color/login_secondary"
+            android:textSize="18sp" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:labelFor="@id/spExpensePaymentMethod"
+            android:text="@string/expense_payment_method_label"
+            android:textColor="@color/login_secondary"
+            android:textSize="16sp" />
+        <!-- Desplegable con los metodos de pagos disponibles-->
+        <Spinner
+            android:id="@+id/spExpensePaymentMethod"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:minHeight="56dp"
+            android:background="@drawable/bg_login_field"
+            android:padding="16dp"
+            android:entries="@array/expense_payment_methods"
+            android:spinnerMode="dropdown" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:labelFor="@id/btnExpenseDate"
+            android:text="@string/expense_date_label"
+            android:textColor="@color/login_secondary"
+            android:textSize="16sp" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnExpenseDate"
+            style="@style/Widget.ClearAccounts.Button.Text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:minHeight="56dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:gravity="start|center_vertical"
+            android:text="@string/expense_date_select"
+            android:textColor="@color/text_body"
+            android:textSize="18sp"
+            app:backgroundTint="@color/login_field_background"
+            app:strokeColor="@color/login_field_border"
+            app:strokeWidth="1dp"
+            app:cornerRadius="10dp" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:labelFor="@id/spExpenseCategory"
+            android:text="@string/expense_category_label"
+            android:textColor="@color/login_secondary"
+            android:textSize="16sp" />
+
+        <!-- Las categorías se cargan de SQLite (las sirve el servidor). -->
+        <Spinner
+            android:id="@+id/spExpenseCategory"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:minHeight="56dp"
+            android:background="@drawable/bg_login_field"
+            android:padding="16dp"
+            android:spinnerMode="dropdown" />
+        <!-- Descripción opcional de hasta 300 caracteres. -->
+        <EditText
+            android:id="@+id/etExpenseDescription"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:minHeight="120dp"
+            android:minLines="3"
+            android:background="@drawable/bg_login_field"
+            android:backgroundTint="@null"
+            android:padding="16dp"
+            android:gravity="top|start"
+            android:hint="@string/expense_description_hint"
+            android:importantForAutofill="no"
+            android:inputType="textCapSentences|textMultiLine"
+            android:maxLength="300"
+            android:textColor="@color/text_body"
+            android:textColorHint="@color/login_secondary"
+            android:textSize="18sp" />
+
+        <!-- F14: foto del ticket (cámara o galería). -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="@string/receipt_title"
+            android:textColor="@color/login_secondary"
+            android:textSize="16sp" />
+
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@+id/imgReceipt"
+            android:layout_width="match_parent"
+            android:layout_height="180dp"
+            android:layout_marginTop="8dp"
+            android:contentDescription="@string/cd_expense_image"
+            android:scaleType="centerCrop"
+            android:visibility="gone"
+            app:shapeAppearanceOverlay="@style/ShapeAppearance.ClearAccounts.Rounded" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnReceiptCamera"
+                style="@style/Widget.ClearAccounts.Button.Text"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/group_photo_camera" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnReceiptGallery"
+                style="@style/Widget.ClearAccounts.Button.Text"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/group_photo_gallery" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnReceiptRemove"
+                style="@style/Widget.ClearAccounts.Button.Text"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/receipt_remove"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- F09: datos del gasto compartido. -->
+        <LinearLayout
+            android:id="@+id/layoutShared"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:labelFor="@id/spExpenseGroup"
+                android:text="@string/expense_group_label"
+                android:textColor="@color/login_secondary"
+                android:textSize="16sp" />
+
+            <Spinner
+                android:id="@+id/spExpenseGroup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_login_field"
+                android:minHeight="56dp"
+                android:padding="16dp"
+                android:spinnerMode="dropdown" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:labelFor="@id/spExpensePayer"
+                android:text="@string/expense_payer_label"
+                android:textColor="@color/login_secondary"
+                android:textSize="16sp" />
+
+            <Spinner
+                android:id="@+id/spExpensePayer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_login_field"
+                android:minHeight="56dp"
+                android:padding="16dp"
+                android:spinnerMode="dropdown" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:text="@string/expense_split_label"
+                android:textColor="@color/login_secondary"
+                android:textSize="16sp" />
+
+            <com.google.android.material.button.MaterialButtonToggleGroup
+                android:id="@+id/toggleSplitType"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                app:checkedButton="@id/btnSplitEqual"
+                app:selectionRequired="true"
+                app:singleSelection="true">
+
+                <Button
+                    android:id="@+id/btnSplitEqual"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/split_equal" />
+
+                <Button
+                    android:id="@+id/btnSplitExact"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/split_exact" />
+
+                <Button
+                    android:id="@+id/btnSplitPercent"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/split_percent" />
+            </com.google.android.material.button.MaterialButtonToggleGroup>
+
+            <LinearLayout
+                android:id="@+id/layoutParticipants"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="vertical" />
+
+            <!-- «Faltan 3,00 €» / «Sobran 2,00 €» / «El reparto cuadra». -->
+            <TextView
+                android:id="@+id/tvSplitStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="end"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Acción principal del formulario. -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSaveExpense"
+            style="@style/Widget.ClearAccounts.Button.Primary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="32dp"
+            android:text="@string/expense_save_button" />
+
+    </LinearLayout>
+    </ScrollView>
+</FrameLayout>

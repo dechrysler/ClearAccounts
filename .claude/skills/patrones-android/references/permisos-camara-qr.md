@@ -73,7 +73,7 @@ private void onPickFromGalleryClicked() {
 }
 ```
 
-En ambos casos, antes de subir la foto: `ImageUtils.compressForUpload(context, uri)` en segundo plano (ver imagenes.md).
+En ambos casos, antes de subir la foto: `ImageRepository.getInstance(context).upload(uri, callback)` en segundo plano, que reduce la foto a 1280 px, la comprime en JPEG y la envía con `POST /api/images` (ver imagenes.md).
 
 ## QR (F18) con ZXing
 

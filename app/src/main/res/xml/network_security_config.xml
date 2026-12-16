@@ -1,4 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    Seguridad de red: por defecto la app SOLO usa HTTPS.
+    Excepción de desarrollo: el backend corre en local (Docker en el PC de cada uno), sin
+    certificado, así que se permite HTTP solo para:
+      - 10.0.2.2: el PC visto desde el emulador de Android Studio.
+      - localhost: un móvil real conectado por USB con «adb reverse tcp:8080 tcp:8080».
+    Cuando el backend se despliegue con HTTPS (pendiente), se borra este domain-config.
+-->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false" />
     <domain-config cleartextTrafficPermitted="true">

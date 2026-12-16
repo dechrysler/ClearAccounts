@@ -1,7 +1,4 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Base.Theme.ClearAccounts" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your dark theme here. -->
-        <!-- <item name="colorPrimary">@color/my_dark_primary</item> -->
-    </style>
+<resources>
+    <!-- F17: el tema base es DayNight (values/themes.xml) y los colores oscuros están en
+         values-night/colors.xml, así que aquí no hace falta redefinir el tema. -->
 </resources>

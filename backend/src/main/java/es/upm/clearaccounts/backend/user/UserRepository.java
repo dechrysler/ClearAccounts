@@ -1,5 +1,7 @@
 package es.upm.clearaccounts.backend.user;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -25,5 +27,13 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * @return true si ya existe.
      */
     boolean existsByEmail(String email);
+
+    /**
+     * Devuelve los usuarios con los ids indicados (usado por la sincronización).
+     *
+     * @param ids ids de los usuarios.
+     * @return los usuarios encontrados.
+     */
+    List<User> findByIdIn(Collection<Long> ids);
 
 }

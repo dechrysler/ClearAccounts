@@ -1,0 +1,111 @@
+package es.upm.clearaccounts.data.repository;
+
+import java.util.List;
+
+import es.upm.clearaccounts.data.model.Group;
+import es.upm.clearaccounts.domain.BalanceCalculator;
+
+/** Todo lo que muestra la pantalla de un grupo, ya calculado y con los nombres resueltos. */
+public final class GroupDetail {
+
+    /** Un miembro del grupo con su nombre para mostrar («Tú» para mí). */
+    public static final class Member {
+        private final long userId;
+        private final String name;
+
+        public Member(long userId, String name) {
+            this.userId = userId;
+            this.name = name;
+        }
+
+        public long getUserId() {
+            return userId;
+        }
+
+        public String getName() {
+            return name;
+        }
+
+        /** Lo que se ve en los desplegables (ArrayAdapter usa toString()). */
+        @Override
+        public String toString() {
+            return name;
+        }
+    }
+
+    /** Pago sugerido con los nombres: «Ana → Pablo · 20,00 €». */
+    public static final class Debt {
+        private final BalanceCalculator.Transfer transfer;
+        private final String fromName;
+        private final String toName;
+
+        public Debt(BalanceCalculator.Transfer transfer, String fromName, String toName) {
+            this.transfer = transfer;
+            this.fromName = fromName;
+            this.toName = toName;
+        }
+
+        public BalanceCalculator.Transfer getTransfer() {
+            return transfer;
+        }
+
+        public String getFromName() {
+            return fromName;
+        }
+
+        public String getToName() {
+            return toName;
+        }
+    }
+
+    private final Group group;
+    private final List<Member> members;
+    private final List<ExpenseRow> expenses;
+    private final List<Debt> debts;
+    private final long totalCents;
+    private final long myBalanceCents;
+    private final boolean createdByMe;
+
+    public GroupDetail(Group group, List<Member> members, List<ExpenseRow> expenses,
+            List<Debt> debts, long totalCents, long myBalanceCents, boolean createdByMe) {
+        this.group = group;
+        this.members = members;
+        this.expenses = expenses;
+        this.debts = debts;
+        this.totalCents = totalCents;
+        this.myBalanceCents = myBalanceCents;
+        this.createdByMe = createdByMe;
+    }
+
+    public Group getGroup() {
+        return group;
+    }
+
+    public List<Member> getMembers() {
+        return members;
+    }
+
+    /** Gastos del grupo (filas de la lista). */
+    public List<ExpenseRow> getExpenses() {
+        return expenses;
+    }
+
+    /** Pagos sugeridos tras simplificar las deudas. */
+    public List<Debt> getDebts() {
+        return debts;
+    }
+
+    /** Total gastado en el grupo. */
+    public long getTotalCents() {
+        return totalCents;
+    }
+
+    public long getMyBalanceCents() {
+        return myBalanceCents;
+    }
+
+    /** Solo el creador puede editar el grupo. */
+    public boolean isCreatedByMe() {
+        return createdByMe;
+    }
+}

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Modo oscuro: mismos nombres de color que values/colors.xml con valores oscuros.
+    Android elige esta carpeta (values-night) automáticamente cuando el tema es oscuro,
+    así los layouts no cambian. «white» es el color de FONDO de las pantallas, por eso
+    aquí es oscuro; el texto sobre el verde usa on_primary, que sigue siendo blanco.
+-->
+<resources>
+    <color name="white">#FF121816</color>
+    <color name="text_body">#E3ECE8</color>
+    <color name="login_primary">#3DB592</color>
+    <color name="login_text">#EAF3EF</color>
+    <color name="login_secondary">#9DB0AA</color>
+    <color name="login_field_background">#1C2422</color>
+    <color name="login_field_border">#2E3A37</color>
+    <color name="register_photo_background">#1F3530</color>
+    <color name="offline_banner">#3A4441</color>
+    <color name="danger">#EF6F62</color>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- F10: detalle de un grupo. La cabecera (resumen, deudas, acciones) se añade a la
+     ListView con addHeaderView para que todo se desplace junto. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/white">
+
+    <ListView
+        android:id="@+id/listGroupExpenses"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:divider="@color/login_field_border"
+        android:dividerHeight="1dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp" />
+</FrameLayout>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- F16: fondo verde redondeado de la tarjeta del mes en Inicio. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/login_primary" />
+    <corners android:radius="16dp" />
+</shape>

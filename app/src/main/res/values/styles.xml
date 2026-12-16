@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Estilos comunes para los botones de accion principal-->
+    <style name="Widget.ClearAccounts.Button.Primary" parent="Widget.Material3.Button">
+        <item name="backgroundTint">@color/login_primary</item>
+        <!-- on_primary es blanco también en modo oscuro (white pasa a ser el fondo oscuro). -->
+        <item name="android:textColor">@color/on_primary</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:textStyle">bold</item>
+
+        <item name="android:minHeight">56dp</item>
+        <item name="cornerRadius">10dp</item>
+
+        <!-- Eliminamos el espacio adicional por encima y debajo del fondo -->
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+    </style>
+    <!-- F01.7: Acciones secundarias que se muestran como texto. -->
+    <style name="Widget.ClearAccounts.Button.Text"
+        parent="Widget.Material3.Button.TextButton">
+        <item name="android:textColor">@color/login_primary</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:minHeight">48dp</item>
+    </style>
+    <!-- F01.7: Contenedor común de una fila de lista -->
+    <style name="Widget.ClearAccounts.List.Row" parent="">
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:padding">12dp</item>
+        <item name="android:minHeight">64dp</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+    </style>
+    <!-- Nombre del gasto o del grupo -->
+    <style name="Widget.ClearAccounts.List.Title" parent="">
+        <item name="android:textColor">@color/text_body</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <!-- Información de apoyo: fecha, categoría o miembros. -->
+    <style name="Widget.ClearAccounts.List.Subtitle" parent="">
+        <item name="android:textColor">@color/login_secondary</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">normal</item>
+    </style>
+    <!-- F04: esquinas redondeadas para las imágenes de las filas. -->
+    <style name="ShapeAppearance.ClearAccounts.Rounded" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">10dp</item>
+    </style>
+    <!-- F17: imagen redonda (foto de perfil). -->
+    <style name="ShapeAppearance.ClearAccounts.Circle" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
+    <!-- F17: título de un bloque dentro de una pantalla. -->
+    <style name="Widget.ClearAccounts.SectionTitle" parent="">
+        <item name="android:textColor">@color/login_text</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:layout_marginTop">24dp</item>
+        <item name="android:layout_marginBottom">4dp</item>
+    </style>
+    <!-- F04: título de sección dentro de una pantalla. -->
+    <style name="Widget.ClearAccounts.ScreenTitle" parent="">
+        <item name="android:textColor">@color/login_text</item>
+        <item name="android:textSize">23sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <!-- Importe destacado de la fila. -->
+    <style name="Widget.ClearAccounts.List.Amount" parent="">
+        <item name="android:textColor">@color/login_text</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:gravity">end|center_vertical</item>
+    </style>
+</resources>

@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/white">
+
+    <!-- Permite desplazarse cuando el formulario no cabe. -->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="24dp">
+
+            <TextView
+                android:id="@+id/tvGroupFormTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/group_form_title"
+                android:textColor="@color/login_text"
+                android:textSize="27sp"
+                android:textStyle="bold" />
+
+            <!-- Marcador provisional para la imagen del grupo. -->
+            <!-- Zona pulsable para elegir y mostrar la imagen. -->
+            <FrameLayout
+                android:id="@+id/groupPhotoContainer"
+                android:layout_width="80dp"
+                android:layout_height="80dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="24dp"
+                android:background="@drawable/bg_register_photo"
+                android:clipToOutline="true"
+                android:clickable="true"
+                android:focusable="true"
+                android:contentDescription="@string/group_select_photo">
+
+                <ImageView
+                    android:id="@+id/imgGroupPhoto"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="centerCrop"
+                    android:contentDescription="@null"
+                    android:importantForAccessibility="no"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/tvGroupPhoto"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:text="@string/group_photo_symbol"
+                    android:textColor="@color/login_primary"
+                    android:textSize="30sp"
+                    android:textStyle="bold"
+                    android:importantForAccessibility="no" />
+
+            </FrameLayout>
+            <EditText
+                android:id="@+id/etGroupName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="32dp"
+                android:minHeight="56dp"
+                android:background="@drawable/bg_login_field"
+                android:backgroundTint="@null"
+                android:padding="16dp"
+                android:hint="@string/group_name_hint"
+                android:inputType="textCapSentences"
+                android:maxLength="40"
+                android:singleLine="true"
+                android:imeOptions="actionDone"
+                android:textColor="@color/text_body"
+                android:textColorHint="@color/login_secondary"
+                android:textSize="18sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:labelFor="@id/spGroupType"
+                android:text="@string/group_type_label"
+                android:textColor="@color/login_secondary"
+                android:textSize="16sp" />
+
+            <Spinner
+                android:id="@+id/spGroupType"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:minHeight="56dp"
+                android:background="@drawable/bg_login_field"
+                android:padding="16dp"
+                android:entries="@array/group_type_options"
+                android:spinnerMode="dropdown" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSaveGroup"
+                style="@style/Widget.ClearAccounts.Button.Primary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="32dp"
+                android:text="@string/group_create_button" />
+
+        </LinearLayout>
+
+    </ScrollView>
+
+</FrameLayout>

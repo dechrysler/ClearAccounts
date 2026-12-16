@@ -5,10 +5,12 @@ Sesiones 1 (HttpURLConnection), 7 (imágenes en la lista, nunca en `getView()`) 
 El backend devuelve **rutas relativas** (`images/9be2d0.jpg`). Para descargarlas se les pone delante la URL del servidor:
 
 ```java
+package es.upm.clearaccounts.data.image;
+
 public final class ApiUrls {
     private ApiUrls() { }
 
-    /** "images/abc.jpg" → "http://10.0.2.2:8080/images/abc.jpg". */
+    /** "images/abc.jpg" → "http://10.0.2.2:8080/images/abc.jpg" (o la URL de local.properties). */
     public static String resolve(String path) {
         if (path.startsWith("http://") || path.startsWith("https://")) return path;
         return BuildConfig.API_BASE_URL + (path.startsWith("/") ? path.substring(1) : path);
@@ -117,40 +119,33 @@ public final class ImageLoader {
 }
 ```
 
-Para que el modo offline sea completo, `SyncRepository` puede llamar en segundo plano a un método `prefetch(path)` (misma lógica sin pintar nada) para las imágenes nuevas.
+Para que el modo offline sea completo, `SyncRepository.prefetchImages` llama en segundo plano a `prefetch(path)` (misma lógica sin pintar nada) para las imágenes nuevas: iconos de categoría, imagen de grupo, ticket y avatar. Al cerrar sesión, `ImageLoader.clearAll()` borra la caché de memoria y los archivos de disco.
 
 ## Reducir una foto antes de subirla
 
+La subida real es `ImageRepository.upload(Uri, RepositoryCallback<String>)` (paquete `data/repository`): comprime la imagen en un executor y la envía a `POST /api/images`. La compresión es esta (método privado `compressForUpload` de `ImageRepository`):
+
 ```java
-public final class ImageUtils {
-    private static final int MAX_SIDE = 1280;
+private File compressForUpload(Uri source) throws IOException {
+    ImageDecoder.Source src = ImageDecoder.createSource(appContext.getContentResolver(), source);
+    Bitmap bitmap = ImageDecoder.decodeBitmap(src, (decoder, info, s) -> {
+        int w = info.getSize().getWidth();
+        int h = info.getSize().getHeight();
+        float scale = Math.min(1f, (float) MAX_SIDE / Math.max(w, h));
+        decoder.setTargetSize(Math.round(w * scale), Math.round(h * scale));
+        decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE); // para poder comprimirlo después
+    });
 
-    private ImageUtils() { }
-
-    /**
-     * Reduce la imagen a 1280 px como máximo y la guarda como JPEG al 80 % en la caché.
-     * ImageDecoder (API 28+) respeta la orientación EXIF de las fotos de la cámara.
-     * Llamar en segundo plano.
-     */
-    public static File compressForUpload(Context context, Uri source) throws IOException {
-        ImageDecoder.Source src = ImageDecoder.createSource(context.getContentResolver(), source);
-        Bitmap bitmap = ImageDecoder.decodeBitmap(src, (decoder, info, s) -> {
-            int w = info.getSize().getWidth();
-            int h = info.getSize().getHeight();
-            float scale = Math.min(1f, (float) MAX_SIDE / Math.max(w, h));
-            decoder.setTargetSize(Math.round(w * scale), Math.round(h * scale));
-            decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE); // para poder comprimirlo después
-        });
-
-        File dir = new File(context.getCacheDir(), "upload");
-        if (!dir.exists() && !dir.mkdirs()) throw new IOException("No se pudo crear " + dir);
-        File out = new File(dir, "img_" + System.currentTimeMillis() + ".jpg");
-        try (OutputStream os = new FileOutputStream(out)) {
-            bitmap.compress(Bitmap.CompressFormat.JPEG, 80, os);
-        }
-        return out;
+    File dir = new File(appContext.getCacheDir(), "upload");
+    if (!dir.exists() && !dir.mkdirs()) throw new IOException("No se pudo crear " + dir);
+    File out = new File(dir, "img_" + System.currentTimeMillis() + ".jpg");
+    try (OutputStream os = new FileOutputStream(out)) {
+        bitmap.compress(Bitmap.CompressFormat.JPEG, 80, os);
     }
+    return out;
 }
 ```
 
-La subida (`POST /api/images`) está en [red-retrofit.md](red-retrofit.md#subir-una-imagen-multipart).
+- `ImageDecoder` (API 28+) respeta la orientación EXIF de las fotos de la cámara.
+- Elegir la foto: `util/PhotoPicker` (cámara con `ActivityResultContracts.TakePicture` y archivo en `cache/camera/`; galería con `PickVisualMedia`). Conserva la URI al girar la pantalla.
+- La subida (`POST /api/images`) está en [red-retrofit.md](red-retrofit.md#subir-una-imagen-multipart). Compartir una foto (F15) la copia a `cache/shared/` y la comparte con `ShareUtils.shareImage` y `FileProvider`.

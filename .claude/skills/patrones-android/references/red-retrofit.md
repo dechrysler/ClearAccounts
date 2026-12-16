@@ -37,6 +37,8 @@ android {
 }
 ```
 
+> **Estado (17/12/2026):** el backend solo corre en local con Docker (el despliegue B08 está pendiente). El valor por defecto `http://10.0.2.2:8080/` es el del emulador. Para un **móvil real por USB**, pon `clearaccounts.apiBaseUrl=http://localhost:8080/` en `local.properties` y ejecuta `adb reverse tcp:8080 tcp:8080`. El HTTP sin cifrar solo se permite para `10.0.2.2` y `localhost` en `res/xml/network_security_config.xml`.
+
 ## RetrofitClient (se crea una sola vez)
 
 ```java
@@ -194,12 +196,20 @@ public final class ApiErrors {
 
 ## Subir una imagen (multipart)
 
+La subida real está en `data/repository/ImageRepository` (reduce la foto a 1280 px en JPEG al 80 % y llama a `POST /api/images` en el executor de E/S; ver paquete `data/repository`):
+
 ```java
-File jpeg = ImageUtils.compressForUpload(context, uri); // ver imagenes.md
-RequestBody body = RequestBody.create(jpeg, MediaType.get("image/jpeg"));
-MultipartBody.Part part = MultipartBody.Part.createFormData("file", jpeg.getName(), body);
-Response<ImageUploadResponse> response = RetrofitClient.API.uploadImage(part).execute();
-// response.body().getUrl() → "images/<uuid>.jpg": es lo que se guarda en receiptUrl, imageUrl o avatarUrl
+ImageRepository.getInstance(context).upload(uri, new RepositoryCallback<String>() {
+    @Override
+    public void onSuccess(String url) {
+        // url = "images/<uuid>.jpg": es lo que se guarda en receiptUrl, imageUrl o avatarUrl
+    }
+
+    @Override
+    public void onError(String message) {
+        // mostrar el error (ya viene en español o de strings.xml)
+    }
+});
 ```
 
-Si alguna vez se llama a la API directamente desde la UI, se usa `enqueue(new Callback<…>() { … })` (sus métodos ya llegan al hilo principal), desactivando el botón mientras dura la petición. Pero el patrón del proyecto es **repositorio + executor**.
+Detalles de compresión, cámara y galería en [imagenes.md](imagenes.md). Si alguna vez se llama a la API directamente desde la UI, se usa `enqueue(new Callback<…>() { … })` (sus métodos ya llegan al hilo principal), desactivando el botón mientras dura la petición. Pero el patrón del proyecto es **repositorio + executor**.

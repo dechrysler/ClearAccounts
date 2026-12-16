@@ -1,0 +1,319 @@
+# Estado del proyecto — ClearAccounts (a 17/12/2026)
+
+> **Léeme primero si acabas de llegar.** Explica en qué punto está el proyecto, cómo
+> arrancarlo en local, qué está probado y qué no, y qué falta para entregar y defender.
+> Fecha de los datos: **17/12/2026**, rama `dev/marcos`, entrega el mismo día a las 23:59.
+> Documentos relacionados: [especificación funcional](especificacion-funcional.md) ·
+> [arquitectura](arquitectura.md) · [modelo de datos y API](modelo-datos-y-api.md) ·
+> [guía del backend](backend-guia.md) · [aviso para chrysler](tareas/cambios-de-marcos-para-chrysler.md).
+
+## 1. Resumen
+
+- **Qué es:** app Android (Java + XML) para registrar gastos personales y dividir gastos en
+  grupos, con backend propio **Spring Boot + PostgreSQL** en `backend/`.
+- **Qué hay hecho:** backend **B01–B07** (todo menos el despliegue B08), con **115 tests en
+  verde**; app Android con todas las pantallas y funcionalidades **F01–F19** implementadas.
+  Los tests unitarios de la app (dinero, repartos, saldos, JSON) están en verde.
+- **Qué está probado en emulador (Pixel 10 Pro XL, Android 17)** contra el backend local:
+  registro con código por correo, «Mantener sesión», gasto personal con foto de lista,
+  detalle, compartir texto, grupo, invitación (código y QR mostrado), gasto compartido
+  (creado por API), notificación al forzar el JobService, saldos y deudas simplificadas,
+  registrar un pago, modo avión + reinicio y modo oscuro.
+- **Qué está hecho pero no probado** (probar antes de la demo): foto del ticket con cámara o
+  galería, compartir foto, editar y borrar gasto, repartos exactos y porcentajes desde la
+  interfaz, escanear QR, unirse por código desde la interfaz, enlace de invitación, editar
+  grupo e imagen de grupo, cambiar nombre/foto de perfil, notificación de liquidación,
+  filtros y búsqueda de gastos, navegación de meses en Inicio, deslizar para sincronizar,
+  cerrar sesión, girar la pantalla en formularios y móvil real por USB. Lista completa en §5.
+- **Qué falta:** desplegar el backend (B08), enlace `https` de invitación (F19), borrar
+  liquidación desde la app, salir de un grupo, y la entrega en Moodle (ZIP + presentación).
+- **Decisión nueva (17/12):** de momento el backend **solo corre en local** con Docker en el
+  PC de cada uno. El despliegue en el servidor de Marcos queda **pendiente** para más
+  adelante; la app está lista para apuntar a `10.0.2.2` (emulador) o `localhost`
+  (móvil USB con `adb reverse`).
+
+## 2. Moodle: requisitos, entrega y defensa
+
+### 2.1 Requisitos (curso *Programming for Mobile Devices*, UPM 2026-27)
+
+- **Mínimos (hasta 5 puntos):** tarea en segundo plano que habla con una API; custom list
+  view con información descargada del servidor (con multimedia); actividad o fragmento
+  secundario con información extendida; notificaciones; compartir datos de texto.
+- **Opcionales (hasta 5 puntos en total; máximo 5 cuentan):** login con check para mantener
+  la sesión (1), navegación offline con SQLite local (2), JobService (2), compartir
+  multimedia (1), sensor adicional (2), edición e inserción de datos (1), fragments (1).
+- **«Navegación offline (usando un repositorio local SQLite)»:** la página no exige que todo
+  funcione sin internet; basta con consultar lo guardado. **Interpretación del equipo:** la
+  lectura se hace siempre desde SQLite y las escrituras (crear, editar, borrar) requieren
+  conexión. Está documentado en [especificación §6.9](especificacion-funcional.md#69-sincronización-y-modo-sin-conexión-f03-f11-f12).
+- **Uso de IA:** no hay normas específicas en Moodle más allá de la normativa general de
+  plagio de la UPM. El equipo debe poder explicar todo el código.
+
+### 2.2 Entrega
+
+- **Jueves 17/12/2026 a las 23:59**, en la tarea de Moodle: un ZIP por grupo con el código y
+  la configuración (contenido de la carpeta `main`, es decir `app/src/main`) **y** la
+  presentación (ppt o similar). Checklist en §10.
+- ⚠️ **Por confirmar:** si el ZIP debe incluir también `app/build.gradle.kts` y
+  `gradle/libs.versions.toml` (las dependencias están ahí); preguntar en el foro.
+
+### 2.3 Defensa (nota: 80 % prototipo, 20 % defensa; mínimo 5 en cada parte)
+
+- **Grupo 08: viernes 18/12/2026 a las 12:15**, **Hemiciclo 1003** (sesión 2). Estar todos a
+  las **12:00**. El portátil de algún miembro se conecta al proyector por **HDMI**.
+- **Máximo 10 minutos incluyendo la demo.** **Hablan todos** los miembros. Centrarse en la
+  teoría y ejemplos de clase; después hay turno de preguntas de los profesores.
+- Guion propuesto en §9.
+
+## 3. Cómo arrancar todo en local
+
+### 3.1 Backend (Spring Boot + PostgreSQL + Mailpit en Docker)
+
+Requisitos: **Git** y **Docker Desktop abierto** (esperar a que la ballena esté quieta). No
+hace falta Java ni Maven para el camino de Docker.
+
+```powershell
+cd backend
+Copy-Item .env.example .env    # solo la primera vez
+```
+
+Rellena en `backend/.env`:
+- `DB_PASSWORD`: la contraseña que quieras para tu PostgreSQL local.
+- `JWT_SECRET`: una clave aleatoria de al menos 32 bytes. Genérala y pega el resultado:
+
+```powershell
+[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))
+```
+
+Arranca **todo** (PostgreSQL, Mailpit y backend):
+
+```powershell
+docker compose up -d --build
+```
+
+Comprueba:
+- <http://localhost:8080/api/health> → `{"status":"ok"}`
+- <http://localhost:8080/swagger-ui.html> → Swagger con todos los controladores
+- <http://localhost:8025> → Mailpit: aquí llega el correo con el código de registro
+
+Si el puerto **5432** del PC está ocupado, añade `DB_HOST_PORT=5433` en `backend/.env` y
+vuelve a ejecutar `docker compose up -d`. Comandos del día a día:
+
+| Para | Comando (desde `backend/`) |
+|---|---|
+| Ver el log | `docker compose logs -f backend` |
+| Actualizar tras un `git pull` | `docker compose up -d --build backend` |
+| Parar manteniendo datos | `docker compose down` |
+| Parar y borrar la base de datos | `docker compose down -v` |
+| Desarrollar con Java (sin contenedor del backend) | `docker compose up -d postgres mailpit` y `.\mvnw.cmd spring-boot:run` |
+
+> **Aviso:** en el `docker-compose.yml` local las imágenes subidas (`/app/uploads` del
+> contenedor) no están en un volumen, así que se pierden al recrear el contenedor
+> (`docker compose up -d --build backend`). Es aceptable en local; el volumen entra con el
+> despliegue (B08, pendiente). Las categorías se vuelven a sembrar al arrancar.
+
+### 3.2 App Android en el emulador
+
+1. En `local.properties` (en la raíz del repo, no se sube a git; `sdk.dir` lo pone Android
+   Studio):
+   ```properties
+   clearaccounts.apiBaseUrl=http://10.0.2.2:8080/
+   ```
+   (`http://10.0.2.2:8080/` es ya el valor por defecto si no se pone nada.)
+2. Compila e instala:
+   ```powershell
+   .\gradlew.bat assembleDebug
+   ```
+   o pulsa *Run* en Android Studio con el emulador encendido (Pixel 10 Pro XL, Android 17).
+   - Si Gradle falla al elegir el JRE de VS Code (sin `jlink`), solución puntual en ese PC:
+     ```powershell
+     .\gradlew.bat assembleDebug "-Porg.gradle.java.installations.auto-detect=false" "-Porg.gradle.java.installations.paths=$env:JAVA_HOME"
+     ```
+     La CI de GitHub no tiene este problema.
+3. La app habla con `10.0.2.2:8080` (el PC visto desde el emulador). `network_security_config.xml`
+   solo permite HTTP sin cifrar para `10.0.2.2` y `localhost`.
+4. En **Android 17**, al primer login/registro la app pide `ACCESS_LOCAL_NETWORK` (el diálogo
+   lo llama «dispositivos cercanos»): **aceptarlo**.
+
+### 3.3 App Android en un móvil real por USB
+
+1. En `local.properties`: `clearaccounts.apiBaseUrl=http://localhost:8080/`.
+2. Recompila e instala en el móvil (Android Studio o `adb install -r`).
+3. Redirige el puerto del móvil al PC:
+   ```powershell
+   adb reverse tcp:8080 tcp:8080
+   ```
+   (hay que repetirlo si se desconecta el cable o se reinicia `adb`).
+4. Acepta también el permiso de red local en Android 17.
+
+### 3.4 Forzar el JobService (demo)
+
+```powershell
+adb shell cmd jobscheduler run -f es.upm.clearaccounts 1001
+```
+
+`1001` es el job periódico (`JobUtils.JOB_ID_PERIODIC`, cada 15 min); `1002` es el de
+«Sincronizar ahora». En la app, «Sincronizar ahora» está en Perfil y deslizar hacia abajo en
+Inicio, Gastos y Grupos.
+
+## 4. Funcionalidades y estado
+
+IDs según [especificación §8](especificacion-funcional.md#8-mapa-de-funcionalidades).
+Estados: **Hecho y probado** (en el emulador contra el backend local o con tests) ·
+**Hecho sin probar** (código y tests, falta prueba en dispositivo) · **Pendiente**.
+
+| ID | Funcionalidad | Responsable | Estado |
+|---|---|---|---|
+| B01 | Backend: proyecto Spring Boot + PostgreSQL en Docker + `/api/health` | Marcos | Hecho y probado |
+| B02 | Backend: registro con código por correo, login JWT, `GET /api/me`, logout | Marcos | Hecho y probado |
+| B03 | Backend: categorías e imágenes | ivan | Hecho y probado |
+| B04 | Backend: gastos (crear, editar, borrar) | ivan | Hecho y probado |
+| B05 | Backend: grupos y unirse con código | ivan | Hecho y probado |
+| B06 | Backend: liquidaciones | Marcos | Hecho y probado (backend; borrar desde la app pendiente, §6) |
+| B07 | Backend: `GET /api/sync?since=` y `PUT /api/me` | Marcos | Hecho y probado |
+| B08 | Backend: despliegue en servidor con HTTPS | Marcos | **Pendiente** (aplazado; de momento solo local) |
+| F01 | Base común (proyecto, modelos, SQLite, Retrofit, imágenes, navegación, tema) | ivan (F01.1–F01.5) y chrysler (F01.6–F01.7) | Hecho y probado (F01.8 opcional no hecho) |
+| F02 | Login, registro con código y sesión persistente | chrysler (pantallas) + Marcos (integración 16/12) | Hecho y probado (registro, código, «Mantener sesión»); cerrar sesión sin probar |
+| F03 | Sincronización manual a SQLite | Marcos | Hecho y probado (al abrir, deslizar y «Sincronizar ahora») |
+| F04 | Lista de gastos con imágenes y filtros | Marcos | Hecho y probado la lista con imágenes; **filtros y búsqueda sin probar** |
+| F05 | Detalle de gasto + compartir texto | Marcos | Hecho y probado |
+| F06 | Formulario de gasto personal (crear, editar, borrar) | Marcos | Crear probado; **editar y borrar sin probar** |
+| F07 | Lista de grupos + unirse con código | Marcos | Lista y crear probado; **unirse por código desde la interfaz sin probar** (por API sí) |
+| F08 | Formulario de grupo (crear, editar, imagen) | chrysler (imagen y validación) + Marcos (guardar/editar) | Crear grupo probado; **editar e imagen subida sin probar** |
+| F09 | Gasto compartido: pagador, participantes y 3 repartos | Marcos | Reparto en partes iguales y saldos probados con un gasto creado por API; **alta compartida desde la interfaz y repartos exactos/porcentajes sin probar** |
+| F10 | Detalle de grupo, deudas simplificadas y compartir resumen | Marcos | Hecho y probado (detalle, saldos, deudas, liquidación desde la deuda); compartir resumen con defecto menor de texto (§7) |
+| F11 | JobService periódico, «Sincronizar ahora» y notificaciones | Marcos | Notificación de gasto compartido al forzar el job: probada. **Notificación de liquidación y deslizar para sincronizar sin probar** |
+| F12 | Navegación offline completa | Marcos | Hecho y probado (modo avión + reiniciar: listas, Inicio, detalles e imágenes) |
+| F13 | Liquidaciones | Marcos | Registrar pago desde la deuda: probado («Estás al día»). **Borrar liquidación desde la app: pendiente** (§6) |
+| F14 | Foto del ticket: cámara o galería + subida | Marcos | **Hecho sin probar** |
+| F15 | Compartir la foto del ticket | Marcos | **Hecho sin probar** |
+| F16 | Inicio: resumen del mes + gráfico | Marcos | Hecho y probado (total, gráfico, últimos); **navegación de meses sin probar** |
+| F17 | Perfil: datos, foto, preferencias, sincronizar y cerrar sesión | Marcos | Modo oscuro y sincronización probados; **cambiar nombre/foto y cerrar sesión sin probar** |
+| F18 | Invitación por QR | Marcos | Mostrar el QR en el diálogo de invitar: probado. **Escanear QR con la cámara sin probar** |
+| F19 | Invitación por enlace | Marcos | Parcial: esquema propio `clearaccounts://join/123456` implementado **sin probar**; App Links `https` pendientes (necesitan despliegue) |
+| F21 | Pulido, pruebas y demo | Todos | En curso: falta ensayar la defensa y cerrar la entrega |
+
+Backend: **115 tests en verde** (`.\mvnw.cmd test`). App: tests JUnit en verde (`MoneyTest`,
+`SplitCalculatorTest`, `BalanceCalculatorTest`, `ModelJsonTest`, `ApiDtoJsonTest`,
+`ApiUrlsTest`).
+
+## 5. Hecho pero no probado (probar antes de la demo)
+
+1. Foto del ticket con cámara o galería y subida al servidor (`ExpenseFormActivity`,
+   `PhotoPicker`, `ImageRepository`).
+2. Compartir la foto del ticket (`ExpenseDetailActivity` → `ShareUtils.shareImage`).
+3. Editar y borrar un gasto (`ExpenseFormActivity` en modo edición, `ExpenseDetailActivity`).
+4. Repartos **importes exactos** y **porcentajes** desde la interfaz (la lógica de
+   `SplitCalculator` sí tiene tests).
+5. Escanear el QR de invitación (necesita cámara real o del emulador; ZXing).
+6. Unirse a un grupo con el código desde la interfaz (solo se probó por API).
+7. Enlace `clearaccounts://join/123456` (`JoinLinkActivity`).
+8. Editar un grupo y subir su imagen (`GroupFormActivity`).
+9. Cambiar nombre y foto de perfil (`ProfileFragment` → `UserRepository.updateMe`).
+10. Notificación de liquidación recibida (`ChangeNotifier`, canal `settlements`).
+11. Filtros y búsqueda en Gastos (`ExpensesFragment`, `ExpenseFilter`).
+12. Navegación de meses en Inicio (`HomeFragment`).
+13. Deslizar para sincronizar (`SwipeRefreshLayout`).
+14. Cerrar sesión (borra SQLite, imágenes, jobs y notificaciones; `SessionActions`).
+15. Girar la pantalla en los formularios (`PhotoPicker.saveState/restoreState`, estado de
+    `ExpenseFormActivity`).
+16. Móvil real por USB con `adb reverse tcp:8080 tcp:8080`.
+17. Crear un gasto compartido desde la interfaz marcando «Compartido» (se probó el flujo con
+    el gasto creado por API).
+
+## 6. No hecho / pendientes conocidos
+
+- **B08 (despliegue):** servidor de Marcos con HTTPS, SMTP real, volumen de `uploads` en
+  compose, `SWAGGER_ENABLED=false`. **Aplazado.**
+- **Borrar liquidación desde la app:** el backend lo tiene (`DELETE /api/settlements/{id}`,
+  `GroupRepository.createSettlement` sí existe pero no hay borrado en la interfaz).
+- **Salir de un grupo / borrar un grupo:** fuera de alcance.
+- **App Links `https`** para el enlace de invitación (F19): necesitan el dominio desplegado.
+  Mientras tanto, el enlace es `clearaccounts://join/123456` (WhatsApp no lo hace pulsable).
+- **F01.8** (datos de prueba en debug): opcional, no hecho.
+- **Entrega:** fusionar `dev/marcos` en `main` (PR), que chrysler e ivan traigan `main` a sus
+  ramas, ZIP de `app/src/main` + presentación, ensayo de la defensa.
+- **Por confirmar:** si el ZIP debe incluir `app/build.gradle.kts` y `gradle/libs.versions.toml`.
+
+## 7. Defectos conocidos
+
+- El texto compartido del resumen de grupo dice «Tú paga X a Y» (gramática; revisar
+  `strings.xml` / `ShareUtils`).
+- La etiqueta del filtro de mes se corta («Todos lo…») en Gastos.
+- Las pantallas están en el paquete raíz `es.upm.clearaccounts` y no en `ui/` (decisión
+  tomada: se quedan así; [arquitectura §4](arquitectura.md#4-paquetes-y-clases) refleja el
+  árbol real).
+- En el PC de Marcos, Gradle elige el JRE de VS Code (sin `jlink`) y falla; solución puntual
+  en §3.2. La CI no tiene el problema.
+- `docs/tareas/F01-base-comun.md` describía a chrysler como autor de F01.1–F01.5, pero las
+  hizo ivan; se ha añadido una nota al principio.
+- mobile-mcp a veces no acierta al pulsar por `ref` en filas de `ListView`: usar coordenadas.
+
+## 8. Mapeo rúbrica → clases (para la defensa)
+
+Rutas relativas a `app/src/main/java/es/upm/clearaccounts/` salvo que se indique.
+
+| Requisito (Moodle) | Dónde está en el código |
+|---|---|
+| Tarea en segundo plano que habla con una API | `data/repository/SyncRepository` + `AppExecutors` (ExecutorService) + `data/remote/RetrofitClient`, `ApiService` (Retrofit) |
+| Custom list view con información del servidor (multimedia) | `ExpensesFragment` + `adapter/ExpenseAdapter` (imagen del ticket o icono de la categoría, descargada con `data/image/ImageLoader`); `GroupsFragment` + `adapter/GroupAdapter` (imagen o icono del grupo) |
+| Actividad o fragmento secundario con información extendida | `ExpenseDetailActivity` y `GroupDetailActivity` |
+| Notificaciones | `notifications/NotificationHandler` (canales `shared_expenses` y `settlements`) + `notifications/ChangeNotifier` |
+| Compartir datos de texto | `util/ShareUtils.shareText` (detalle de gasto, resumen de grupo y código de invitación) |
+| Login con check para mantener la sesión | `LoginActivity` (casilla `cbRememberSession`) + `session/SessionManager` y `session/TokenCipher` (Android Keystore) |
+| Navegación offline con SQLite | `data/local/ClearAccountsDbHelper` y DAOs + `SyncRepository` + `ImageLoader` (disco) + aviso sin conexión en `MainActivity` |
+| JobService | `sync/SyncJobService` + `sync/JobUtils` |
+| Compartir multimedia | `ExpenseDetailActivity` («Compartir foto del ticket» → `ShareUtils.shareImage`) + `FileProvider` (`res/xml/file_paths.xml`) |
+| Sensor adicional | Cámara: `util/PhotoPicker` (`TakePicture`) y escáner QR de ZXing |
+| Edición e inserción de datos | `ExpenseFormActivity`, `GroupFormActivity`, liquidaciones (en `GroupDetailActivity`), perfil (`ProfileFragment`) |
+| Uso de fragments | `MainActivity` con 4 fragments: `HomeFragment`, `ExpensesFragment`, `GroupsFragment`, `ProfileFragment` |
+
+## 9. Guion de la demo (≤ 10 minutos, hablan todos)
+
+Preparación: backend local arrancado, emulador con la app instalada (o móvil por USB),
+`adb reverse` si es móvil. Dos usuarios de prueba (uno en el emulador; el otro puede crearse
+desde el navegador con Swagger o directamente en la app).
+
+| Tiempo | Quién | Qué |
+|---|---|---|
+| 0:00–1:30 | Miembro A | Qué es ClearAccounts, requisitos de la rúbrica que cubre y arquitectura en 1 minuto (Activities/Fragments → repositorios → Retrofit → backend Spring Boot/PostgreSQL; SQLite como caché local). |
+| 1:30–3:30 | Miembro B | Demo en vivo: registro con código (Mailpit) → «Mantener sesión» → cerrar y reabrir la app (entra solo) → crear gasto personal con categoría → lista con imagen → detalle → **Compartir texto** → foto del ticket y «Compartir foto». |
+| 3:30–6:30 | Miembro C | Grupo: crear grupo → Invitar (código y QR) → segundo usuario se une con el código (o por API si el tiempo aprieta) → añade un gasto compartido → en el otro móvil **forzar el JobService**: `adb shell cmd jobscheduler run -f es.upm.clearaccounts 1001` → llega la **notificación** → abrir el detalle. Ver deudas simplificadas y registrar un pago («Estás al día»). |
+| 6:30–8:00 | Miembro A | **Modo avión** → cerrar del todo la app → reabrir → Inicio (total, gráfico), Gastos, Grupos, detalle e imágenes siguen ahí; aviso «Sin conexión». Explicar SQLite como caché y que las escrituras piden conexión. |
+| 8:00–9:30 | Miembro B / C | Cierre: mapeo rápido de cada requisito a su clase (§8) y defensa de decisiones (JobService frente a WorkManager, ListView frente a RecyclerView, céntimos en `long`, JWT HS256, Keystore). |
+
+Consejos: ensayar una vez con cronómetro; si algo falla en directo, no depurar, pasar al
+siguiente paso ya probado y explicarlo con el código abierto.
+
+## 10. Checklist de entrega (17/12/2026 antes de las 23:59)
+
+- [ ] Todo lo probado está en `main` (fusionar PR de `dev/marcos`; que chrysler e ivan traigan
+      `main` a sus ramas y fusionen lo suyo).
+- [ ] `.\gradlew.bat assembleDebug testDebugUnitTest` en verde en `main`.
+- [ ] `cd backend; .\mvnw.cmd test` en verde.
+- [ ] Probar en el emulador la lista de §5 que dé tiempo (prioridad: foto del ticket, editar y
+      borrar gasto, unirse con código desde la interfaz, filtros, cerrar sesión).
+- [ ] Generar el ZIP del código desde la raíz del repo (con `main` actualizado):
+      ```powershell
+      Compress-Archive -Path app\src\main\* -DestinationPath ClearAccounts-Grupo08.zip
+      ```
+      Comprobar que dentro están `AndroidManifest.xml`, `java/` y `res/`.
+- [ ] Presentación (PowerPoint o similar) con: problema, requisitos/opcionales, arquitectura,
+      pantallas, mapeo rúbrica → clases, y guion de demo. Incluir una captura del diagrama de
+      arquitectura de [arquitectura §1](arquitectura.md#1-visión-general).
+- [ ] Subir a Moodle el ZIP y la presentación.
+- [ ] Ensayar la defensa con cronómetro (≤ 10 min) y preparar respuestas a preguntas típicas
+      (hilos, `ExecutorService`, ciclo de vida, SQLite, JWT, Keystore, permisos, JobService).
+
+## 11. Próximos pasos
+
+1. **Inmediato (antes de la entrega):** probar §5 y corregir lo que falle; fusionar a `main`.
+2. **Después de la entrega (si se retoma):** B08 (despliegue con HTTPS, SMTP real, volumen de
+   `uploads`, `SWAGGER_ENABLED=false`), App Links `https` (F19), borrar liquidación desde la
+   app, corregir los defectos menores de §7.
+
+## 12. Historial de cambios
+
+| Fecha | Cambio | Quién |
+|---|---|---|
+| 2026-12-17 | Primera versión: estado del proyecto a 17/12/2026 (estado por funcionalidad, arranque en local, hecho/no probado, rúbrica → clases, guion de demo y checklist de entrega) | Marcos (con IA) |

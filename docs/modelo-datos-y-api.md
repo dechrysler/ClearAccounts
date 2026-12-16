@@ -168,12 +168,13 @@ No hay tabla de presupuestos: se descartaron (especificación, 6.12).
 
 ## 4. SQLite (caché local)
 
-Mismas tablas y columnas que el servidor, con estas diferencias:
+Mismas tablas y columnas que el servidor, con estas diferencias (todas **intencionadas**):
 - `_id` (de `BaseColumns`) guarda el **id del servidor** (`INTEGER PRIMARY KEY`, sin autoincremento).
 - No existen `pending_registrations` ni `password_hash` (son cosas del servidor: la contraseña nunca se guarda), y **no hay tabla de sesiones**: el token es un JWT autoválido que la app guarda cifrado en `SharedPreferences`.
 - `group_members` y `expense_splits` no tienen `_id`; usan una clave única (`group_id`, `user_id`) y (`expense_id`, `user_id`).
+- **No existe la columna `deleted`** en ninguna tabla local: lo que llega con `deleted: true` se **borra** de SQLite (y, si es un gasto, también sus partes). No hace falta conservar los borrados porque SQLite es solo una caché y el servidor los sigue devolviendo en cada sincronización desde `since` antiguo.
+- **`users` local no tiene `created_at`** (la app no lo usa): solo `id`, `name`, `email`, `avatar_url` y `updated_at`.
 - Booleanos como `INTEGER` 0/1; fechas como `TEXT` `yyyy-MM-dd`; marcas de tiempo como `INTEGER` (ms).
-- Lo que llega con `deleted: true` se borra de la tabla local (y, si es un gasto, también sus partes).
 - Las imágenes no van en la BD: se guardan como archivos (ver [arquitectura, §9](arquitectura.md#9-imágenes)).
 - `lastServerTime` (el `since` de la siguiente sincronización) va en `SharedPreferences` (`sync_prefs`).
 
@@ -192,20 +193,24 @@ Base: `BuildConfig.API_BASE_URL` (por ejemplo `http://10.0.2.2:8080/`).
 | POST | `/api/auth/login` | No | `{email, password}` | `200 {token, user}` | 400 `VALIDATION_ERROR`, 401 `BAD_CREDENTIALS`, 415 `UNSUPPORTED_MEDIA_TYPE` |
 | POST | `/api/auth/logout` | Sí | — | `204` (sin efecto en el servidor: la app borra su token) | 401 |
 | GET | `/api/me` | Sí | — | `200 User` | 401 (también si el usuario del token ya no existe) |
-| PUT | `/api/me` | Sí | `{name, avatarUrl}` | `200 User` | 400 |
-| GET | `/api/categories` | Sí | — | `200 [Category]` | — |
+| PUT | `/api/me` | Sí | `{name, avatarUrl}` | `200 User` | 400 `VALIDATION_ERROR` (`name` 2–40; `avatarUrl` null o empieza por `"images/"`), 401 |
+| GET | `/api/categories` | Sí | — | `200 [Category]` | 401 |
 | POST | `/api/images` | Sí | multipart, campo `file` (JPEG o PNG, ≤ 5 MB) | `201 {"url": "images/…"}` | 400, 413 `PAYLOAD_TOO_LARGE` |
 | GET | `/images/{archivo}` | No | — | la imagen | 404 |
 | POST | `/api/expenses` | Sí | `ExpenseRequest` | `201 Expense` | 400 `VALIDATION_ERROR` o `SPLIT_MISMATCH`, 403 `NOT_MEMBER` |
-| PUT | `/api/expenses/{id}` | Sí | `ExpenseRequest` | `200 Expense` | 403 `NOT_CREATOR`, 404 |
-| DELETE | `/api/expenses/{id}` | Sí | — | `204` | 403 `NOT_CREATOR`, 404 |
-| POST | `/api/groups` | Sí | `{name, type, imageUrl}` | `201 Group` | 400 |
-| PUT | `/api/groups/{id}` | Sí | `{name, type, imageUrl}` | `200 Group` | 403 `NOT_CREATOR` |
-| POST | `/api/groups/join` | Sí | `{code}` | `200 Group` (también si ya era miembro) | 404 `INVALID_CODE` |
-| POST | `/api/groups/{id}/settlements` | Sí | `{fromUserId, toUserId, amountCents, date, note}` | `201 Settlement` | 400, 403 `NOT_MEMBER` |
-| DELETE | `/api/settlements/{id}` | Sí | — | `204` | 403 `NOT_CREATOR` |
-| GET | `/api/sync?since={ms}` | Sí | — | `200 SyncResponse` | — |
+| PUT | `/api/expenses/{id}` | Sí | `ExpenseRequest` | `200 Expense` | 400 `VALIDATION_ERROR` o `SPLIT_MISMATCH`, 403 `NOT_CREATOR`, 403 `NOT_MEMBER`, 404 `NOT_FOUND` |
+| DELETE | `/api/expenses/{id}` | Sí | — | `204` | 403 `NOT_CREATOR`, 404 `NOT_FOUND` |
+| POST | `/api/groups` | Sí | `{name, type, imageUrl}` | `201 Group` | 400 `VALIDATION_ERROR` |
+| PUT | `/api/groups/{id}` | Sí | `{name, type, imageUrl}` | `200 Group` | 400 `VALIDATION_ERROR`, 403 `NOT_CREATOR`, 404 `NOT_FOUND` |
+| POST | `/api/groups/join` | Sí | `{code}` | `200 Group` (también si ya era miembro) | 400 `VALIDATION_ERROR`, 404 `INVALID_CODE` |
+| POST | `/api/groups/{id}/settlements` | Sí | `{fromUserId, toUserId, amountCents, date, note}` | `201 Settlement` | 400 `VALIDATION_ERROR`, 403 `NOT_MEMBER`, 404 `NOT_FOUND` (grupo inexistente o borrado) |
+| DELETE | `/api/settlements/{id}` | Sí | — | `204` | 403 `NOT_CREATOR`, 404 `NOT_FOUND` (también si ya estaba borrada) |
+| GET | `/api/sync?since={ms}` | Sí | — | `200 SyncResponse` | 401 |
 | GET | `/join/{code}` | No | — | página puente (F19, **PENDIENTE**) | — |
+
+Todo endpoint con Auth «Sí» responde 401 `UNAUTHORIZED` si falta el token, no es válido o ha caducado.
+
+**No hay `GET` de listas de gastos ni de grupos**: la app obtiene todo lo que muestra con `GET /api/sync` (el servidor es la fuente de verdad y SQLite la caché).
 
 Las imágenes de `/images/…` no piden token para que el `ImageLoader` sea sencillo: tienen nombres aleatorios (UUID) y solo las ve quien conoce la ruta. Es aceptable para el proyecto.
 
@@ -229,13 +234,13 @@ En un gasto personal, `groupId`, `splitType` y `splits` van a `null` y el servid
   "users": [], "categories": [], "groups": [], "members": [], "expenses": [], "settlements": [] }
 ```
 
-- Devuelve solo lo **visible para mí** con `updatedAt >= since`, **incluidos los borrados** (`deleted: true`):
-  - `users`: yo y los miembros de mis grupos.
+- **`users` se devuelven SIEMPRE completos**, sin filtrar por `since`: el usuario del token y todos los miembros de sus grupos (la app los necesita para mostrar nombres).
+- **`categories`**: todas, sin filtrar por `since`.
+- **`groups`, `members`, `expenses` y `settlements`**: los visibles para mí con `updatedAt >= since`, **incluidos los borrados** (`deleted: true`):
   - `groups`, `members` y `settlements`: los de mis grupos.
   - `expenses`: mis gastos personales y los de mis grupos.
-  - `categories`: todas.
 - Se usa `>=` (no `>`): algo puede llegar repetido, pero no importa porque la app lo guarda con «insertar o reemplazar».
-- Cuando me uno a un grupo, la siguiente sincronización trae **todo** el contenido de ese grupo aunque sea antiguo (el servidor trata ese grupo como si `since` fuera 0).
+- Cuando me uno a un grupo después de `since` (`joinedAt >= since`), esa sincronización trae **todo** el contenido de ese grupo aunque sea antiguo (grupo, miembros, gastos y liquidaciones; el servidor trata ese grupo como si `since` fuera 0).
 - La app guarda todo en una transacción y, después, guarda `serverTime`.
 
 ## 6. Errores
@@ -305,3 +310,4 @@ curl "http://localhost:8080/api/sync?since=0" -H "Authorization: Bearer <token>"
 | 2026-12-06 | §5: la documentación interactiva está en `/swagger-ui.html` (JSON en `/v3/api-docs`); si no coincide con este documento, manda el documento | Marcos (con IA) |
 | 2026-12-06 | B02.5: `/register/verify` pide también `password` (400 `REGISTRATION_MISMATCH` si no es la del registro); 60 s entre correos (429 `TOO_MANY_REQUESTS`) y máx. 3 reenvíos, que no reinician los intentos; columnas `last_sent_at` y `resend_count`; error 415 `UNSUPPORTED_MEDIA_TYPE` | Marcos (con IA) |
 | 2026-12-06 | B02.6: `pending_registrations` sin `created_at` y con `last_sent_at`/`resend_count` no nulos; el registro pendiente ya no se borra al agotarse (queda «agotado» con `CODE_EXPIRED` y un `register` inmediato da 429); errores `VALIDATION_ERROR` en login/verify/resend, 405 `METHOD_NOT_ALLOWED` y 409 `CONFLICT` | Marcos (con IA) |
+| 2026-12-17 | Contrato al día con B01–B07: §4 SQLite sin `deleted` ni `users.created_at`; §5 errores reales de `PUT /api/me` (400 `VALIDATION_ERROR`), `GET /api/categories` (401), `PUT /api/expenses/{id}` (400/403/404), `PUT /api/groups/{id}` (400/404), `POST /api/groups/join` (400), liquidaciones (400/403/404) y borrar liquidación (404 también si ya estaba borrada); nota de que no hay `GET` de listas (se usa `/api/sync`); §5.1 `users` y `categories` se devuelven siempre completos | Marcos (con IA) |

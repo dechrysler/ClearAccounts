@@ -6,20 +6,33 @@ defender el código. No sustituye a la documentación del contrato
 ([`modelo-datos-y-api.md`](modelo-datos-y-api.md)): la complementa explicando **por qué** y
 **en qué orden** leer el código.
 
-> Estado: cubre lo hecho hasta **B02.6**: registro con código por correo, login,
-> `GET /api/me` y logout (sin tabla de sesiones), con JWT validado por Spring Security.
+> Estado (17/12/2026): cubre lo hecho hasta **B07**: registro con código por correo, login,
+> `GET /api/me` y `PUT /api/me`, logout (sin tabla de sesiones), categorías e imágenes, gastos,
+> grupos y unirse con código, liquidaciones y `GET /api/sync?since=`, todo con JWT validado por
+> Spring Security. **115 tests en verde**. El despliegue (B08) está **pendiente**: de momento el
+> backend solo corre en local con Docker en el PC de cada uno (ver
+> [`estado-del-proyecto.md`](estado-del-proyecto.md) §3).
+>
+> El detalle de las rutas, el JSON y los errores de B03–B07 está en el contrato
+> [`modelo-datos-y-api.md`](modelo-datos-y-api.md) §5–§6; las secciones §1–§8 de esta guía
+> explican las bases de B01–B02 (lo necesario para entender el login y el JWT) y cómo probar
+> cualquier endpoint con Swagger.
 
 ## Arrancar el backend en otro ordenador (equipo de Android)
 
+Esto es ahora el **camino normal para todo el equipo**: el backend solo corre en local (en el
+PC de cada uno), no hay servidor desplegado todavía.
+
 Para que quien hace la app pueda probarla contra el backend real en su propio ordenador.
 
-**Requisitos**: Git, Java 25 (JDK) y Docker Desktop **abierto** (el icono de la ballena
-tiene que estar quieto, no arrancando).
+**Requisitos**: solo Git y Docker Desktop **abierto** (el icono de la ballena tiene que
+estar quieto, no arrancando). **No hace falta Java ni Maven**: Docker compila el backend
+dentro de una imagen (`backend/Dockerfile`).
 
 ```powershell
 git clone https://github.com/dechrysler/ClearAccounts.git
 cd ClearAccounts
-git switch dev/marcos          # o main, cuando se fusione
+git switch main
 cd backend
 Copy-Item .env.example .env
 ```
@@ -32,12 +45,14 @@ Copy-Item .env.example .env
    [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))
    ```
 
-2. Levanta PostgreSQL y Mailpit y arranca el backend (déjalo abierto):
+2. Construye y arranca PostgreSQL, Mailpit y el backend (desde `backend/`):
 
    ```powershell
-   docker compose up -d
-   .\mvnw.cmd spring-boot:run
+   docker compose up -d --build
    ```
+
+   La primera vez tarda unos minutos (descarga las imágenes y las dependencias de Maven);
+   las siguientes son rápidas.
 
 3. Comprueba que funciona:
    - <http://localhost:8080/api/health> → `{"status":"ok"}`
@@ -47,13 +62,38 @@ Copy-Item .env.example .env
 **Desde el emulador de Android** el ordenador se llama `10.0.2.2`, no `localhost`: la URL
 base de la app es `http://10.0.2.2:8080/`.
 
+Comandos del día a día (siempre desde `backend/`):
+
+| Para | Comando |
+|---|---|
+| Ver el log del backend | `docker compose logs -f backend` (Ctrl+C sale sin pararlo) |
+| Actualizar tras un `git pull` | `docker compose up -d --build backend` (reconstruye la imagen con el código nuevo) |
+| Parar todo (conserva los datos) | `docker compose down` |
+| Parar y borrar la base de datos | `docker compose down -v` |
+
+### Para desarrollar el backend (Marcos)
+
+Con Java 25, para tener recarga rápida y depurar sin reconstruir la imagen, se levantan solo
+la base de datos y el correo, y el backend se arranca con Maven (déjalo abierto):
+
+```powershell
+docker compose up -d postgres mailpit
+.\mvnw.cmd spring-boot:run
+```
+
+Si el contenedor `backend` está arriba ocupa el 8080: páralo antes con
+`docker compose stop backend`.
+
 Problemas típicos:
 
 | Síntoma | Causa y solución |
 |---|---|
 | `docker compose` falla o dice que no encuentra el motor | Docker Desktop está apagado: ábrelo y espera a que arranque |
-| `port is already allocated` o el backend no arranca por el 5432 o el 8080 | Otro programa usa ese puerto (otro PostgreSQL local, otro backend): ciérralo |
-| El backend dice `Faltan variables obligatorias: [...]` | Falta `backend/.env` o una de sus variables, o arrancaste desde otra carpeta: hazlo desde `backend/` |
+| `port is already allocated` por el 8080 | Hay otro backend en el 8080 (por ejemplo uno arrancado con `mvnw`): ciérralo y repite `docker compose up -d` |
+| `port is already allocated` por el 5432 | Hay otro PostgreSQL local usando ese puerto: ciérralo |
+| `required variable DB_PASSWORD is missing a value` (o `JWT_SECRET`) | Falta `backend/.env` o esa variable: el mensaje dice cuál. Créalo y ejecuta el comando desde `backend/` |
+| Tarda mucho la primera vez | Es normal: descarga las imágenes de Docker y las dependencias de Maven (varios minutos); las siguientes veces usa la caché |
+| El backend (con `mvnw`) dice `Faltan variables obligatorias: [...]` | Falta `backend/.env` o una de sus variables, o arrancaste desde otra carpeta: hazlo desde `backend/` |
 | `password authentication failed` | El volumen de PostgreSQL se creó con otra contraseña: `docker compose down -v` (borra los datos locales) y vuelve a empezar |
 
 ## 1. Conceptos mínimos
@@ -297,8 +337,8 @@ $bytes = New-Object byte[] 48
 
 ```powershell
 cd backend
-docker compose up -d          # PostgreSQL (5432) y Mailpit (1025 SMTP, 8025 web)
-.\mvnw.cmd spring-boot:run    # deja esta ventana abierta
+docker compose up -d postgres mailpit   # PostgreSQL (5432) y Mailpit (1025 SMTP, 8025 web)
+.\mvnw.cmd spring-boot:run              # deja esta ventana abierta
 ```
 
 Comprueba que responde: `curl.exe http://localhost:8080/api/health` →
@@ -406,7 +446,8 @@ con un formulario delante. Sirve para el mismo flujo de registro que la sección
 con botones.
 
 1. Arranca el backend como en 5.1 y abre <http://localhost:8080/swagger-ui.html>. Verás los
-   grupos **Estado**, **Autenticación** y **Usuario**.
+   grupos de **todos los controladores**: Estado, Autenticación, Usuario, Categorías, Gastos,
+   Grupos, Liquidaciones, Sincronización e Imágenes.
 2. Despliega `POST /api/auth/register` → **Try it out**, escribe el JSON y **Execute**.
    Responde **202**. El código de 6 dígitos llega a Mailpit: <http://localhost:8025>.
 3. Despliega `POST /api/auth/register/verify`, pon el correo, el código y la misma
@@ -418,7 +459,8 @@ con botones.
    `Authorization: Bearer <token>`.
 6. Prueba `GET /api/me` (debe dar **200** con tus datos) y `POST /api/auth/logout` (**204**).
    Para comprobar que el candado funciona, pulsa **Authorize → Logout** y repite `/api/me`:
-   dará **401** `UNAUTHORIZED`.
+   dará **401** `UNAUTHORIZED`. Con el mismo botón **Authorize** puedes probar el resto de
+   endpoints del contrato (categorías, gastos, grupos, liquidaciones, `GET /api/sync`).
 
 > ⚠️ **El token que pegas en Swagger es un secreto.** Quien lo tenga puede actuar como tú
 > hasta que caduque (30 días). No lo compartas, no lo subas a git y no lo pegues en webs de
@@ -437,7 +479,7 @@ rutas responden 404.
 
 | Lo que ves | Qué significa | Qué hacer |
 |---|---|---|
-| `Connection refused` en curl | El backend no está arrancado o no está en el 8080 | Arranca `.\mvnw.cmd spring-boot:run` |
+| `Connection refused` en curl | El backend no está arrancado o no está en el 8080 | `docker compose up -d` (o `.\mvnw.cmd spring-boot:run` si desarrollas con Maven) |
 | `curl: (6) Could not resolve host` | URL mal escrita | Revisa `http://localhost:8080/...` |
 | El servidor no arranca: `Connection to localhost:5432 refused` | PostgreSQL apagado | `docker compose up -d` |
 | El servidor no arranca: `Faltan variables obligatorias: [DB_PASSWORD, JWT_SECRET]` | No hay `backend/.env`, está incompleto o arrancaste desde otra carpeta | §5.1: crea `.env` y arranca desde `backend/` |
@@ -518,4 +560,6 @@ El login con 72 «ñ» no necesitaba cambios: BCrypt no lanza error al **compara
 | 2026-12-05 | Migración a Spring Security + JWT: cadena de filtros, `SecurityConfig`, `JwtService`, sin tabla `sessions` y logout sin efecto en el servidor | Marcos (con IA) |
 | 2026-12-06 | §6 nueva «Probar la API con Swagger»: springdoc genera `/v3/api-docs` y `/swagger-ui.html`, registro → JWT → botón **Authorize** → `/api/me`; aviso de que el token es un secreto y `SWAGGER_ENABLED=false` en el servidor | Marcos (con IA) |
 | 2026-12-06 | B02.5: arranque con `backend/.env` (sin secretos por defecto), `verify` con contraseña, límites de 60 s y 3 reenvíos, validación de `iss`/`exp`/`sub`, errores nuevos (`REGISTRATION_MISMATCH`, `TOO_MANY_REQUESTS`, `UNSUPPORTED_MEDIA_TYPE`), `TokenGenerator` → `VerificationCodeGenerator` y §8 nueva «Defensas de seguridad» con las pruebas realizadas | Marcos (con IA) |
+| 2026-12-06 | «Arrancar el backend en otro ordenador»: el camino principal pasa a ser solo Docker Desktop + Git (`docker compose up -d --build`, sin Java); el arranque con `mvnw` pasa a «Para desarrollar el backend (Marcos)» | Marcos (con IA) |
 | 2026-12-06 | B02.6: sección «Arrancar el backend en otro ordenador»; login con BCrypt a mano (sin `AuthenticationManager` ni `UserDetailsService`) con `dummyHash`; handlers 401/403 como lambdas de `SecurityConfig`; `CurrentUser`/`Emails`; la pendiente agotada ya no se borra (bypass de los límites corregido); glosario ampliado | Marcos (con IA) |
+| 2026-12-17 | Estado hasta B07 (115 tests en verde; B03–B07 en el contrato); Swagger muestra todos los controladores; el arranque en local es ahora el camino normal para todo el equipo; despliegue B08 pendiente | Marcos (con IA) |
