@@ -37,14 +37,20 @@
 
 > Esta lista y la regla de «preguntar antes» se refieren **solo a la app Android**. En el backend (`backend/`) rige la política de [§13](#13-backend-propuesta-de-marcos): se pueden usar librerías y starters conocidos y mantenidos del ecosistema Spring/Java, apuntándolos en ese apartado.
 
-Ya están en el proyecto: appcompat, material, constraintlayout, activity, junit y espresso.
+**Ya están en el proyecto** (`gradle/libs.versions.toml` y `app/build.gradle.kts`):
 
-F01.1 (05/12/2026): AppCompat **1.8.0**, Material Components **1.14.0** y ConstraintLayout **2.2.2**, fijadas en `gradle/libs.versions.toml`. Versiones estables comprobadas en las fuentes oficiales: [AppCompat](https://developer.android.com/jetpack/androidx/releases/appcompat), [Material](https://github.com/material-components/material-components-android/releases/tag/1.14.0) y [ConstraintLayout](https://developer.android.com/jetpack/androidx/releases/constraintlayout).
+| Dependencia | Versión | Para qué |
+|---|---|---|
+| `androidx.appcompat:appcompat` | 1.8.0 | Base de las pantallas (F01.1) |
+| `com.google.android.material:material` | 1.14.0 | Material Components y tema Material3 (F01.1) |
+| `androidx.constraintlayout:constraintlayout` | 2.2.2 | Layouts (F01.1) |
+| `androidx.activity:activity-ktx` | 1.13.0 | `ActivityResultContracts` (viene con el template) |
+| `com.squareup.retrofit2:retrofit` y `converter-gson` | 3.0.0 | Red con Retrofit + Gson (F01.4) |
+| `androidx.swiperefreshlayout:swiperefreshlayout` | 1.1.0 | Deslizar hacia abajo para sincronizar (F04, F07) |
+| `com.journeyapps:zxing-android-embedded` | 4.3.0 | Generar y escanear el QR de invitación (F18) |
+| `junit:junit`, `androidx.test.ext:junit`, `androidx.test.espresso:espresso-core` | — | Tests (vienen con el template) |
 
-Aprobadas para añadir cuando las necesite su funcionalidad:
-- `com.squareup.retrofit2:retrofit` y `com.squareup.retrofit2:converter-gson` (3.x) — F01.
-- `androidx.swiperefreshlayout:swiperefreshlayout` — listas (F04, F07).
-- `com.journeyapps:zxing-android-embedded` — QR (F18).
+Versiones estables comprobadas en las fuentes oficiales: [AppCompat](https://developer.android.com/jetpack/androidx/releases/appcompat), [Material](https://github.com/material-components/material-components-android/releases/tag/1.14.0) y [ConstraintLayout](https://developer.android.com/jetpack/androidx/releases/constraintlayout).
 
 **Cualquier otra dependencia: preguntar al equipo antes de añadirla** (regla del profesor).
 
@@ -66,34 +72,45 @@ Aprobadas para añadir cuando las necesite su funcionalidad:
 
 ## 4. Paquetes y clases
 
-Paquete raíz `es.upm.clearaccounts`. Los nombres son una propuesta: quien implemente cada parte puede ajustarlos y actualiza este árbol.
+Paquete raíz `es.upm.clearaccounts`. **Este es el árbol real** (17/12/2026): las pantallas
+(Activities y Fragments) se quedaron en el paquete raíz y no en `ui/`; es una decisión
+tomada para no mover archivos ya probados.
 
 ```text
 es.upm.clearaccounts
-├── ClearAccountsApp            Application: inicializa SessionManager, canales de notificación…
+├── ClearAccountsApp            Application: inicializa SessionManager, aplica el tema y crea los canales
+├── LoginActivity, RegisterActivity
+├── MainActivity, HomeFragment, ExpensesFragment, GroupsFragment, ProfileFragment
+├── ExpenseDetailActivity, ExpenseFormActivity
+├── GroupDetailActivity, GroupFormActivity
+├── JoinLinkActivity             recibe clearaccounts://join/123456 (F19)
+├── Refreshable                  interfaz que implementan los fragments para recargarse al sincronizar
+├── adapter
+│   ├── ExpenseAdapter           BaseAdapter + ViewHolder de las filas de gastos (F04)
+│   └── GroupAdapter             BaseAdapter + ViewHolder de las filas de grupos (F07)
 ├── data
 │   ├── model                   User, Category, Group, GroupMember, Expense, ExpenseSplit, Settlement
 │   │                           + enums GroupType, PaymentMethod, SplitType
 │   ├── remote                  RetrofitClient (único), ApiService (endpoints), AuthInterceptor, ApiErrors
-│   │   └── dto                 Peticiones y respuestas JSON (LoginRequest, AuthResponse, SyncResponse…)
+│   │   └── dto                 AuthResponse, LoginRequest, RegisterRequest, VerifyRequest, ResendCodeRequest,
+│   │                           MessageResponse, ExpenseRequest, GroupRequest, JoinGroupRequest,
+│   │                           SettlementRequest, UpdateMeRequest, SyncResponse, HealthResponse, ImageUploadResponse
 │   ├── local                   ClearAccountsContract, ClearAccountsDbHelper
-│   │   └── dao                 UserDao, CategoryDao, GroupDao, ExpenseDao, SettlementDao (interfaces)
-│   │                           + SQLiteUserDao, SQLiteExpenseDao… (implementaciones)
-│   ├── repository              AuthRepository, ExpenseRepository, GroupRepository, SyncRepository,
-│   │                           RepositoryCallback<T>, AppExecutors
-│   └── image                   ImageLoader (memoria + disco + descarga), ImageUtils (reducir y comprimir)
-├── domain                      Java puro con tests: Money, SplitCalculator, BalanceCalculator, MonthSummary
-├── session                     SessionManager (token en memoria o guardado), TokenCipher (Android Keystore)
-├── sync                        JobUtils, SyncJobService, ChangeNotifier (decide qué notificar)
-├── notifications               NotificationHandler (canales y notificaciones)
-├── ui
-│   ├── auth                    LoginActivity, RegisterActivity
-│   ├── main                    MainActivity, HomeFragment, ExpensesFragment, GroupsFragment, ProfileFragment
-│   ├── expense                 ExpenseDetailActivity, ExpenseFormActivity, ExpenseAdapter, SplitAdapter
-│   ├── group                   GroupDetailActivity, GroupFormActivity, GroupAdapter, DebtAdapter,
-│   │                           JoinGroupDialogFragment, SettlementDialogFragment, QrDialogFragment
-│   └── common                  DonutChartView, PhotoHelper (cámara y galería), ShareHelper
-└── util                        DateUtils, NetworkUtils
+│   │   └── dao                 interfaces UserDao, CategoryDao, GroupDao, ExpenseDao, SettlementDao
+│   │                           + implementaciones SQLite (SQLiteUserDao, SQLiteExpenseDao, SQLiteGroupDao,
+│   │                           SQLiteCategoryDao, SQLiteSettlementDao)
+│   ├── repository              AppExecutors, RepositoryCallback<T>, AuthRepository, SyncRepository (+ SyncResult),
+│   │                           ExpenseRepository (+ ExpenseRow, ExpenseFilter, ExpenseDetail),
+│   │                           GroupRepository (+ GroupRow, GroupDetail), ImageRepository, UserRepository,
+│   │                           MonthSummary
+│   └── image                   ApiUrls (ruta relativa → URL), ImageLoader (memoria + disco + red, prefetch/clearAll)
+├── domain                      Money, SplitCalculator, BalanceCalculator (Java puro, con tests JUnit)
+├── session                     SessionManager (token en memoria o cifrado), TokenCipher (Android Keystore),
+│                               SessionActions (cerrar sesión y limpiar datos locales)
+├── sync                        JobUtils, SyncJobService
+├── notifications               NotificationHandler (canales y notificaciones), ChangeNotifier (decide qué notificar)
+├── util                        NetworkUtils, DateUtils, ShareUtils, PhotoPicker, InviteCodes, Labels, Settings
+└── view                        DonutChartView (gráfico circular con Canvas)
 ```
 
 ## 5. Capas y flujo de datos
@@ -129,18 +146,20 @@ Patrón de la sesión 8b ampliado con red: **Modelo → Contract → DbHelper �
 - Al sincronizar, todo se guarda en una transacción (`beginTransaction` / `setTransactionSuccessful` / `endTransaction`).
 - **Migraciones**: como SQLite es solo una caché del servidor, al subir `DATABASE_VERSION` se borran y recrean las tablas y se fuerza una sincronización completa (no se pierde nada). Es una diferencia consciente con la sesión 8b (allí se usa `ALTER TABLE` porque los datos solo existen en el móvil) y hay que saber explicarla.
 - `SharedPreferences` (sesión 8a, siempre con `apply()`):
-  - `session_prefs`: token cifrado, id de usuario y si la sesión es persistente.
+  - `session_prefs`: token cifrado (`encrypted_token`) e id de usuario; solo se escribe si se marcó «Mantener sesión iniciada». Está excluido de la copia de seguridad automática (`backup_rules.xml`).
   - `sync_prefs`: `lastServerTime` y hora de la última sincronización.
-  - `settings_prefs`: preferencias de notificaciones.
+  - `settings_prefs`: preferencias de notificaciones (gastos compartidos y liquidaciones) y modo de tema (`theme_mode`: claro, oscuro o sistema).
 
 ## 9. Imágenes
 
-- Las URLs de imágenes que devuelve el backend son **rutas relativas** (`images/9b…e2.jpg`); la app les pone delante `BuildConfig.API_BASE_URL`. Así funcionan igual con el backend en local y en el servidor.
-- `ImageLoader.load(path, imageView, placeholderRes)`: pone el placeholder, guarda la ruta en el `tag` de la vista y busca en segundo plano: memoria (`LruCache`) → archivo en `getFilesDir()/images/` → descarga. Al terminar, solo pinta la imagen si el `tag` sigue siendo la misma ruta (las filas del `ListView` se reutilizan).
+- Las URLs de imágenes que devuelve el backend son **rutas relativas** (`images/9b…e2.jpg`); `ApiUrls.resolve(path)` les pone delante `BuildConfig.API_BASE_URL`. Así funcionan igual con el backend en local y en el servidor.
+- `ImageLoader.load(path, imageView, placeholderRes)`: pone el placeholder, guarda la ruta en el `tag` de la vista y busca en segundo plano: memoria (`LruCache`) → archivo en `getFilesDir()/images/` → descarga con `HttpURLConnection`. Al terminar, solo pinta la imagen si el `tag` sigue siendo la misma ruta (las filas del `ListView` se reutilizan). Usa un pool de 2 hilos.
 - Así `getView()` nunca descarga nada (solo se la pide al loader) y las imágenes se ven sin conexión.
-- `SyncRepository` puede descargar de antemano las imágenes nuevas para que estén disponibles offline.
-- Subida: `ImageUtils` reduce la foto a 1280 px como máximo y la guarda en JPEG al 80 % → `POST /api/images` (multipart) → devuelve la ruta que se guarda en el gasto, el grupo o el usuario.
-- Fotos de cámara: se crea el archivo en `getCacheDir()/camera/` y se pasa su URI de `FileProvider` a la cámara (`ActivityResultContracts.TakePicture`). Galería: Photo Picker (`ActivityResultContracts.PickVisualMedia`), que no necesita permisos.
+- `ImageLoader.prefetch(path)`: descarga sin pintar; `SyncRepository` lo llama con los iconos de categoría, imágenes de grupo, tickets y avatares que llegan en `/api/sync` para que estén disponibles offline.
+- `ImageLoader.clearAll()`: borra la caché de memoria y los archivos de disco (al cerrar sesión, desde `SyncRepository.clearLocalData`).
+- Subida: `ImageRepository.upload(uri, callback)` reduce la foto a 1280 px como máximo y la guarda en JPEG al 80 % en la caché → `POST /api/images` (multipart) → devuelve la ruta que se guarda en el gasto, el grupo o el usuario.
+- Fotos de cámara: `util/PhotoPicker` crea el archivo en `getCacheDir()/camera/` y pasa su URI de `FileProvider` a la cámara (`ActivityResultContracts.TakePicture`); conserva la URI al girar la pantalla. Galería: Photo Picker (`ActivityResultContracts.PickVisualMedia`), que no necesita permisos.
+- Compartir una imagen (F15): `ShareUtils.shareImage` copia el archivo a `getCacheDir()/shared/` (expuesto en `file_paths.xml`) y lanza `ACTION_SEND` con `FileProvider.getUriForFile`.
 
 ## 10. Sincronización en segundo plano (JobService)
 
@@ -150,12 +169,12 @@ Patrón de la sesión 8b ampliado con red: **Modelo → Contract → DbHelper �
   - `cancelAll(ctx)` al cerrar sesión.
 - `SyncJobService extends JobService`: `onStartJob` se ejecuta en el hilo principal → manda la sincronización al executor, devuelve `true` y llama a `jobFinished(params, !ok)` al terminar; `onStopJob` cancela el `Future` y devuelve `true` (reintentar).
 - Manifest: `<service android:name=".sync.SyncJobService" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />`.
-- Tras sincronizar, `ChangeNotifier` mira qué es nuevo para el usuario actual y pide las notificaciones a `NotificationHandler` (reglas en la [especificación, 6.11](especificacion-funcional.md#611-notificaciones-f11)).
+- Tras sincronizar, `ChangeNotifier` (en `notifications/`) mira qué es nuevo para el usuario actual y pide las notificaciones a `NotificationHandler` (reglas en la [especificación, 6.11](especificacion-funcional.md#611-notificaciones-f11)). `SyncJobService` llama a `SyncRepository.syncBlocking()` y programa las notificaciones él mismo a través de `SyncRepository`/`ChangeNotifier`.
 - Demo: forzar el job con `adb shell cmd jobscheduler run -f es.upm.clearaccounts 1001`.
 
 ## 11. Notificaciones
 
-- `NotificationHandler extends ContextWrapper` (patrón del curso) crea los canales `shared_expenses` (importancia alta) y `settlements` (normal) y construye las notificaciones con `Notification.Builder(context, channelId)` (API 26+, válido con minSdk 30).
+- `NotificationHandler extends ContextWrapper` (patrón del curso) crea los canales `shared_expenses` (importancia alta) y `settlements` (normal) y construye las notificaciones con `Notification.Builder(context, channelId)` (API 26+, válido con minSdk 30). `ChangeNotifier` (paquete `notifications/`) decide qué notificar tras cada sincronización (hace falta que SQLite ya tenga los usuarios y grupos para poner los nombres).
 - Al pulsar: `PendingIntent.getActivity(…, FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE)` hacia el detalle.
 - Permiso `POST_NOTIFICATIONS` (Android 13+) pedido desde MainActivity con `registerForActivityResult(new ActivityResultContracts.RequestPermission(), …)`; si se deniega, la app sigue funcionando.
 - Cada notificación usa como id el del gasto o la liquidación (con una etiqueta por tipo), así no se duplican.
@@ -164,12 +183,12 @@ Patrón de la sesión 8b ampliado con red: **Modelo → Contract → DbHelper �
 
 - **Sesión**: `SessionManager` guarda el token en memoria y, si se marcó «Mantener sesión», también cifrado en `session_prefs`. `TokenCipher` cifra con AES/GCM usando una clave del **Android Keystore** (la clave nunca sale del dispositivo). Nunca se guarda la contraseña. `session_prefs` se excluye de la copia de seguridad automática (la clave del Keystore no se copia y el token no se podría descifrar). El token es un **JWT que caduca a los 30 días**: cuando el servidor responde 401 (caducado o manipulado), la app borra la sesión y vuelve al login.
 - **Cerrar sesión**: `POST /api/auth/logout` (si hay conexión), borrar las `SharedPreferences`, `context.deleteDatabase("clearaccounts.db")`, borrar `files/images`, `JobUtils.cancelAll` y cancelar las notificaciones.
-- **URL del servidor**: en `local.properties` (no se sube a git): `clearaccounts.apiBaseUrl=http://10.0.2.2:8080/`. `app/build.gradle.kts` la lee y crea `BuildConfig.API_BASE_URL` (por defecto, la del emulador). Cada uno pone la suya.
-- **HTTP sin cifrar**: `res/xml/network_security_config.xml` lo permite **solo** para `10.0.2.2` y `localhost` (emulador contra backend local). El servidor de Marcos irá con HTTPS. Si para una prueba hace falta otra IP, se añade en local y no se sube.
-- **Red local en Android 17**: al ejecutar la app con target SDK 37 en Android 17 o superior, `LoginActivity` y `RegisterActivity` solicitan `ACCESS_LOCAL_NETWORK` antes de conectar cuando el host de `BuildConfig.API_BASE_URL` es `10.0.2.2` o `localhost`. Si se deniega, detienen la petición e informan al usuario. Véase la [documentación oficial](https://developer.android.com/privacy-and-security/local-network-permission).
-- **Estado actual de F02 (16/12/2026)**: el login real conserva el token solo en memoria. El formulario de registro valida los campos y solicita el código por correo; la verificación desde la app y la persistencia cifrada de la sesión siguen pendientes.
+- **URL del servidor**: en `local.properties` (no se sube a git): `clearaccounts.apiBaseUrl=http://10.0.2.2:8080/`. `app/build.gradle.kts` la lee y crea `BuildConfig.API_BASE_URL` (por defecto, la del emulador). Cada uno pone la suya. Para un **móvil real por USB**: `http://localhost:8080/` y `adb reverse tcp:8080 tcp:8080` en el PC.
+- **HTTP sin cifrar**: `res/xml/network_security_config.xml` lo permite **solo** para `10.0.2.2` y `localhost` (emulador y móvil por USB contra el backend local). Si para una prueba hace falta otra IP, se añade en local y no se sube. **Decisión (17/12/2026):** de momento el backend solo corre en local con Docker en el PC de cada uno; el despliegue con HTTPS (servidor de Marcos, B08) queda **pendiente**, y entonces se quitará esa excepción.
+- **Red local en Android 17**: al ejecutar la app con target SDK 37 en Android 17 o superior, `LoginActivity` y `RegisterActivity` solicitan `ACCESS_LOCAL_NETWORK` antes de conectar cuando el host de `BuildConfig.API_BASE_URL` es local (`10.0.2.2`, `localhost` o IP privada). Si se deniega, detienen la petición e informan al usuario. Véase la [documentación oficial](https://developer.android.com/privacy-and-security/local-network-permission).
+- **Estado actual de F02 (17/12/2026)**: hecho y probado en emulador: login, «Mantener sesión» (token cifrado), registro con código de 6 dígitos enviado por correo y verificación desde la app. El cierre de sesión está implementado (`SessionActions.logout`) pero pendiente de probar.
 - **Repo público**: ningún secreto en git (contraseñas, tokens, `.env`, keystores, IP o credenciales del servidor).
-- **Manifest** (lo van completando las funcionalidades): permisos `INTERNET`, `ACCESS_NETWORK_STATE`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED` y `CAMERA`; el `FileProvider` (`${applicationId}.fileprovider`, rutas en `res/xml/file_paths.xml`); el `SyncJobService`. Solo `LoginActivity` (y la que reciba el enlace de F19) llevan `exported="true"`.
+- **Manifest** (lo van completando las funcionalidades): permisos `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_LOCAL_NETWORK`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED` y `CAMERA`; el `FileProvider` (`${applicationId}.fileprovider`, rutas en `res/xml/file_paths.xml`: `cache/camera/` y `cache/shared/`); el `SyncJobService`. `exported="true"`: `LoginActivity` (launcher) y `JoinLinkActivity` (`clearaccounts://join/…`, F19); las demás, `false`. `CaptureActivity` de ZXing se declara en vertical.
 - **Cámara y ZXing**: la librería del QR añade el permiso `CAMERA` al manifest. Si la app declara `CAMERA`, abrir la cámara del sistema exige tener el permiso concedido (si no, `SecurityException`). Por eso se pide `CAMERA` en tiempo de ejecución **siempre** antes de hacer una foto.
 
 ## 13. Backend (propuesta de Marcos)
@@ -178,7 +197,7 @@ Carpeta `backend/` de este repo (no entra en el ZIP de la entrega). Lo decide y 
 
 - Spring Boot (última versión estable) · Java 25 (o 21) · Maven con wrapper (`mvnw`).
 - Módulos: Spring Web, Spring Data JPA, Validation, **Spring Security + OAuth2 Resource Server** (JWT HS256) y driver de PostgreSQL.
-- Paquetes por funcionalidad (`auth`, `user`, `category`, `group`, `expense`, `settlement`, `sync`, `image`, `common`), cada uno con controller, service, repository, entidades y DTOs. La configuración de seguridad vive aparte, en `security/`.
+- Paquetes reales (`backend/src/main/java/es/upm/clearaccounts/backend/`), cada uno con controller, service, repository, entidades y DTOs: `auth`, `user`, `category`, `group`, `expense`, `settlement`, `sync`, `image` y `common`; además `mail/` (envío de correo con `EmailService`) y `security/` (configuración de Spring Security, `SecurityConfig`).
 - Login con **JWT firmado HS256** (`iss=clearaccounts`, `sub` = id del usuario, `exp` = 30 días). No hay tabla `sessions`: el `JwtDecoder` valida en cada petición la firma y los claims (`iss` = `clearaccounts`, `exp` obligatorio y no pasado, `sub` obligatorio y numérico) y el usuario se lee del claim `sub` (`CurrentUser.id(jwt)`). El logout responde 204 pero no invalida el token (la app borra el suyo). Los 401/403 de seguridad los escriben dos lambdas de `SecurityConfig` (no hay clases `Rest…Handler`).
 - **Login a mano**: `AuthService.login` busca el usuario con `UserRepository.findByEmail` y compara con `passwordEncoder.matches` (BCrypt); si el correo no existe compara contra un hash ficticio para tardar lo mismo. No se usa `AuthenticationManager` ni `UserDetailsService`: así solo hay una forma de comprobar contraseñas (también la usa `verify`) y menos piezas que explicar. El **token** sí se sigue validando con el resource server estándar de Spring.
 - **Filas antiguas**: hasta el despliegue (B08) no se escribe código para filas antiguas (columnas nuevas que admitan `null`, migraciones…). Si una entidad cambia de forma incompatible, se recrea la BD local con `docker compose down -v`.
@@ -190,7 +209,8 @@ Carpeta `backend/` de este repo (no entra en el ZIP de la entrega). Lo decide y 
 - Esquema: **`ddl-auto=update`** (decidido por Marcos): Hibernate crea las tablas a partir de las clases `@Entity`. Sin Flyway.
 - Correo en desarrollo: **Mailpit** en Docker (SMTP `1025`, bandeja web `http://localhost:8025`). En el despliegue (B08) hará falta un SMTP real.
 - El backend también se levanta en Docker (**Dockerfile multi-etapa** + servicio `backend` en `docker-compose.yml`) para que el equipo de Android no necesite Java ni Maven: basta `docker compose up -d --build` en `backend/`. Dentro de Docker el backend usa `postgres` y `mailpit` como host (variables `DB_URL` y `MAIL_HOST` del compose). Para desarrollar con `mvnw` se levantan solo `postgres` y `mailpit`.
-- Despliegue: servidor de Marcos, detrás de un proxy con HTTPS.
+- **Estado (17/12/2026)**: hechos y probados **B01–B07**: health, registro con código + login JWT + `GET /api/me` + logout, categorías e imágenes, gastos, grupos y unirse con código, liquidaciones, `GET /api/sync` y `PUT /api/me`. **115 tests en verde** (`.\mvnw.cmd test`). Swagger muestra todos los controladores. **La base de datos no tiene datos que conservar** todavía: hasta el despliegue no se escribe código para filas antiguas.
+- **Despliegue (B08): PENDIENTE.** De momento el backend **solo corre en local** con Docker en el PC de cada uno (`cd backend; Copy-Item .env.example .env; docker compose up -d --build`). Cuando se despliegue en el servidor de Marcos harán falta: HTTPS (proxy inverso), SMTP real (en local el correo va a Mailpit), un volumen de Docker para `uploads` (en el compose local las imágenes subidas se pierden al recrear el contenedor) y `SWAGGER_ENABLED=false`. El servidor no hace falta CORS: el cliente es una app móvil.
 
 ## 14. Decisiones y alternativas
 
@@ -227,3 +247,4 @@ Carpeta `backend/` de este repo (no entra en el ZIP de la entrega). Lo decide y 
 | 2026-12-06 | §13: el backend también se levanta en Docker (Dockerfile multi-etapa + servicio `backend` en compose) para que el equipo no necesite Java | Marcos (con IA) |
 | 2026-12-16 | F01: integración de la base de dev/ivan en dev/chrysler; se conservan las pantallas, la cámara y las versiones de las librerías de chrysler | chrysler (con IA) |
 | 2026-12-16 | F02: login real, solicitud de registro y permiso de red local en Android 17; sesión en memoria y verificación del registro desde la app pendiente | chrysler (con IA) |
+| 2026-12-17 | §2 dependencias reales (Retrofit 3.0.0, SwipeRefreshLayout 1.1.0, ZXing 4.3.0 ya en el proyecto); §4 árbol real (pantallas en el paquete raíz, `adapter/`, `view/`, `util/`…); §8–§12 (`prefetch`/`clearAll`, `PhotoPicker`, `SessionActions`, `SessionActions.logout`, `ACCESS_LOCAL_NETWORK`, tema DayNight, cierre de sesión); §13 paquetes reales (`mail/`, `security/`, `settlement/`, `sync/`), estado B01–B07 y despliegue B08 pendiente (backend solo local) | Marcos (con IA) |

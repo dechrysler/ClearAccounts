@@ -7,7 +7,9 @@
 | Asignatura | Programming for Mobile Devices · UPM · curso 2026-27 |
 | Equipo | Grupo 08: Marcos (`dev/marcos`), chrysler (`dev/chrysler`), ivan (`dev/ivan`) |
 | Entrega | Jueves 17/12/2026, 23:59 (Moodle): ZIP con el contenido de `app/src/main` + presentación |
-| Relacionados | [Arquitectura](arquitectura.md) · [Modelo de datos y API](modelo-datos-y-api.md) · [Git y agentes](git-y-agentes.md) |
+| Defensa | Viernes 18/12/2026, 12:15, Hemiciclo 1003 (estar a las 12:00; ≤ 10 min con demo) |
+| Nota | 80 % prototipo + 20 % defensa; mínimo 5 en cada parte |
+| Relacionados | [Estado del proyecto](estado-del-proyecto.md) · [Arquitectura](arquitectura.md) · [Modelo de datos y API](modelo-datos-y-api.md) · [Git y agentes](git-y-agentes.md) |
 
 ## 1. Visión
 
@@ -193,7 +195,7 @@ Lo calcula la app con los datos locales (`BalanceCalculator`, con tests JUnit); 
 - Cada grupo tiene un **código de 6 dígitos** (`000000`–`999999`), único, que genera el servidor y no cambia.
 - **Código (F07, imprescindible)**: el creador lo comparte (por ejemplo, por WhatsApp con el texto de 6.10) y el otro lo escribe en «Unirse».
 - **QR (F18)**: el QR contiene el mismo código y se escanea desde «Unirse» con la cámara. El escáner acepta tanto un QR con solo el código como un enlace que termine en el código.
-- **Enlace (F19, si da tiempo)**: `https://<servidor>/join/123456`. WhatsApp solo hace pulsables los enlaces `https`; para que abra la app hay que verificar el dominio (App Links) o servir una página puente desde el backend. **PENDIENTE** de diseñar cuando se llegue.
+- **Enlace (F19)**: la app acepta `clearaccounts://join/123456` (`JoinLinkActivity`; el esquema propio no lo hace pulsable en WhatsApp). Un `https://<servidor>/join/123456` pulsable necesita HTTPS, dominio y verificar App Links; queda **pendiente** para cuando se despliegue el backend (B08).
 - Unirse a un grupo del que ya soy miembro no da error: simplemente lo abre.
 
 ### 6.9 Sincronización y modo sin conexión (F03, F11, F12)
@@ -250,37 +252,39 @@ El equipo decidió el 5/12/2026 no hacer presupuestos ni límites de gasto. Se m
 
 Una funcionalidad = una petición al agente = un Pull Request. Usad el ID en las peticiones y en los commits («F04: …»). Las grandes se pueden partir en subtareas (F01.1, F01.2…).
 
-| ID | Funcionalidad | Responsable | Depende de | Prioridad | Hecho cuando… |
-|---|---|---|---|---|---|
-| F01 | Base común ([encargo](tareas/F01-base-comun.md)) | chrysler | — | Imprescindible | Compila; la barra inferior cambia entre 4 fragments; existen todas las Activities; SQLite crea todas las tablas; RetrofitClient y ApiService listos |
-| B01 | Backend: proyecto Spring Boot + PostgreSQL en Docker | Marcos | — | Imprescindible | Arranca y `GET /api/health` responde |
-| B02 | Backend: registro, login, logout y `me` | Marcos | B01 | Imprescindible | Endpoints del contrato funcionando con token |
-| B03 | Backend: categorías e imágenes | ivan | B02 | Imprescindible | Se suben y descargan imágenes; categorías con icono |
-| B04 | Backend: gastos (crear, editar, borrar) | ivan | B03 | Imprescindible | Permisos y validación de repartos |
-| B05 | Backend: grupos y unirse con código | ivan | B02 | Imprescindible | Código único de 6 dígitos |
-| B06 | Backend: liquidaciones | Marcos | B05 | Imprescindible | — |
-| B07 | Backend: `GET /api/sync` | Marcos | B04–B06 | Imprescindible | Devuelve solo lo visible y lo cambiado desde `since` |
-| B08 | Backend: despliegue en el servidor de Marcos (HTTPS) | Marcos | B07 | Alta | Accesible desde los móviles |
-| F02 | Login, registro y sesión persistente | PENDIENTE | F01, B02 | Imprescindible | Con la casilla, al reabrir entra solo; sin ella, pide login |
-| F03 | Sincronización manual a SQLite | PENDIENTE | F01, B07 | Imprescindible | Tras sincronizar, los datos están en SQLite |
-| F04 | Lista de gastos con imágenes y filtros | PENDIENTE | F03 | Imprescindible | Filas con imagen descargada; los filtros funcionan |
-| F05 | Detalle de gasto + compartir texto | PENDIENTE | F04 | Imprescindible | Se comparte por WhatsApp |
-| F06 | Formulario de gasto personal (crear, editar, borrar) | PENDIENTE | F03, B04 | Imprescindible | El cambio llega al servidor y a SQLite |
-| F07 | Lista de grupos + unirse con código | PENDIENTE | F03, B05 | Imprescindible | Otro usuario se une con el código |
-| F08 | Formulario de grupo (crear, editar, imagen) | PENDIENTE | F07 | Imprescindible | — |
-| F09 | Gasto compartido: pagador, participantes y 3 tipos de reparto | PENDIENTE | F06, F08 | Imprescindible | Tests de `SplitCalculator` en verde |
-| F10 | Detalle de grupo, deudas simplificadas y compartir resumen | PENDIENTE | F09 | Imprescindible | Tests de `BalanceCalculator` en verde |
-| F11 | JobService periódico, «Sincronizar ahora» y notificaciones | PENDIENTE | F03 | Imprescindible | Gasto creado en el móvil A → notificación en el B |
-| F12 | Navegación offline completa | PENDIENTE | F03, F04 | Alta | Prueba del modo avión (6.9) |
-| F13 | Liquidaciones | PENDIENTE | F10, B06 | Alta | Los saldos se actualizan |
-| F14 | Foto del ticket: cámara o galería + subida | PENDIENTE | F06, B03 | Alta | Se ve en el detalle y en la lista |
-| F15 | Compartir la foto del ticket | PENDIENTE | F14 | Alta | Se comparte la imagen por WhatsApp |
-| F16 | Inicio: resumen del mes + gráfico | PENDIENTE | F04 | Alta | — |
-| F17 | Perfil: datos, foto, preferencias, sincronizar y cerrar sesión | PENDIENTE | F02, F11 | Media | Cerrar sesión borra los datos locales |
-| F18 | Invitación por QR | PENDIENTE | F07 | Media | Un móvil escanea el QR del otro y se une |
-| F19 | Invitación por enlace | PENDIENTE | F18, B08 | Baja | — |
-| ~~F20~~ | ~~Presupuesto + aviso~~ (descartado, ver 6.12) | — | — | — | — |
-| F21 | Pulido, pruebas y demo | Todos | Todo | Final | Guion de la demo ensayado |
+| ID | Funcionalidad | Responsable | Estado | Depende de | Prioridad | Hecho cuando… |
+|---|---|---|---|---|---|---|
+| F01 | Base común ([encargo](tareas/F01-base-comun.md)) | ivan (F01.1–F01.5) · chrysler (F01.6–F01.7) | Hecho (F01.8 opcional no hecho) | — | Imprescindible | Compila; la barra inferior cambia entre 4 fragments; existen todas las Activities; SQLite crea todas las tablas; RetrofitClient y ApiService listos |
+| B01 | Backend: proyecto Spring Boot + PostgreSQL en Docker | Marcos | Hecho y probado | — | Imprescindible | Arranca y `GET /api/health` responde |
+| B02 | Backend: registro, login, logout y `me` | Marcos | Hecho y probado | B01 | Imprescindible | Endpoints del contrato funcionando con token |
+| B03 | Backend: categorías e imágenes | ivan | Hecho y probado | B02 | Imprescindible | Se suben y descargan imágenes; categorías con icono |
+| B04 | Backend: gastos (crear, editar, borrar) | ivan | Hecho y probado | B03 | Imprescindible | Permisos y validación de repartos |
+| B05 | Backend: grupos y unirse con código | ivan | Hecho y probado | B02 | Imprescindible | Código único de 6 dígitos |
+| B06 | Backend: liquidaciones | Marcos | Hecho y probado | B05 | Imprescindible | Crear y borrar con permisos y validaciones |
+| B07 | Backend: `GET /api/sync` y `PUT /api/me` | Marcos | Hecho y probado | B04–B06 | Imprescindible | Devuelve solo lo visible y lo cambiado desde `since` |
+| B08 | Backend: despliegue en el servidor de Marcos (HTTPS) | Marcos | Pendiente (aplazado; de momento solo local con Docker) | B07 | Alta | Accesible desde los móviles |
+| F02 | Login, registro y sesión persistente | chrysler (pantallas) + Marcos (integración 16/12) | Hecho y probado; cerrar sesión sin probar | F01, B02 | Imprescindible | Con la casilla, al reabrir entra solo; sin ella, pide login |
+| F03 | Sincronización manual a SQLite | Marcos | Hecho y probado | F01, B07 | Imprescindible | Tras sincronizar, los datos están en SQLite |
+| F04 | Lista de gastos con imágenes y filtros | Marcos | Hecho; filtros y búsqueda sin probar | F03 | Imprescindible | Filas con imagen descargada; los filtros funcionan |
+| F05 | Detalle de gasto + compartir texto | Marcos | Hecho y probado | F04 | Imprescindible | Se comparte por WhatsApp |
+| F06 | Formulario de gasto personal (crear, editar, borrar) | Marcos | Hecho; editar y borrar sin probar | F03, B04 | Imprescindible | El cambio llega al servidor y a SQLite |
+| F07 | Lista de grupos + unirse con código | Marcos | Hecho; unirse desde la interfaz sin probar (por API sí) | F03, B05 | Imprescindible | Otro usuario se une con el código |
+| F08 | Formulario de grupo (crear, editar, imagen) | chrysler (imagen y validación) + Marcos (guardar/editar) | Hecho; editar e imagen subida sin probar | F07 | Imprescindible | — |
+| F09 | Gasto compartido: pagador, participantes y 3 tipos de reparto | Marcos | Hecho; iguales probado por API; interfaz, exactos y porcentajes sin probar | F06, F08 | Imprescindible | Tests de `SplitCalculator` en verde |
+| F10 | Detalle de grupo, deudas simplificadas y compartir resumen | Marcos | Hecho y probado (resumen con defecto de redacción) | F09 | Imprescindible | Tests de `BalanceCalculator` en verde |
+| F11 | JobService periódico, «Sincronizar ahora» y notificaciones | Marcos | Hecho; notificación de gasto compartido probada; liquidación y deslizar sin probar | F03 | Imprescindible | Gasto creado en el móvil A → notificación en el B |
+| F12 | Navegación offline completa | Marcos | Hecho y probado | F03, F04 | Alta | Prueba del modo avión (6.9) |
+| F13 | Liquidaciones | Marcos | Hecho; borrar desde la app pendiente | F10, B06 | Alta | Los saldos se actualizan |
+| F14 | Foto del ticket: cámara o galería + subida | Marcos | Hecho sin probar | F06, B03 | Alta | Se ve en el detalle y en la lista |
+| F15 | Compartir la foto del ticket | Marcos | Hecho sin probar | F14 | Alta | Se comparte la imagen por WhatsApp |
+| F16 | Inicio: resumen del mes + gráfico | Marcos | Hecho; navegación de meses sin probar | F04 | Alta | — |
+| F17 | Perfil: datos, foto, preferencias, sincronizar y cerrar sesión | Marcos | Hecho; cambiar nombre/foto y cerrar sesión sin probar | F02, F11 | Media | Cerrar sesión borra los datos locales |
+| F18 | Invitación por QR | Marcos | Hecho; escanear sin probar | F07 | Media | Un móvil escanea el QR del otro y se une |
+| F19 | Invitación por enlace | Marcos | Parcial: esquema propio sin probar; App Links `https` pendientes (necesitan B08) | F18, B08 | Baja | — |
+| ~~F20~~ | ~~Presupuesto + aviso~~ (descartado, ver 6.12) | — | — | — | — | — |
+| F21 | Pulido, pruebas y demo | Todos | En curso | Todo | Final | Guion de la demo ensayado |
+
+El **estado detallado** (qué está probado y qué no, cómo arrancar todo en local, mapeo rúbrica → clases y guion de la demo) está en [`estado-del-proyecto.md`](estado-del-proyecto.md).
 
 Mientras el backend no esté listo se puede avanzar con datos de prueba en SQLite (ver el encargo de F01) y con las clases de `domain/` (`SplitCalculator`, `BalanceCalculator`), que son Java puro y no dependen de nada.
 
@@ -306,12 +310,13 @@ Mientras el backend no esté listo se puede avanzar con datos de prueba en SQLit
 Para forzar el JobService sin esperar 15 min: `adb shell cmd jobscheduler run -f es.upm.clearaccounts 1001`.
 
 ## 11. Pendientes
-- **Responsables** de F02–F18: reparto por áreas entre chrysler e ivan (Marcos hace el backend).
-- Fecha de la defensa.
-- Dispositivos de la demo y cómo se conectan al backend.
-- ¿El ZIP debe incluir `build.gradle.kts` y `libs.versions.toml`? Las dependencias están fuera de `app/src/main`: preguntar al profesor en el foro.
-- Diseño del enlace de invitación (F19).
-- El reparto de la nota (80 % proyecto / 20 % defensa, mínimo 5 en cada parte) viene del PDF del compañero; no aparece en las páginas de Moodle revisadas.
+
+- **Despliegue (B08):** el backend solo corre en local con Docker (decisión del 17/12; el servidor de Marcos queda para más adelante).
+- **App Links `https`** del enlace de invitación (F19); mientras tanto, solo `clearaccounts://join/…`.
+- **Borrar una liquidación desde la app** (el backend ya tiene `DELETE /api/settlements/{id}`).
+- Probar en dispositivo lo marcado como «hecho sin probar» en [`estado-del-proyecto.md` §5](estado-del-proyecto.md#5-hecho-pero-no-probado-probar-antes-de-la-demo).
+- **¿El ZIP debe incluir `build.gradle.kts` y `libs.versions.toml`?** Las dependencias están fuera de `app/src/main`: preguntar al profesor en el foro.
+- Fusionar `dev/marcos` en `main`, que chrysler e ivan traigan `main`, preparar el ZIP + la presentación y ensayar la defensa (18/12/2026, 12:15, Hemiciclo 1003, ≤ 10 min).
 
 ## 12. Origen
 Versión mejorada del PDF «Clear Balance — Plan de desarrollo» (la app se llama ahora ClearAccounts), contrastada con la página de requisitos y las sesiones del curso en Moodle el 5/12/2026.
@@ -324,3 +329,4 @@ Versión mejorada del PDF «Clear Balance — Plan de desarrollo» (la app se ll
 | 2026-12-05 | F02: el registro pasa por un código de 6 dígitos enviado por correo; la cuenta se crea al confirmarlo | Marcos (con IA) |
 | 2026-12-06 | F02 (B02.5): la pantalla del código envía también la contraseña (en memoria, sin guardarla); «Reenviar código» con espera de 60 s y máximo 3 reenvíos | Marcos (con IA) |
 | 2026-12-15 | Mapa de funcionalidades (§8): B03, B04 y B05 asignados a ivan | ivan (con IA) |
+| 2026-12-17 | §8 mapa al día (responsables, estado por funcionalidad y enlace a `estado-del-proyecto.md`); cabecera con defensa (18/12 12:15, Hemiciclo 1003) y nota (80/20, mínimo 5); §6.8 enlace limitado a `clearaccounts://join/…`; §11 pendientes reales | Marcos (con IA) |

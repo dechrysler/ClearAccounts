@@ -7,6 +7,8 @@ description: Convenciones del backend de ClearAccounts (Spring Boot + PostgreSQL
 
 Lo mantiene Marcos en `dev/marcos`. Es una propuesta: si Marcos decide otra cosa, se actualizan esta skill y `docs/arquitectura.md` §13.
 
+> **Estado (17/12/2026):** el backend está implementado y probado hasta **B07** (`GET /api/sync` y `PUT /api/me` incluidos), con **115 tests en verde**. De momento **solo corre en local con Docker** en el PC de cada uno; el despliegue en el servidor de Marcos (B08) está **pendiente**. Contrato: `docs/modelo-datos-y-api.md`; arranque local: `docs/estado-del-proyecto.md` §3.
+
 ## Regla 0: el contrato manda
 
 1. Antes de tocar nada, lee `docs/modelo-datos-y-api.md`.
@@ -41,13 +43,13 @@ backend/
     ├── auth/        AuthController, AuthService, JwtService, PendingRegistration(+Repository), RegisterRequest, VerifyRequest, ResendCodeRequest, LoginRequest, AuthResponse, MessageResponse
     ├── mail/        EmailService
     ├── security/    SecurityConfig (cadena de filtros, JwtDecoder y errores 401/403 en JSON)
-    ├── user/        User, UserRepository, UserController (/api/me), UserService, UserDto
-    ├── category/    Category, CategoryRepository, CategorySeeder
-    ├── group/       ExpenseGroup, GroupMember, repositorios, GroupController, GroupService
-    ├── expense/     Expense, ExpenseSplit, repositorios, ExpenseController, ExpenseService, ExpenseRequest
-    ├── settlement/  Settlement, SettlementRepository, SettlementController, SettlementService
+    ├── user/        User, UserRepository, UserController (/api/me y PUT /api/me), UserService, UserDto, UpdateMeRequest
+    ├── category/    Category, CategoryRepository, CategoryController, CategoryService, CategoryDto, CategorySeeder
+    ├── group/       ExpenseGroup, GroupMember, repositorios, GroupController, GroupService, GroupRequest, GroupDto, JoinGroupRequest, GroupMemberDto, GroupType, JpaGroupMembershipChecker
+    ├── expense/     Expense, ExpenseSplit, repositorios, ExpenseController, ExpenseService, ExpenseRequest, ExpenseDto, ExpenseSplitDto, PaymentMethod, SplitType, GroupMembershipChecker
+    ├── settlement/  Settlement, SettlementRepository, SettlementController, SettlementService, SettlementRequest, SettlementDto
     ├── sync/        SyncController, SyncService, SyncResponse
-    └── image/       ImageController, ImageStorageService
+    └── image/       ImageController, ImageStorageService, ImageUploadResponse, ImageWebConfig
 ```
 
 ## Capas
@@ -70,8 +72,8 @@ backend/
 - Registro verificado y login devuelven `{token, user}`, donde `token` es un **JWT firmado con HS256** (`JwtService`): `iss=clearaccounts`, `sub` = id del usuario, `email`, `iat` y `exp` = 30 días. No hay tabla `sessions`.
 - Contraseñas con `BCryptPasswordEncoder`; el correo se guarda en minúsculas y sin espacios.
 - `SecurityConfig` define la cadena de filtros:
-  - públicas: `GET /api/health`, `POST /api/auth/register`, `/api/auth/register/**`, `POST /api/auth/login`, `/error` y, solo por `GET`, las rutas de Swagger (`/v3/api-docs`, `/v3/api-docs/**`, `/swagger-ui.html`, `/swagger-ui/**`); con `SWAGGER_ENABLED=false` estas dan 404;
-  - todo lo demás, autenticado con `Authorization: Bearer <jwt>`;
+  - públicas: `GET /api/health`, `POST /api/auth/register`, `/api/auth/register/**`, `POST /api/auth/login`, `GET /images/**` (iconos de categoría y archivos subidos con UUID, sin token para que el `ImageLoader` de la app sea sencillo), `/error` y, solo por `GET`, las rutas de Swagger (`/v3/api-docs`, `/v3/api-docs/**`, `/swagger-ui.html`, `/swagger-ui/**`); con `SWAGGER_ENABLED=false` estas dan 404;
+  - todo lo demás, autenticado con `Authorization: Bearer <jwt>` (incluido `GET /api/categories`, que sin token da 401);
   - `oauth2ResourceServer().jwt(...)` valida con el `JwtDecoder` (misma clave que `JwtService`): firma HS256, `iss` = `clearaccounts`, `exp` obligatorio y no pasado, y `sub` obligatorio y numérico;
   - sin sesión HTTP (STATELESS) y sin CSRF (la API no usa cookies).
 - **Login a mano**: `AuthService.login` busca con `UserRepository.findByEmail` y compara con `passwordEncoder.matches`; si el correo no existe compara contra `dummyHash` (mismo tiempo de respuesta). Cualquier fallo → 401 `BAD_CREDENTIALS`. No hay `AuthenticationManager` ni `UserDetailsService`.
@@ -98,8 +100,11 @@ backend/
   - si algo de esto falla: 400 `SPLIT_MISMATCH`.
   - Las partes las calcula la app: el servidor **valida, no recalcula**.
 - **Gasto personal**: `groupId`, `splitType` y `splits` a null; el servidor pone `payerId` = el usuario del token. `groupId` no se puede cambiar al editar.
-- **Código de invitación**: 6 dígitos con `SecureRandom`; si choca con uno existente (restricción única), se genera otro.
+- **Código de invitación**: 6 dígitos con `SecureRandom`; si choca con uno existente (restricción única), se genera otro. Unirse con un código inexistente → 404 `INVALID_CODE`; código con formato inválido → 400 `VALIDATION_ERROR`.
 - **Unirse**: si ya era miembro, devuelve el grupo sin error.
+- **Grupos**: solo el creador edita (`PUT /api/groups/{id}`, 403 `NOT_CREATOR`); el código de invitación nunca cambia al editar.
+- **Perfil (`PUT /api/me`)**: `name` 2–40; `avatarUrl` null o empieza por `images/`; si falla, 400 `VALIDATION_ERROR`.
+- **Liquidaciones**: crear exige que pagador y receptor sean miembros (403 `NOT_MEMBER`) y el grupo existir y no estar borrado (404 `NOT_FOUND`); borrar solo lo puede el creador (403 `NOT_CREATOR`) y si ya estaba borrada da 404 `NOT_FOUND`.
 - **Borrado lógico**: `deleted = true` y se actualiza `updatedAt`. Los endpoints normales filtran `deleted = false`; la sincronización incluye los borrados.
 
 ## Sincronización (`GET /api/sync?since=`)
@@ -107,7 +112,9 @@ backend/
 - Guarda `now = System.currentTimeMillis()` **antes** de consultar y devuélvelo como `serverTime`.
 - Filtra con `updatedAt >= since`: las repeticiones no importan porque la app hace «insertar o reemplazar».
 - Visibilidad: la de `docs/modelo-datos-y-api.md` §5.1.
-- Para los grupos en los que el usuario entró después de `since` (`joinedAt >= since`), devuelve **todo** su contenido aunque sea antiguo.
+- `users` se devuelven **siempre completos** (usuario del token y miembros de sus grupos) y `categories` **siempre completas**, sin filtrar por `since`.
+- `groups`, `members`, `expenses` y `settlements`: los visibles para mí con `updatedAt >= since`, incluidos los borrados.
+- Para los grupos en los que el usuario entró después de `since` (`joinedAt >= since`), devuelve **todo** su contenido aunque sea antiguo (equivale a `since = 0` para ese grupo).
 - Cualquier cambio en un gasto (incluidas sus partes) actualiza su `updatedAt`.
 
 ## Imágenes
@@ -128,7 +135,7 @@ backend/
 - `spring.jpa.hibernate.ddl-auto=update` (decidido por Marcos; sin Flyway).
 - **Filas antiguas**: hasta el despliegue (B08) no se escribe código para filas antiguas (columnas que admitan `null`, migraciones…). Si una entidad cambia de forma incompatible, se recrea la BD local con `docker compose down -v`.
 - **Swagger mínimo**: `@Tag` en el controlador, `@Operation(summary)` en cada método y `@SecurityRequirements` vacío en los públicos. Sin `@ApiResponse`: los errores se documentan en el contrato.
-- `docker-compose.yml` con `postgres` (volumen persistente y variables desde `.env`), `mailpit` y `backend` (construido con el `Dockerfile`). En el repo va `.env.example`, nunca `.env`.
+- `docker-compose.yml` con `postgres` (volumen persistente y variables desde `.env`), `mailpit` y `backend` (construido con el `Dockerfile`). En el repo va `.env.example`, nunca `.env`. En el compose local `uploads` **no** está en un volumen: las imágenes subidas se pierden al recrear el contenedor (`docker compose up -d --build backend`), aceptable en local; el volumen entra con el despliegue (B08).
 - **Backend en Docker** (el equipo de Android no necesita Java): `docker compose up -d --build` en `backend/`. Dentro de Docker el servicio `backend` recibe `DB_URL=jdbc:postgresql://postgres:5432/…` y `MAIL_HOST=mailpit` (los servicios se llaman por su nombre, no por `localhost`); `DB_PASSWORD` y `JWT_SECRET` llegan como variables de entorno desde `.env`, que `.dockerignore` deja fuera de la imagen. Si cambias dependencias o código, reconstruye con `docker compose up -d --build backend`.
 - **Desarrollo con `mvnw`**: `docker compose up -d postgres mailpit` y `.\mvnw.cmd spring-boot:run`. Si el contenedor `backend` está arriba, ocupa el 8080: páralo con `docker compose stop backend`.
 
@@ -149,8 +156,12 @@ backend/
 7. Si afecta a la sincronización, `SyncService` actualizado.
 8. Aviso al equipo si cambia algo que use la app.
 
-## Despliegue (servidor de Marcos)
+## Despliegue (servidor de Marcos) — PENDIENTE (B08)
 
+> **Decisión (17/12/2026):** por ahora el backend **solo corre en local** con Docker en el PC de cada uno (la app apunta a `10.0.2.2:8080` en el emulador o a `localhost:8080` con `adb reverse` en un móvil USB). El despliegue queda aplazado.
+
+Cuando se retome:
 - Compilar con `./mvnw -B package`.
-- Ejecutar el jar con las variables de entorno, detrás de un proxy inverso con HTTPS (Caddy o Nginx).
+- Ejecutar el jar con las variables de entorno, detrás de un proxy inverso con HTTPS (Caddy o Nginx); `SWAGGER_ENABLED=false`.
+- SMTP real en lugar de Mailpit y un volumen para `APP_UPLOAD_DIR` (las imágenes subidas).
 - No hace falta CORS: el cliente es una app móvil, no un navegador.

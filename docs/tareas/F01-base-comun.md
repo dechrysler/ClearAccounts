@@ -1,5 +1,7 @@
 # Encargo F01 — Base común de Android (chrysler)
 
+> **Estado (17/12/2026): completada.** Las subtareas F01.1–F01.5 las hizo **ivan** y F01.6–F01.7 **chrysler**; F01.8 (datos de prueba) no se hizo por ser opcional. El estado actual del proyecto está en [`docs/estado-del-proyecto.md`](../estado-del-proyecto.md).
+
 > **Para el agente de IA de chrysler.** Lee también [`AGENTS.md`](../../AGENTS.md) y los documentos de [`docs/`](../). Esta tarea es lo primero que se hace en la app Android y **bloquea al resto del equipo**: el objetivo es tenerla en `main` en 24–48 h (antes del lunes 7/12 por la noche).
 >
 > **Es una tarea grande: hazla por subtareas (F01.1 → F01.7), una por sesión, y pregúntale a chrysler antes de cada una.** No decidas tú lo que está en la lista de preguntas.
@@ -48,3 +50,9 @@ Al terminar todas: `.\gradlew.bat assembleDebug testDebugUnitTest` en verde, act
 - Sigue el contrato de `docs/modelo-datos-y-api.md`. Si ves algo mal o que falta, **díselo a chrysler** para que lo hable con Marcos y se actualice el documento.
 - Solo dependencias aprobadas. Nada de Kotlin ni Compose.
 - Comenta cada clase en español explicando para qué sirve y cómo la usarán los demás: es la base y la tienen que entender todos.
+
+## Historial de cambios
+
+| Fecha | Cambio | Quién |
+|---|---|---|
+| 2026-12-17 | Nota de estado: F01 completada (F01.1–F01.5 por ivan, F01.6–F01.7 por chrysler, F01.8 opcional no hecho) y enlace a `estado-del-proyecto.md` | Marcos (con IA) |

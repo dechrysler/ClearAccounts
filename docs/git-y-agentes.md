@@ -24,7 +24,17 @@ powershell -ExecutionPolicy Bypass -File scripts/setup-dev.ps1 -Branch dev/<tu-n
 
 En macOS o Linux, el último paso es `sh scripts/setup-dev.sh dev/<tu-nombre>`.
 
-El script activa los hooks del equipo (`core.hooksPath = .githooks`) y apunta cuál es tu rama (`clearaccounts.mybranch`). Después, en `local.properties` (no se sube) añade la URL del backend: `clearaccounts.apiBaseUrl=http://10.0.2.2:8080/`.
+El script activa los hooks del equipo (`core.hooksPath = .githooks`) y apunta cuál es tu rama (`clearaccounts.mybranch`). Después, en `local.properties` (no se sube) añade la URL del backend: `clearaccounts.apiBaseUrl=http://10.0.2.2:8080/` (es el valor por defecto si no se pone nada).
+
+**El backend en local** (de momento solo corre así; ver [`estado-del-proyecto.md`](estado-del-proyecto.md)): con Docker Desktop abierto,
+
+```powershell
+cd backend
+Copy-Item .env.example .env      # solo la primera vez: rellena DB_PASSWORD y JWT_SECRET
+docker compose up -d --build     # PostgreSQL + Mailpit + backend en http://localhost:8080
+```
+
+El código del registro llega a Mailpit (<http://localhost:8025>). Si el puerto 5432 está ocupado, `DB_HOST_PORT=5433` en `backend/.env`. Si pruebas en un **móvil real por USB**, en `local.properties` pon `clearaccounts.apiBaseUrl=http://localhost:8080/` y ejecuta `adb reverse tcp:8080 tcp:8080` (hay que repetirlo si se desconecta el cable). En Android 17 hay que aceptar el permiso de red local («dispositivos cercanos»). Más detalle en [`estado-del-proyecto.md` §3](estado-del-proyecto.md#3-cómo-arrancar-todo-en-local).
 
 ## 3. Flujo de trabajo
 
@@ -93,6 +103,8 @@ Comprobaciones rápidas:
 - Codex: `codex execpolicy check --pretty --rules .codex/rules/git.rules -- git push -f` debería decir `forbidden`.
 - Gemini: dentro de Gemini CLI, `/policies list` muestra las reglas cargadas.
 
+> **Los agentes no deben usar `/init`** (ni el equivalente que genere o reescriba instrucciones al abrir el repo): crearía un `AGENTS.md`/`CLAUDE.md` propio y pisaría las reglas del equipo. Las instrucciones ya están en [`AGENTS.md`](../AGENTS.md). Tampoco crees skills o MCPs nuevos por iniciativa propia.
+
 ## 7. Skills del proyecto
 
 | Skill | Cuándo |
@@ -111,7 +123,7 @@ Se editan en `.agents/skills/` y después se copian a `.claude/skills/` con `scr
 |---|---|---|---|
 | Context7 | Documentación al día de Retrofit, AndroidX, Spring Boot… para que el agente no se invente APIs | Gratis con límite de uso; mejor con API key | `npx ctx7 setup --claude` o `npx ctx7 setup --opencode` (Node ≥ 22.13) |
 | Android CLI (Google) | El agente compila, instala, abre el emulador, lee la pantalla y busca en la documentación oficial de Android | Herramienta nueva. Elegid esta **o** mobile-mcp, no las dos | `winget install --id Google.AndroidCLI` y `android init`. Plugin de Claude Code: `claude plugin marketplace add android/android-cli-plugin` y `claude plugin install android-cli@android-cli-plugin` |
-| mobile-mcp | Controlar el emulador o el móvil por adb: toques, capturas y logcat | Necesita Node 20+ y `adb` en el PATH. Envía telemetría salvo con `MOBILEMCP_DISABLE_TELEMETRY=1` | `claude mcp add mobile-mcp -- npx -y @mobilenext/mobile-mcp@latest` |
+| mobile-mcp | Controlar el emulador o el móvil por adb: toques, capturas y logcat. Sirvió para probar la app en el emulador (Pixel 10 Pro XL, Android 17) | Necesita Node 20+ y `adb` en el PATH. Envía telemetría salvo con `MOBILEMCP_DISABLE_TELEMETRY=1` (desactivada en la instalación de Marcos). A veces no acierta al pulsar por `ref` en filas de `ListView`: usar coordenadas | `claude mcp add mobile-mcp -- npx -y @mobilenext/mobile-mcp@latest` (Marcos lo tiene en la configuración global de OpenCode) |
 | GitHub MCP (solo lectura) | Leer issues y Pull Requests desde el agente | Usar la URL `/readonly` y un token con permisos mínimos. No sustituye a las barreras de §4 | `claude mcp add --transport http github https://api.githubcopilot.com/mcp/readonly -H "Authorization: Bearer <TOKEN>"` |
 | Postman | Colección de la API y un servidor de simulación del backend para trabajar antes de que esté listo | Útil sobre todo para Marcos | Ya lo tiene Marcos en OpenCode |
 
@@ -130,3 +142,4 @@ Compress-Archive -Path app\src\main\* -DestinationPath ClearAccounts-Grupo08.zip
 | Fecha | Cambio | Quién |
 |---|---|---|
 | 2026-12-05 | Primera versión | Marcos (con IA) |
+| 2026-12-17 | §2 arranque del backend en local (Docker) y móvil real con `adb reverse`; §6 los agentes no usan `/init`; §8 mobile-mcp (telemetría desactivada y toques por coordenadas en `ListView`) | Marcos (con IA) |

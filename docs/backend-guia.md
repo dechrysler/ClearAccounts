@@ -6,10 +6,22 @@ defender el código. No sustituye a la documentación del contrato
 ([`modelo-datos-y-api.md`](modelo-datos-y-api.md)): la complementa explicando **por qué** y
 **en qué orden** leer el código.
 
-> Estado: cubre lo hecho hasta **B02.6**: registro con código por correo, login,
-> `GET /api/me` y logout (sin tabla de sesiones), con JWT validado por Spring Security.
+> Estado (17/12/2026): cubre lo hecho hasta **B07**: registro con código por correo, login,
+> `GET /api/me` y `PUT /api/me`, logout (sin tabla de sesiones), categorías e imágenes, gastos,
+> grupos y unirse con código, liquidaciones y `GET /api/sync?since=`, todo con JWT validado por
+> Spring Security. **115 tests en verde**. El despliegue (B08) está **pendiente**: de momento el
+> backend solo corre en local con Docker en el PC de cada uno (ver
+> [`estado-del-proyecto.md`](estado-del-proyecto.md) §3).
+>
+> El detalle de las rutas, el JSON y los errores de B03–B07 está en el contrato
+> [`modelo-datos-y-api.md`](modelo-datos-y-api.md) §5–§6; las secciones §1–§8 de esta guía
+> explican las bases de B01–B02 (lo necesario para entender el login y el JWT) y cómo probar
+> cualquier endpoint con Swagger.
 
 ## Arrancar el backend en otro ordenador (equipo de Android)
+
+Esto es ahora el **camino normal para todo el equipo**: el backend solo corre en local (en el
+PC de cada uno), no hay servidor desplegado todavía.
 
 Para que quien hace la app pueda probarla contra el backend real en su propio ordenador.
 
@@ -434,7 +446,8 @@ con un formulario delante. Sirve para el mismo flujo de registro que la sección
 con botones.
 
 1. Arranca el backend como en 5.1 y abre <http://localhost:8080/swagger-ui.html>. Verás los
-   grupos **Estado**, **Autenticación** y **Usuario**.
+   grupos de **todos los controladores**: Estado, Autenticación, Usuario, Categorías, Gastos,
+   Grupos, Liquidaciones, Sincronización e Imágenes.
 2. Despliega `POST /api/auth/register` → **Try it out**, escribe el JSON y **Execute**.
    Responde **202**. El código de 6 dígitos llega a Mailpit: <http://localhost:8025>.
 3. Despliega `POST /api/auth/register/verify`, pon el correo, el código y la misma
@@ -446,7 +459,8 @@ con botones.
    `Authorization: Bearer <token>`.
 6. Prueba `GET /api/me` (debe dar **200** con tus datos) y `POST /api/auth/logout` (**204**).
    Para comprobar que el candado funciona, pulsa **Authorize → Logout** y repite `/api/me`:
-   dará **401** `UNAUTHORIZED`.
+   dará **401** `UNAUTHORIZED`. Con el mismo botón **Authorize** puedes probar el resto de
+   endpoints del contrato (categorías, gastos, grupos, liquidaciones, `GET /api/sync`).
 
 > ⚠️ **El token que pegas en Swagger es un secreto.** Quien lo tenga puede actuar como tú
 > hasta que caduque (30 días). No lo compartas, no lo subas a git y no lo pegues en webs de
@@ -548,3 +562,4 @@ El login con 72 «ñ» no necesitaba cambios: BCrypt no lanza error al **compara
 | 2026-12-06 | B02.5: arranque con `backend/.env` (sin secretos por defecto), `verify` con contraseña, límites de 60 s y 3 reenvíos, validación de `iss`/`exp`/`sub`, errores nuevos (`REGISTRATION_MISMATCH`, `TOO_MANY_REQUESTS`, `UNSUPPORTED_MEDIA_TYPE`), `TokenGenerator` → `VerificationCodeGenerator` y §8 nueva «Defensas de seguridad» con las pruebas realizadas | Marcos (con IA) |
 | 2026-12-06 | «Arrancar el backend en otro ordenador»: el camino principal pasa a ser solo Docker Desktop + Git (`docker compose up -d --build`, sin Java); el arranque con `mvnw` pasa a «Para desarrollar el backend (Marcos)» | Marcos (con IA) |
 | 2026-12-06 | B02.6: sección «Arrancar el backend en otro ordenador»; login con BCrypt a mano (sin `AuthenticationManager` ni `UserDetailsService`) con `dummyHash`; handlers 401/403 como lambdas de `SecurityConfig`; `CurrentUser`/`Emails`; la pendiente agotada ya no se borra (bypass de los límites corregido); glosario ampliado | Marcos (con IA) |
+| 2026-12-17 | Estado hasta B07 (115 tests en verde; B03–B07 en el contrato); Swagger muestra todos los controladores; el arranque en local es ahora el camino normal para todo el equipo; despliegue B08 pendiente | Marcos (con IA) |
