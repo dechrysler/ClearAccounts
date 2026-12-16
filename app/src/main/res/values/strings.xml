@@ -97,4 +97,11 @@
     </string-array>
     <string name="group_name_invalid">El nombre debe tener entre 2 y 40 caracteres</string>
     <string name="group_type_required">Selecciona un tipo de grupo</string>
+    <string name="group_select_photo">Seleccionar imagen del grupo</string>
+    <string name="group_photo_load_error">No se ha podido abrir la imagen</string>
+    <string name="group_photo_gallery">Elegir de galería</string>
+    <string name="group_photo_camera">Hacer foto</string>
+    <string name="group_camera_permission_denied">No se ha concedido el permiso de cámara</string>
+    <string name="group_camera_rationale">Necesitamos permiso para hacer una foto del grupo. También puedes elegir una imagen de la galería.</string>
+    <string name="group_camera_error">No se ha podido abrir la cámara</string>
 </resources>

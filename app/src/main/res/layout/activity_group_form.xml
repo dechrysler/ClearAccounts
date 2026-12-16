@@ -26,20 +26,40 @@
                 android:textStyle="bold" />
 
             <!-- Marcador provisional para la imagen del grupo. -->
-            <TextView
-                android:id="@+id/tvGroupPhoto"
+            <!-- Zona pulsable para elegir y mostrar la imagen. -->
+            <FrameLayout
+                android:id="@+id/groupPhotoContainer"
                 android:layout_width="80dp"
                 android:layout_height="80dp"
                 android:layout_gravity="center_horizontal"
                 android:layout_marginTop="24dp"
                 android:background="@drawable/bg_register_photo"
-                android:contentDescription="@string/group_photo_description"
-                android:gravity="center"
-                android:text="@string/group_photo_symbol"
-                android:textColor="@color/login_primary"
-                android:textSize="30sp"
-                android:textStyle="bold" />
+                android:clipToOutline="true"
+                android:clickable="true"
+                android:focusable="true"
+                android:contentDescription="@string/group_select_photo">
 
+                <ImageView
+                    android:id="@+id/imgGroupPhoto"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="centerCrop"
+                    android:contentDescription="@null"
+                    android:importantForAccessibility="no"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/tvGroupPhoto"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:text="@string/group_photo_symbol"
+                    android:textColor="@color/login_primary"
+                    android:textSize="30sp"
+                    android:textStyle="bold"
+                    android:importantForAccessibility="no" />
+
+            </FrameLayout>
             <EditText
                 android:id="@+id/etGroupName"
                 android:layout_width="match_parent"
