@@ -1,0 +1,86 @@
+# ============================================================================
+# Producción de ClearAccounts (servidor de despliegue B08)
+# ============================================================================
+# Este archivo levanta SOLO PostgreSQL y el backend en el servidor, sin
+# Mailpit: el correo sale por un SMTP real (Gmail con contraseña de
+# aplicación) y no se publica ningún puerto en el host.
+#
+# Uso (desde la carpeta backend/ del servidor, con un .env propio lleno de
+# secretos reales que NO se sube a git):
+#   docker compose -f docker-compose.prod.yml up -d --build
+#   docker compose -f docker-compose.prod.yml logs -f backend
+#
+# Red: Nginx corre en Docker en la red externa "proxy" y hace de reverse
+# proxy por nombre de contenedor (clearaccounts-backend:8080). Por eso el
+# backend está también en la red "proxy" y no se publica el 8080 del host
+# (además ese puerto ya está ocupado por otros servicios).
+#
+# Datos: la base de datos se guarda en el volumen "pgdata" y las imágenes
+# subidas por los usuarios en el volumen "uploads" (montado en /app/uploads),
+# para que sobrevivan a reconstrucciones del contenedor.
+# ============================================================================
+
+name: clearaccounts
+
+services:
+
+  # --- Base de datos PostgreSQL --------------------------------------------
+  postgres:
+    image: postgres:17
+    container_name: clearaccounts-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-clearaccounts}
+      POSTGRES_USER: ${DB_USER:-clearaccounts}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env}
+    # Sin puertos: solo el backend de la red interna le habla al 5432.
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-clearaccounts} -d ${DB_NAME:-clearaccounts}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # --- El backend (Spring Boot) --------------------------------------------
+  backend:
+    build: .
+    container_name: clearaccounts-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # Sin "ports": Nginx llega a este contenedor por la red externa "proxy"
+    # con el nombre clearaccounts-backend y el puerto 8080.
+    networks:
+      - default
+      - proxy
+    volumes:
+      # Imágenes subidas (APP_UPLOAD_DIR=/app/uploads): volumen con nombre.
+      - uploads:/app/uploads
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-clearaccounts}
+      DB_USER: ${DB_USER:-clearaccounts}
+      DB_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env}
+      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en .env}
+      JWT_EXPIRATION_DAYS: ${JWT_EXPIRATION_DAYS:-30}
+      APP_UPLOAD_DIR: /app/uploads
+      SWAGGER_ENABLED: "false"
+      MAIL_HOST: ${MAIL_HOST:?Define MAIL_HOST en .env (p. ej. smtp.gmail.com)}
+      MAIL_PORT: ${MAIL_PORT:-465}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-true}
+      MAIL_SMTP_SSL: ${MAIL_SMTP_SSL:-true}
+      MAIL_SMTP_STARTTLS: ${MAIL_SMTP_STARTTLS:-false}
+      MAIL_FROM: ${MAIL_FROM:?Define MAIL_FROM en .env (la cuenta de Gmail)}
+
+# Red externa creada antes (la comparte Nginx). Docker no la crea ni la borra.
+networks:
+  proxy:
+    external: true
+
+# Volúmenes con nombre: Docker los crea la primera vez y sobreviven a "down".
+volumes:
+  pgdata:
+  uploads:

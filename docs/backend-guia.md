@@ -552,6 +552,49 @@ ejecutar la versión vieja.
 El login con 72 «ñ» no necesitaba cambios: BCrypt no lanza error al **comparar** (devuelve
 «no coincide»), así que responde 401 `BAD_CREDENTIALS`.
 
+## 9. Despliegue en el servidor (B08)
+
+Preparado con `backend/docker-compose.prod.yml`, pero **la app todavía NO apunta al
+servidor**: sigue en local (emulador/móvil contra el PC de cada uno). Esta sección explica
+cómo está montado para el día de la puesta en marcha.
+
+**Arquitectura:**
+
+```text
+App Android → Cloudflare Tunnel (HTTPS)
+           → Nginx en Docker (certificado wildcard *.marcoszhou.dev)
+           → contenedor clearaccounts-backend:8080 (red externa "proxy")
+```
+
+- **URL pública**: <https://api-clearaccounts.marcoszhou.dev>.
+- **Carpeta en el servidor**: `/home/marcos/apps/web/clearaccounts`.
+- **Red `proxy`**: es externa y la comparte con Nginx. El backend se conecta a ella y
+  **no publica** ningún puerto en el host (el 8080 del servidor está ocupado). Nginx le
+  llega por el nombre del contenedor `clearaccounts-backend:8080`.
+- **Datos**: PostgreSQL en el volumen `pgdata` y las imágenes subidas en el volumen
+  `uploads` montado en `/app/uploads` (`APP_UPLOAD_DIR=/app/uploads`).
+- **Correo**: SMTP de Gmail con autenticación (`MAIL_SMTP_AUTH=true`) y SSL en el puerto
+  465 (`MAIL_SMTP_SSL=true`). La contraseña es una **contraseña de aplicación** de
+  Google (ver `backend/.env.example`), no la de la cuenta; `MAIL_FROM` es la misma cuenta
+  de Gmail. En local se sigue usando Mailpit sin autenticación: las variables nuevas de
+  `application.yml` tienen por defecto `false`/vacío y no cambian nada.
+- **Swagger apagado**: el compose de producción fija `SWAGGER_ENABLED=false`, así que
+  `/swagger-ui.html` y `/v3/api-docs` responden 404.
+- **Secretos**: en el servidor van en el `.env` de `backend/` (no se sube a git).
+
+**Comandos en el servidor** (desde la carpeta del proyecto):
+
+```bash
+git pull
+cd backend
+docker compose -f docker-compose.prod.yml up -d --build
+docker compose -f docker-compose.prod.yml logs -f backend
+```
+
+`docker compose up -d --build` reconstruye la imagen del backend tras el `git pull` y
+arranca PostgreSQL y el backend con `restart: unless-stopped`; la primera vez tarda unos
+minutos y luego los contenedores se levantan solos si el servidor se reinicia.
+
 ## Historial de cambios
 
 | Fecha | Cambio | Quién |
@@ -563,3 +606,4 @@ El login con 72 «ñ» no necesitaba cambios: BCrypt no lanza error al **compara
 | 2026-12-06 | «Arrancar el backend en otro ordenador»: el camino principal pasa a ser solo Docker Desktop + Git (`docker compose up -d --build`, sin Java); el arranque con `mvnw` pasa a «Para desarrollar el backend (Marcos)» | Marcos (con IA) |
 | 2026-12-06 | B02.6: sección «Arrancar el backend en otro ordenador»; login con BCrypt a mano (sin `AuthenticationManager` ni `UserDetailsService`) con `dummyHash`; handlers 401/403 como lambdas de `SecurityConfig`; `CurrentUser`/`Emails`; la pendiente agotada ya no se borra (bypass de los límites corregido); glosario ampliado | Marcos (con IA) |
 | 2026-12-17 | Estado hasta B07 (115 tests en verde; B03–B07 en el contrato); Swagger muestra todos los controladores; el arranque en local es ahora el camino normal para todo el equipo; despliegue B08 pendiente | Marcos (con IA) |
+| 2026-12-17 | §9 nueva «Despliegue en el servidor (B08)»: `docker-compose.prod.yml`, SMTP de Gmail con autenticación, red `proxy`, volúmenes `pgdata`/`uploads`, Swagger apagado; la app sigue apuntando a local | Marcos (con IA) |

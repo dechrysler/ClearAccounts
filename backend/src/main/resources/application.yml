@@ -29,10 +29,31 @@ spring:
     # No mantener la conexión abierta mientras se escribe la respuesta.
     open-in-view: false
 
-  # Correo: en local, Mailpit (bandeja web en http://localhost:8025).
+  # Correo: en local, Mailpit (bandeja web en http://localhost:8025), sin
+  # usuario ni contraseña. En el servidor (B08) se usa el SMTP de Gmail, que
+  # exige autenticación (usuario y contraseña de aplicación) y cifrado SSL
+  # (puerto 465) o STARTTLS (puerto 587). Por eso todo lo nuevo tiene valores
+  # por defecto que dejan el comportamiento local igual que antes.
   mail:
     host: ${MAIL_HOST:localhost}
     port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          # true = autenticarse en el SMTP con username/password (Gmail lo pide).
+          auth: ${MAIL_SMTP_AUTH:false}
+          # SSL implícito, para Gmail en el puerto 465.
+          ssl:
+            enable: ${MAIL_SMTP_SSL:false}
+          # STARTTLS (cifrado tras conectar), para Gmail en el puerto 587.
+          starttls:
+            enable: ${MAIL_SMTP_STARTTLS:false}
+          # Timeouts de 10 s para que un SMTP caído no deje colgada la petición.
+          connectiontimeout: 10000
+          timeout: 10000
+          writetimeout: 10000
 
   # Límite de subida de imágenes (contrato: máximo 5 MB por archivo).
   servlet:

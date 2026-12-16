@@ -41,6 +41,7 @@ arrancarlo en otro ordenador y los problemas típicos están en
 
 - [`docs/backend-guia.md`](../docs/backend-guia.md): conceptos, flujos, orden para leer el
   código y cómo probarlo.
+- [`docs/backend-guia.md` §9 «Despliegue en el servidor (B08)»](../docs/backend-guia.md#9-despliegue-en-el-servidor-b08): `docker-compose.prod.yml`, Nginx/`proxy` y correo por Gmail.
 - [`docs/modelo-datos-y-api.md`](../docs/modelo-datos-y-api.md): el contrato (tablas, JSON,
   endpoints y errores).
 - Swagger UI (todos los controladores; el botón **Authorize** vale para el resto de
