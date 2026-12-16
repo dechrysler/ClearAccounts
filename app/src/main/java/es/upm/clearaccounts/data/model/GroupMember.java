@@ -3,7 +3,7 @@ package es.upm.clearaccounts.data.model;
 import com.google.gson.annotations.SerializedName;
 
 /**
- * Relación de pertenencia de un usuario a un grupo.
+ * Relacion de un usuario con un grupo, incluyendo fecha de entrada y ultima modificacion.
  */
 public final class GroupMember {
 
@@ -20,7 +20,7 @@ public final class GroupMember {
     private final long updatedAt;
 
     /**
-     * Crea una instancia inmutable de miembro de grupo.
+     * Crea una instancia de miembro de grupo.
      *
      * @param groupId identificador del grupo
      * @param userId identificador del usuario miembro
