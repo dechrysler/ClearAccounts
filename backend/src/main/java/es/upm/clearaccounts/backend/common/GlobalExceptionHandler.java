@@ -13,6 +13,9 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
@@ -86,6 +89,40 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MissingServletRequestParameterException.class)
     public ResponseEntity<ErrorResponse> handleMissingParam(MissingServletRequestParameterException ex) {
         return error(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", ex.getParameterName() + ": es obligatorio");
+    }
+
+    /**
+     * Falta una parte obligatoria en una petición multipart (p. ej. el campo {@code file}).
+     *
+     * @param ex parte que falta.
+     * @return 400 {@code VALIDATION_ERROR}.
+     */
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public ResponseEntity<ErrorResponse> handleMissingPart(MissingServletRequestPartException ex) {
+        return error(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", ex.getRequestPartName() + ": es obligatorio");
+    }
+
+    /**
+     * El archivo subido supera el límite configurado (5 MB).
+     *
+     * @param ex exceso de tamaño multipart.
+     * @return 413 {@code PAYLOAD_TOO_LARGE}.
+     */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorResponse> handleMaxUploadSize(MaxUploadSizeExceededException ex) {
+        return error(HttpStatus.CONTENT_TOO_LARGE, "PAYLOAD_TOO_LARGE",
+                "La imagen supera el tamaño máximo permitido (5 MB)");
+    }
+
+    /**
+     * Error al leer una petición multipart mal formada.
+     *
+     * @param ex fallo multipart.
+     * @return 400 {@code VALIDATION_ERROR}.
+     */
+    @ExceptionHandler(MultipartException.class)
+    public ResponseEntity<ErrorResponse> handleMultipart(MultipartException ex) {
+        return error(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Petición multipart no válida");
     }
 
     /**
