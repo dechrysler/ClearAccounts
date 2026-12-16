@@ -4,7 +4,8 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-
+    <!-- F02: Acceso al backend local en Android 17 o superior. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <!-- F08: Permiso para hacer la foto del grupo. -->
     <uses-permission android:name="android.permission.CAMERA" />
 

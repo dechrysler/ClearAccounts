@@ -20,6 +20,19 @@
     <string name="register_button">Registrarme</string>
     <string name="register_photo_description">Foto de perfil</string>
     <string name="register_photo_symbol" translatable="false">+</string>
+    <string name="register_name_invalid">El nombre debe tener entre 2 y 40 caracteres</string>
+    <string name="register_email_invalid">Introduce un correo válido de hasta 120 caracteres</string>
+    <string name="register_password_invalid">La contraseña debe tener entre 8 y 72 caracteres y no contener solo espacios</string>
+    <string name="register_password_too_long">La contraseña es demasiado larga; utiliza menos caracteres</string>
+    <string name="register_confirm_required">Repite la contraseña</string>
+    <string name="register_password_mismatch">Las contraseñas no coinciden</string>
+    <string name="register_cancel">Cancelar</string>
+    <string name="auth_error_server">No se ha podido completar la petición. Inténtalo de nuevo</string>
+    <string name="auth_error_connection">No se ha podido conectar con el servidor</string>
+    <string name="login_email_invalid">Introduce un correo válido de hasta 120 caracteres</string>
+    <string name="login_password_invalid">Introduce tu contraseña, de hasta 72 caracteres</string>
+    <string name="login_bad_credentials">Correo o contraseña incorrectos</string>
+    <string name="local_network_permission_denied">Para conectar con el servidor local, permite el acceso a la red local en los ajustes de permisos de ClearAccounts</string>
 
     <!-- F01.6: Navegación principal -->
     <string name="nav_home">Inicio</string>
