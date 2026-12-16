@@ -32,7 +32,8 @@ Lo mantiene Marcos en `dev/marcos`. Es una propuesta: si Marcos decide otra cosa
 ```text
 backend/
 ├── pom.xml · mvnw · mvnw.cmd · .mvn/
-├── docker-compose.yml        PostgreSQL (y, si se quiere, el propio backend)
+├── Dockerfile · .dockerignore   imagen multi-etapa del backend (build con Maven, runtime con JRE; el .env nunca entra)
+├── docker-compose.yml        postgres, mailpit y backend
 ├── .env.example              variables de ejemplo (el .env real NO se sube: el repo es público)
 └── src/main/java/es/upm/clearaccounts/backend/
     ├── ClearAccountsBackendApplication.java
@@ -127,7 +128,9 @@ backend/
 - `spring.jpa.hibernate.ddl-auto=update` (decidido por Marcos; sin Flyway).
 - **Filas antiguas**: hasta el despliegue (B08) no se escribe código para filas antiguas (columnas que admitan `null`, migraciones…). Si una entidad cambia de forma incompatible, se recrea la BD local con `docker compose down -v`.
 - **Swagger mínimo**: `@Tag` en el controlador, `@Operation(summary)` en cada método y `@SecurityRequirements` vacío en los públicos. Sin `@ApiResponse`: los errores se documentan en el contrato.
-- `docker-compose.yml` con `postgres` (volumen persistente y variables desde `.env`). En el repo va `.env.example`, nunca `.env`.
+- `docker-compose.yml` con `postgres` (volumen persistente y variables desde `.env`), `mailpit` y `backend` (construido con el `Dockerfile`). En el repo va `.env.example`, nunca `.env`.
+- **Backend en Docker** (el equipo de Android no necesita Java): `docker compose up -d --build` en `backend/`. Dentro de Docker el servicio `backend` recibe `DB_URL=jdbc:postgresql://postgres:5432/…` y `MAIL_HOST=mailpit` (los servicios se llaman por su nombre, no por `localhost`); `DB_PASSWORD` y `JWT_SECRET` llegan como variables de entorno desde `.env`, que `.dockerignore` deja fuera de la imagen. Si cambias dependencias o código, reconstruye con `docker compose up -d --build backend`.
+- **Desarrollo con `mvnw`**: `docker compose up -d postgres mailpit` y `.\mvnw.cmd spring-boot:run`. Si el contenedor `backend` está arriba, ocupa el 8080: páralo con `docker compose stop backend`.
 
 ## Tests
 

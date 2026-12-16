@@ -1,14 +1,21 @@
 # ============================================================================
-# Servicios de desarrollo del backend de ClearAccounts
+# Servicios del backend de ClearAccounts
 # ============================================================================
-# Con este archivo, Docker levanta dos "contenedores" (como dos ordenadores
+# Con este archivo, Docker levanta tres "contenedores" (como tres ordenadores
 # pequeños y aislados que corren en tu máquina):
 #
 #   1. PostgreSQL: la base de datos donde se guardan usuarios, gastos, grupos...
 #   2. Mailpit: un servidor de correo de pruebas con una bandeja web.
+#   3. El backend (Spring Boot), construido con el Dockerfile de esta carpeta.
 #
-# Se arrancan con:   docker compose up -d
-# Se paran con:      docker compose down
+# Equipo de Android (solo Docker, sin Java):
+#   docker compose up -d --build     arranca los tres (la 1.ª vez tarda minutos)
+#   docker compose down              los para
+#
+# Para desarrollar el backend con Java (mvnw), levanta solo los otros dos y
+# arranca el backend a mano (así no choca con el contenedor por el puerto 8080):
+#   docker compose up -d postgres mailpit
+#   .\mvnw.cmd spring-boot:run
 #
 # Docker Compose lee automáticamente un archivo ".env" de esta misma carpeta
 # para rellenar las variables ${...}. Si una variable no está, se usa el valor
@@ -62,6 +69,36 @@ services:
       - "1025:1025"
       # 8025 es la bandeja web: abre http://localhost:8025 en el navegador.
       - "8025:8025"
+
+  # --- El backend (Spring Boot) --------------------------------------------
+  backend:
+    # "build: ." construye la imagen con el Dockerfile de esta carpeta. No hace
+    # falta tener Java ni Maven: Docker compila el proyecto dentro de la imagen.
+    build: .
+    container_name: clearaccounts-backend
+    ports:
+      # Desde tu ordenador: http://localhost:8080. Desde el emulador de Android:
+      # http://10.0.2.2:8080.
+      - "8080:8080"
+    # No arranca hasta que PostgreSQL pasa su healthcheck (está listo) y
+    # Mailpit se ha iniciado.
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    # Estas variables son las que lee application.yml. IMPORTANTE: dentro de
+    # Docker, cada servicio es un "ordenador" distinto y se llama por el nombre
+    # del servicio de este archivo (postgres, mailpit), NO por localhost (que
+    # dentro del contenedor del backend sería el propio backend).
+    # DB_NAME, DB_USER, DB_PASSWORD y JWT_SECRET se leen de backend/.env.
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-clearaccounts}
+      DB_USER: ${DB_USER:-clearaccounts}
+      DB_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en backend/.env}
+      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en backend/.env}
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
 
 # Declaración del volumen con nombre usado arriba. Docker lo crea la primera vez.
 volumes:

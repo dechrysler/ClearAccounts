@@ -1,0 +1,24 @@
+# Lo que NO se envía a Docker al construir la imagen.
+# Lo más importante: .env lleva secretos y nunca debe entrar en la imagen
+# (llegan como variables de entorno desde docker-compose.yml).
+.env
+.env.*
+!.env.example
+
+# Resultado de compilar: la imagen lo compila ella misma.
+target/
+
+# Archivos subidos en local, git y editores.
+uploads/
+.git
+.gitignore
+.idea
+.vscode
+.github
+*.iml
+*.log
+
+# Docker no necesita verse a sí mismo.
+Dockerfile
+docker-compose.yml
+.dockerignore

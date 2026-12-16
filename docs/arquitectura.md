@@ -185,6 +185,7 @@ Carpeta `backend/` de este repo (no entra en el ZIP de la entrega). Lo decide y 
 - Versiones elegidas (B01): **Spring Boot 4.2.0** y **Java 25**. En Boot 4 el starter web se llama `spring-boot-starter-webmvc`.
 - Esquema: **`ddl-auto=update`** (decidido por Marcos): Hibernate crea las tablas a partir de las clases `@Entity`. Sin Flyway.
 - Correo en desarrollo: **Mailpit** en Docker (SMTP `1025`, bandeja web `http://localhost:8025`). En el despliegue (B08) hará falta un SMTP real.
+- El backend también se levanta en Docker (**Dockerfile multi-etapa** + servicio `backend` en `docker-compose.yml`) para que el equipo de Android no necesite Java ni Maven: basta `docker compose up -d --build` en `backend/`. Dentro de Docker el backend usa `postgres` y `mailpit` como host (variables `DB_URL` y `MAIL_HOST` del compose). Para desarrollar con `mvnw` se levantan solo `postgres` y `mailpit`.
 - Despliegue: servidor de Marcos, detrás de un proxy con HTTPS.
 
 ## 14. Decisiones y alternativas
@@ -218,3 +219,4 @@ Carpeta `backend/` de este repo (no entra en el ZIP de la entrega). Lo decide y 
 | 2026-12-06 | §13: `springdoc-openapi-starter-webmvc-ui` 3.2.1 (compatible con Boot 4) para la documentación OpenAPI en `/v3/api-docs` y Swagger UI en `/swagger-ui.html` | Marcos (con IA) |
 | 2026-12-06 | §13 (B02.5): Spring importa `backend/.env`, sin secretos por defecto (`DB_PASSWORD` y `JWT_SECRET` obligatorios); el `JwtDecoder` valida también `iss`, `exp` y `sub` | Marcos (con IA) |
 | 2026-12-06 | §13/§14 (B02.6): login con BCrypt a mano (sin `AuthenticationManager`), regla de filas antiguas hasta B08, Swagger mínimo y 409 `CONFLICT` genérico | Marcos (con IA) |
+| 2026-12-06 | §13: el backend también se levanta en Docker (Dockerfile multi-etapa + servicio `backend` en compose) para que el equipo no necesite Java | Marcos (con IA) |
