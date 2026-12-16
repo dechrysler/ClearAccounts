@@ -35,7 +35,32 @@ import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 
 import java.io.File;
+
+import android.content.Intent;
+
+import es.upm.clearaccounts.data.image.ImageLoader;
+import es.upm.clearaccounts.data.model.Group;
+import es.upm.clearaccounts.data.model.GroupType;
+import es.upm.clearaccounts.data.remote.dto.GroupRequest;
+import es.upm.clearaccounts.data.repository.GroupDetail;
+import es.upm.clearaccounts.data.repository.GroupRepository;
+import es.upm.clearaccounts.data.repository.ImageRepository;
+import es.upm.clearaccounts.data.repository.RepositoryCallback;
+import es.upm.clearaccounts.util.NetworkUtils;
+/**
+ * Crear o editar un grupo (F08): nombre, tipo e imagen (galería o cámara).
+ * Al guardar, la imagen se sube al servidor y el grupo se crea o actualiza allí.
+ */
 public class GroupFormActivity extends AppCompatActivity {
+
+    /** Extra: id del grupo a editar (si no viene, es un grupo nuevo). */
+    public static final String EXTRA_GROUP_ID = "es.upm.clearaccounts.EXTRA_GROUP_ID";
+
+    /** 0 = grupo nuevo. */
+    private long groupId;
+    /** Imagen que ya tenía el grupo en el servidor (al editar). */
+    private String currentImageUrl;
+    private MaterialButton btnSaveGroup;
     private EditText etGroupName;
     private Spinner spGroupType;
     // Códigos del contrato, en el mismo orden que los tipos del desplegable.
@@ -118,7 +143,15 @@ public class GroupFormActivity extends AppCompatActivity {
         etGroupName = findViewById(R.id.etGroupName);
         spGroupType = findViewById(R.id.spGroupType);
 
-        MaterialButton btnSaveGroup = findViewById(R.id.btnSaveGroup);
+        btnSaveGroup = findViewById(R.id.btnSaveGroup);
+
+        // Modo edición: llega el id del grupo (solo lo abre su creador).
+        groupId = getIntent().getLongExtra(EXTRA_GROUP_ID, 0L);
+        if (groupId > 0) {
+            ((android.widget.TextView) findViewById(R.id.tvGroupFormTitle))
+                    .setText(R.string.group_edit_title);
+            loadGroupToEdit();
+        }
 
         btnSaveGroup.setOnClickListener(v -> {
             // Detenemos la acción si algún campo no es válido.
@@ -134,7 +167,7 @@ public class GroupFormActivity extends AppCompatActivity {
             int typePosition = spGroupType.getSelectedItemPosition();
             String type = GROUP_TYPE_CODES[typePosition - 1];
 
-// Aquí conectaremos posteriormente el guardado del grupo.
+            saveGroup(name, GroupType.valueOf(type));
         });
         imgGroupPhoto = findViewById(R.id.imgGroupPhoto);
         groupPhotoPlaceholder = findViewById(R.id.tvGroupPhoto);
@@ -161,6 +194,102 @@ public class GroupFormActivity extends AppCompatActivity {
         }
 
     }
+    /** Rellena el formulario con el grupo que se va a editar (sale de SQLite). */
+    private void loadGroupToEdit() {
+        GroupRepository.getInstance(this).getDetail(groupId,
+                new RepositoryCallback<GroupDetail>() {
+                    @Override
+                    public void onSuccess(GroupDetail detail) {
+                        if (isFinishing() || isDestroyed() || detail == null) {
+                            return;
+                        }
+                        Group group = detail.getGroup();
+                        etGroupName.setText(group.getName());
+                        for (int i = 0; i < GROUP_TYPE_CODES.length; i++) {
+                            if (GROUP_TYPE_CODES[i].equals(group.getType().name())) {
+                                spGroupType.setSelection(i + 1);
+                            }
+                        }
+                        currentImageUrl = group.getImageUrl();
+                        if (currentImageUrl != null && selectedGroupImageUri == null) {
+                            imgGroupPhoto.setVisibility(View.VISIBLE);
+                            groupPhotoPlaceholder.setVisibility(View.GONE);
+                            ImageLoader.get(GroupFormActivity.this)
+                                    .load(currentImageUrl, imgGroupPhoto, R.drawable.ic_group);
+                        }
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                    }
+                });
+    }
+
+    /**
+     * Guarda el grupo en el servidor. Si se ha elegido una imagen nueva, primero se sube
+     * (POST /api/images) y su ruta se envía con el grupo. Necesita conexión.
+     */
+    private void saveGroup(String name, GroupType type) {
+        if (!NetworkUtils.isOnline(this)) {
+            Toast.makeText(this, R.string.needs_connection, Toast.LENGTH_LONG).show();
+            return;
+        }
+        btnSaveGroup.setEnabled(false);
+        if (selectedGroupImageUri != null) {
+            ImageRepository.getInstance(this).upload(selectedGroupImageUri,
+                    new RepositoryCallback<String>() {
+                        @Override
+                        public void onSuccess(String url) {
+                            if (isFinishing() || isDestroyed()) {
+                                return;
+                            }
+                            sendGroup(new GroupRequest(name, type, url));
+                        }
+
+                        @Override
+                        public void onError(String message) {
+                            if (isFinishing() || isDestroyed()) {
+                                return;
+                            }
+                            btnSaveGroup.setEnabled(true);
+                            Toast.makeText(GroupFormActivity.this, message, Toast.LENGTH_LONG).show();
+                        }
+                    });
+        } else {
+            sendGroup(new GroupRequest(name, type, currentImageUrl));
+        }
+    }
+
+    private void sendGroup(GroupRequest request) {
+        GroupRepository.getInstance(this).saveGroup(groupId, request,
+                new RepositoryCallback<Group>() {
+                    @Override
+                    public void onSuccess(Group group) {
+                        if (isFinishing() || isDestroyed()) {
+                            return;
+                        }
+                        Toast.makeText(GroupFormActivity.this, R.string.group_saved,
+                                Toast.LENGTH_SHORT).show();
+                        if (groupId == 0) {
+                            // Grupo nuevo: abrimos su detalle (ahí está el código para invitar).
+                            Intent intent = new Intent(GroupFormActivity.this, GroupDetailActivity.class);
+                            intent.putExtra(GroupDetailActivity.EXTRA_GROUP_ID, group.getId());
+                            startActivity(intent);
+                        }
+                        finish();
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        if (isFinishing() || isDestroyed()) {
+                            return;
+                        }
+                        btnSaveGroup.setEnabled(true);
+                        Toast.makeText(GroupFormActivity.this, message, Toast.LENGTH_LONG).show();
+                    }
+                });
+    }
+
     /**
      * Comprueba el nombre y exige elegir un tipo de grupo.
      * Se eliminan los espacios exteriores antes de comprobar la longitud.

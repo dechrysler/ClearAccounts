@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- F07 / F18 / F19: invitar a un grupo con el código, el QR o el enlace. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:id="@+id/tvInviteCode"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:letterSpacing="0.2"
+        android:textColor="@color/login_text"
+        android:textSize="34sp"
+        android:textStyle="bold" />
+
+    <ImageView
+        android:id="@+id/imgInviteQr"
+        android:layout_width="220dp"
+        android:layout_height="220dp"
+        android:layout_marginTop="12dp"
+        android:background="@android:color/white"
+        android:contentDescription="@string/cd_qr" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnInviteShareCode"
+        style="@style/Widget.ClearAccounts.Button.Primary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:text="@string/group_invite_share_code" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnInviteShareLink"
+        style="@style/Widget.ClearAccounts.Button.Text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/group_invite_share_link" />
+</LinearLayout>

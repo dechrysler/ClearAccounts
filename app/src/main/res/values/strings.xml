@@ -75,6 +75,8 @@
     <string name="group_type_home">Casa</string>
     <string name="group_type_friends">Amigos</string>
     <string name="group_type_other">Otro</string>
+    <string name="type_personal">Personal</string>
+    <string name="type_shared">Compartido</string>
     <string name="split_equal">Iguales</string>
     <string name="split_exact">Exactos</string>
     <string name="split_percent">Porcentajes</string>

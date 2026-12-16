@@ -65,6 +65,27 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- F19: enlace de invitación clearaccounts://join/123456. -->
+        <activity
+            android:name=".JoinLinkActivity"
+            android:exported="true"
+            android:theme="@style/Theme.ClearAccounts">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="join"
+                    android:scheme="clearaccounts" />
+            </intent-filter>
+        </activity>
+
+        <!-- F18: escáner de QR de la librería ZXing, en vertical. -->
+        <activity
+            android:name="com.journeyapps.barcodescanner.CaptureActivity"
+            android:screenOrientation="portrait"
+            tools:replace="screenOrientation" />
+
         <!-- F08: Acceso temporal a los archivos utilizados por la cámara. -->
         <provider
             android:name="androidx.core.content.FileProvider"

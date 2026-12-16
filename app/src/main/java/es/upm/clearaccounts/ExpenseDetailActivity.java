@@ -159,7 +159,7 @@ public class ExpenseDetailActivity extends AppCompatActivity {
         addInfoRow(R.string.detail_date, DateUtils.formatShort(expense.getDate()));
         addInfoRow(R.string.detail_payment, Labels.paymentMethod(this, expense.getPaymentMethod()));
         addInfoRow(R.string.detail_type, getString(expense.isShared()
-                ? R.string.filter_shared : R.string.filter_personal));
+                ? R.string.type_shared : R.string.type_personal));
         if (expense.isShared()) {
             addInfoRow(R.string.detail_group, detail.getGroupName());
             addInfoRow(R.string.detail_payer, detail.getPayerName());

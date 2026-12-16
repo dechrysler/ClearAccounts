@@ -18,6 +18,7 @@
             android:padding="24dp">
 
             <TextView
+                android:id="@+id/tvGroupFormTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/group_form_title"
