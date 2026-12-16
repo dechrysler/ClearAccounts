@@ -43,8 +43,10 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en backend/.env}
     # "puertos" en formato HOST:CONTENEDOR. El 5432 de tu ordenador se conecta
     # con el 5432 del contenedor, para que el backend pueda usar localhost:5432.
+    # Si el 5432 de tu PC ya lo usa otro PostgreSQL, pon DB_HOST_PORT=5433 en .env
+    # (el backend de Docker no se ve afectado: usa la red interna, postgres:5432).
     ports:
-      - "5432:5432"
+      - "${DB_HOST_PORT:-5432}:5432"
     # "volumen": una carpeta gestionada por Docker que sobrevive aunque se
     # borre el contenedor. Aquí se guardan los datos de la base de datos, para
     # no perderlos cada vez que hacemos "docker compose down".

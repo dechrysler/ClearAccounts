@@ -1,16 +1,26 @@
 package es.upm.clearaccounts.data.repository;
 
 import android.content.Context;
+import android.util.Log;
 
 import androidx.annotation.Nullable;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import es.upm.clearaccounts.R;
 import es.upm.clearaccounts.data.local.ClearAccountsDbHelper;
+import es.upm.clearaccounts.data.local.dao.SQLiteUserDao;
+import es.upm.clearaccounts.data.local.dao.UserDao;
+import es.upm.clearaccounts.data.model.User;
+import es.upm.clearaccounts.data.remote.ApiErrors;
+import es.upm.clearaccounts.data.remote.RetrofitClient;
+import es.upm.clearaccounts.data.remote.dto.ExpenseRequest;
+import retrofit2.Response;
 import es.upm.clearaccounts.data.local.dao.CategoryDao;
 import es.upm.clearaccounts.data.local.dao.ExpenseDao;
 import es.upm.clearaccounts.data.local.dao.GroupDao;
@@ -32,11 +42,14 @@ import es.upm.clearaccounts.session.SessionManager;
  */
 public final class ExpenseRepository {
 
+    private static final String TAG = "ExpenseRepository";
     private static ExpenseRepository instance;
 
+    private final Context appContext;
     private final ExpenseDao expenseDao;
     private final CategoryDao categoryDao;
     private final GroupDao groupDao;
+    private final UserDao userDao;
     private final AppExecutors executors = AppExecutors.get();
 
     public static synchronized ExpenseRepository getInstance(Context context) {
@@ -47,10 +60,12 @@ public final class ExpenseRepository {
     }
 
     private ExpenseRepository(Context appContext) {
+        this.appContext = appContext;
         ClearAccountsDbHelper dbHelper = ClearAccountsDbHelper.getInstance(appContext);
         expenseDao = new SQLiteExpenseDao(dbHelper);
         categoryDao = new SQLiteCategoryDao(dbHelper);
         groupDao = new SQLiteGroupDao(dbHelper);
+        userDao = new SQLiteUserDao(dbHelper);
     }
 
     /** Filas de la lista de gastos que cumplen el filtro, de la más reciente a la más antigua. */
@@ -85,6 +100,114 @@ public final class ExpenseRepository {
             List<Category> categories = categoryDao.getAll();
             executors.main(() -> callback.onSuccess(categories));
         });
+    }
+
+    /**
+     * Detalle de un gasto con los nombres ya resueltos. Devuelve null en onSuccess si el
+     * gasto ya no existe en SQLite (p. ej. lo borró otra persona y se acaba de sincronizar).
+     */
+    public void getDetail(long expenseId, RepositoryCallback<ExpenseDetail> callback) {
+        executors.io().execute(() -> {
+            ExpenseDetail detail = getDetailBlocking(expenseId);
+            executors.main(() -> callback.onSuccess(detail));
+        });
+    }
+
+    @Nullable
+    private ExpenseDetail getDetailBlocking(long expenseId) {
+        Expense expense = expenseDao.getById(expenseId);
+        if (expense == null) {
+            return null;
+        }
+        long me = SessionManager.getInstance().getUserId();
+        Category category = categoryDao.getById(expense.getCategoryId());
+        Group group = expense.getGroupId() != null ? groupDao.getById(expense.getGroupId()) : null;
+
+        List<ExpenseDetail.SplitLine> lines = new ArrayList<>();
+        if (expense.getSplits() != null) {
+            for (ExpenseSplit split : expense.getSplits()) {
+                lines.add(new ExpenseDetail.SplitLine(split.getUserId(),
+                        userName(split.getUserId(), me), split.getAmountCents(),
+                        split.getPercentBp()));
+            }
+        }
+        return new ExpenseDetail(expense,
+                category != null ? category.getName() : "",
+                category != null ? category.getIconUrl() : null,
+                group != null ? group.getName() : null,
+                userName(expense.getPayerId(), me),
+                userName(expense.getCreatedBy(), me),
+                lines,
+                expense.getCreatedBy() == me);
+    }
+
+    /** Nombre de un usuario para mostrar; «Tú» si es el usuario actual. */
+    String userName(long userId, long me) {
+        if (userId == me) {
+            return appContext.getString(R.string.you);
+        }
+        User user = userDao.getById(userId);
+        return user != null ? user.getName() : appContext.getString(R.string.unknown_user);
+    }
+
+    /** Gasto tal cual está en SQLite (para rellenar el formulario de edición). */
+    public void getExpense(long expenseId, RepositoryCallback<Expense> callback) {
+        executors.io().execute(() -> {
+            Expense expense = expenseDao.getById(expenseId);
+            executors.main(() -> callback.onSuccess(expense));
+        });
+    }
+
+    /**
+     * Crea (expenseId = 0) o edita un gasto en el servidor y, si va bien, guarda la
+     * respuesta en SQLite. Las escrituras necesitan conexión (especificación 6.9).
+     */
+    public void saveExpense(long expenseId, ExpenseRequest request,
+            RepositoryCallback<Expense> callback) {
+        executors.io().execute(() -> {
+            try {
+                Response<Expense> response = expenseId > 0
+                        ? RetrofitClient.API.updateExpense(expenseId, request).execute()
+                        : RetrofitClient.API.createExpense(request).execute();
+                Expense saved = response.body();
+                if (response.isSuccessful() && saved != null) {
+                    expenseDao.upsert(saved);
+                    executors.main(() -> callback.onSuccess(saved));
+                } else {
+                    String message = errorMessage(response);
+                    executors.main(() -> callback.onError(message));
+                }
+            } catch (IOException e) {
+                Log.w(TAG, "Sin conexión al guardar el gasto", e);
+                String message = appContext.getString(R.string.needs_connection);
+                executors.main(() -> callback.onError(message));
+            }
+        });
+    }
+
+    /** Borra un gasto en el servidor y, si va bien, también en SQLite. */
+    public void deleteExpense(long expenseId, RepositoryCallback<Void> callback) {
+        executors.io().execute(() -> {
+            try {
+                Response<Void> response = RetrofitClient.API.deleteExpense(expenseId).execute();
+                if (response.isSuccessful()) {
+                    expenseDao.delete(expenseId);
+                    executors.main(() -> callback.onSuccess(null));
+                } else {
+                    String message = errorMessage(response);
+                    executors.main(() -> callback.onError(message));
+                }
+            } catch (IOException e) {
+                Log.w(TAG, "Sin conexión al borrar el gasto", e);
+                String message = appContext.getString(R.string.needs_connection);
+                executors.main(() -> callback.onError(message));
+            }
+        });
+    }
+
+    private String errorMessage(Response<?> response) {
+        String serverMessage = ApiErrors.message(response);
+        return serverMessage != null ? serverMessage : appContext.getString(R.string.auth_error_server);
     }
 
     private static boolean matches(Expense expense, ExpenseFilter filter, @Nullable String text) {

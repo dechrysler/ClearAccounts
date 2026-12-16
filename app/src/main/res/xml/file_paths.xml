@@ -1,7 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Carpetas que FileProvider puede compartir con otras apps (siempre en la caché). -->
 <paths>
-    <!-- F08: Fotos temporales guardadas en cache/camera. -->
+    <!-- F08 / F14: fotos temporales de la cámara (grupo, ticket, perfil). -->
     <cache-path
         name="group_camera"
         path="camera/" />
+    <!-- F15: copias de imágenes para compartirlas. -->
+    <cache-path
+        name="shared"
+        path="shared/" />
 </paths>

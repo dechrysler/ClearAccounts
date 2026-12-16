@@ -65,6 +65,63 @@
     <string name="expense_row_of_total">de %1$s</string>
     <string name="cd_expense_image">Imagen del gasto</string>
 
+    <!-- Comunes -->
+    <string name="you">Tú</string>
+    <string name="unknown_user">Usuario</string>
+    <string name="camera_rationale">Necesitamos la cámara para hacer la foto. También puedes elegir una imagen de la galería.</string>
+    <string name="image_upload_error">No se ha podido subir la imagen</string>
+    <string name="group_type_trip">Viaje</string>
+    <string name="group_type_couple">Pareja</string>
+    <string name="group_type_home">Casa</string>
+    <string name="group_type_friends">Amigos</string>
+    <string name="group_type_other">Otro</string>
+    <string name="split_equal">Iguales</string>
+    <string name="split_exact">Exactos</string>
+    <string name="split_percent">Porcentajes</string>
+
+    <!-- F05: Detalle del gasto -->
+    <string name="detail_category">Categoría</string>
+    <string name="detail_date">Fecha</string>
+    <string name="detail_payment">Método de pago</string>
+    <string name="detail_type">Tipo</string>
+    <string name="detail_group">Grupo</string>
+    <string name="detail_payer">Pagado por</string>
+    <string name="detail_split_type">Reparto</string>
+    <string name="detail_my_share">Mi parte</string>
+    <string name="detail_created_by">Creado por</string>
+    <string name="detail_splits_title">Reparto entre los miembros</string>
+    <string name="detail_split_percent">%1$s (%2$s)</string>
+    <string name="detail_share">Compartir</string>
+    <string name="detail_share_photo">Compartir foto del ticket</string>
+    <string name="detail_share_photo_error">No se ha podido preparar la foto para compartirla</string>
+    <string name="detail_edit">Editar</string>
+    <string name="detail_delete">Borrar</string>
+    <string name="detail_delete_title">¿Borrar el gasto?</string>
+    <string name="detail_delete_message">Se borrará para todos los miembros del grupo. No se puede deshacer.</string>
+    <string name="detail_deleted">Gasto borrado</string>
+    <string name="detail_not_found">Este gasto ya no existe</string>
+    <string name="share_expense_text">%1$s · %2$s · %3$s · %4$s</string>
+    <string name="share_expense_text_shared">%1$s · Pagado por %2$s (%3$s)</string>
+
+    <!-- F06 / F09 / F14: Formulario de gasto -->
+    <string name="expense_edit_title">Editar gasto</string>
+    <string name="expense_saved">Gasto guardado</string>
+    <string name="expense_no_categories">Aún no hay categorías: sincroniza con conexión</string>
+    <string name="expense_no_groups">Primero crea un grupo o únete a uno</string>
+    <string name="expense_group_label">Grupo</string>
+    <string name="expense_payer_label">Pagado por</string>
+    <string name="expense_split_label">Cómo se reparte</string>
+    <string name="receipt_title">Foto del ticket (opcional)</string>
+    <string name="receipt_remove">Quitar</string>
+    <string name="split_none">—</string>
+    <string name="split_need_amount">Escribe el importe para ver el reparto</string>
+    <string name="split_need_participant">Elige al menos un participante</string>
+    <string name="split_invalid_value">Revisa los valores del reparto</string>
+    <string name="split_missing">Faltan %1$s por repartir</string>
+    <string name="split_extra">Sobran %1$s</string>
+    <string name="split_percent_sum">Los porcentajes suman %1$s (deben sumar 100 %%)</string>
+    <string name="split_ok">El reparto cuadra</string>
+
     <!-- F01.6: Gastos -->
     <string name="expense_detail_title">Detalle del gasto</string>
     <string name="expenses_open_detail_test">Ver detalle de prueba</string>
@@ -117,6 +174,58 @@
     <string name="expense_concept_required">Introduce el concepto</string>
     <string name="expense_category_required">Selecciona una categoría</string>
     <string name="expense_amount_invalid">Introduce un importe entre 0,01 y 999999,99 €, con un máximo de dos decimales</string>
+
+    <!-- F07 / F10 / F13: Grupos, deudas y liquidaciones -->
+    <string name="group_paid_by">Pagado por %1$s</string>
+    <string name="groups_empty">Aún no tienes grupos. Crea uno o únete con un código</string>
+    <string name="groups_create">Crear grupo</string>
+    <string name="groups_join">Unirse</string>
+    <string name="group_members_count">%1$d miembros</string>
+    <string name="group_balance_positive">Te deben %1$s</string>
+    <string name="group_balance_negative">Debes %1$s</string>
+    <string name="group_balance_zero">Estás al día</string>
+    <string name="group_summary">%1$d miembros · %2$s en total</string>
+    <string name="group_debts_title">Deudas</string>
+    <string name="group_debts_none">Nadie debe nada</string>
+    <string name="group_debt_row">%1$s → %2$s</string>
+    <string name="group_expenses_title">Gastos del grupo</string>
+    <string name="group_expenses_empty">Este grupo aún no tiene gastos</string>
+    <string name="group_add_expense">Añadir gasto</string>
+    <string name="group_settle">Registrar pago</string>
+    <string name="group_invite">Invitar</string>
+    <string name="group_share_summary">Compartir resumen</string>
+    <string name="group_edit">Editar grupo</string>
+    <string name="group_not_found">Este grupo ya no existe</string>
+    <string name="group_invite_code">Código de invitación: %1$s</string>
+    <string name="group_invite_text">Únete a mi grupo «%1$s» en ClearAccounts con el código %2$s</string>
+    <string name="group_invite_text_link">Únete a mi grupo «%1$s» en ClearAccounts con el código %2$s o abre %3$s</string>
+    <string name="group_invite_share_code">Compartir código</string>
+    <string name="group_invite_show_qr">Mostrar QR</string>
+    <string name="group_invite_share_link">Compartir enlace</string>
+    <string name="group_summary_share_header">%1$s · %2$s gastados en total</string>
+    <string name="group_summary_share_debt">%1$s paga %2$s a %3$s</string>
+    <string name="group_summary_share_none">No hay deudas pendientes</string>
+    <string name="join_title">Unirse a un grupo</string>
+    <string name="join_message">Escribe el código de 6 dígitos o escanea el QR del grupo</string>
+    <string name="join_button">Unirme</string>
+    <string name="join_scan">Escanear QR</string>
+    <string name="join_code_invalid">El código tiene 6 dígitos</string>
+    <string name="join_done">Te has unido a «%1$s»</string>
+    <string name="scan_qr_prompt">Apunta al código QR del grupo</string>
+    <string name="scan_qr_invalid">Ese QR no es de un grupo de ClearAccounts</string>
+    <string name="settle_title">Registrar un pago</string>
+    <string name="settle_from">Quién paga</string>
+    <string name="settle_to">Quién recibe</string>
+    <string name="settle_amount_hint">Importe (€)</string>
+    <string name="settle_note_hint">Nota (opcional)</string>
+    <string name="settle_button">Registrar</string>
+    <string name="settle_must_include_me">Tienes que ser tú quien paga o quien recibe</string>
+    <string name="settle_same_person">Quien paga y quien recibe deben ser distintos</string>
+    <string name="settle_done">Pago registrado</string>
+    <string name="group_saved">Grupo guardado</string>
+    <string name="group_edit_title">Editar grupo</string>
+    <string name="cd_group_image">Imagen del grupo</string>
+    <string name="cd_qr">Código QR del grupo</string>
 
     <!-- F08: Formulario de grupo -->
     <string name="group_name_hint">Nombre del grupo</string>

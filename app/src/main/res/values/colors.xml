@@ -13,4 +13,6 @@
     <color name="text_body">#263B39</color>
     <!-- F12: aviso de modo sin conexión -->
     <color name="offline_banner">#5F6B68</color>
+    <!-- Acciones peligrosas (borrar) y saldos negativos -->
+    <color name="danger">#C0392B</color>
 </resources>

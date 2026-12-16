@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- F09: un participante del reparto: casilla con su nombre, valor (importe o %) y su parte. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:minHeight="52dp"
+    android:orientation="horizontal">
+
+    <CheckBox
+        android:id="@+id/cbParticipant"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:buttonTint="@color/login_primary"
+        android:checked="true"
+        android:minHeight="48dp"
+        android:textColor="@color/text_body"
+        android:textSize="16sp" />
+
+    <!-- Solo visible en «importes exactos» y «porcentajes». -->
+    <EditText
+        android:id="@+id/etShareValue"
+        android:layout_width="96dp"
+        android:layout_height="48dp"
+        android:background="@drawable/bg_login_field"
+        android:gravity="end|center_vertical"
+        android:importantForAutofill="no"
+        android:inputType="numberDecimal"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
+        android:textColor="@color/text_body"
+        android:textSize="16sp" />
+
+    <TextView
+        android:id="@+id/tvShareResult"
+        android:layout_width="96dp"
+        android:layout_height="wrap_content"
+        android:gravity="end"
+        android:textColor="@color/login_text"
+        android:textSize="16sp"
+        android:textStyle="bold" />
+</LinearLayout>

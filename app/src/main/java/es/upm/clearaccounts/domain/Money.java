@@ -65,4 +65,42 @@ public final class Money {
 
         return formatter.format(BigDecimal.valueOf(cents, 2));
     }
+
+    /**
+     * Importe para un campo de texto editable, sin símbolo ni separador de miles:
+     * 1250 → "12,50". Es lo contrario de {@link #parseExpenseAmount(String)}.
+     */
+    public static String toEditable(long cents) {
+        return BigDecimal.valueOf(cents, 2).toPlainString().replace('.', ',');
+    }
+
+    /**
+     * Convierte un importe escrito por el usuario a céntimos, permitiendo 0
+     * (para las partes de un reparto exacto). Devuelve -1 si no es válido.
+     */
+    public static long parseCentsOrInvalid(String text) {
+        if (text == null) {
+            return -1;
+        }
+        String normalized = text.trim().replace(',', '.');
+        if (!normalized.matches("[0-9]+(?:\\.[0-9]{1,2})?")) {
+            return -1;
+        }
+        return new BigDecimal(normalized).movePointRight(2).longValueExact();
+    }
+
+    /**
+     * Convierte un porcentaje escrito por el usuario («33,33») a puntos básicos
+     * (3333; 100 % = 10000). Devuelve -1 si no es válido.
+     */
+    public static int parsePercentBp(String text) {
+        long bp = parseCentsOrInvalid(text);
+        return bp < 0 || bp > 10000 ? -1 : (int) bp;
+    }
+
+    /** Puntos básicos → «33,33 %». */
+    public static String formatPercent(int basisPoints) {
+        return BigDecimal.valueOf(basisPoints, 2).stripTrailingZeros().toPlainString()
+                .replace('.', ',') + " %";
+    }
 }
