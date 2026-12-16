@@ -1,0 +1,62 @@
+# ============================================================================
+# Configuración del backend de ClearAccounts
+# ============================================================================
+# ${VARIABLE:valor} = usa la variable de entorno VARIABLE si existe; si no, el
+# valor por defecto. Los SECRETOS (DB_PASSWORD y JWT_SECRET) van sin valor por
+# defecto porque el repositorio es público: si faltan, el backend no arranca y
+# dice cuál falta (ClearAccountsBackendApplication).
+# ============================================================================
+
+server:
+  port: ${PORT:8080}
+
+spring:
+  # Lee también backend/.env (si existe) como si fuera un .properties. Por eso
+  # hay que arrancar desde la carpeta backend/. El .env NO se sube a git.
+  config:
+    import: optional:file:.env[.properties]
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/clearaccounts}
+    username: ${DB_USER:clearaccounts}
+    password: ${DB_PASSWORD}
+
+  jpa:
+    hibernate:
+      # Hibernate crea o amplía las tablas a partir de las clases @Entity (sin
+      # Flyway, decisión de Marcos). Nunca borra columnas ni tablas.
+      ddl-auto: update
+    # No mantener la conexión abierta mientras se escribe la respuesta.
+    open-in-view: false
+
+  # Correo: en local, Mailpit (bandeja web en http://localhost:8025).
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+
+  # Límite de subida de imágenes (contrato: máximo 5 MB por archivo).
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+
+# Documentación de la API (/v3/api-docs y /swagger-ui.html). En el servidor de
+# despliegue (B08) se apaga con SWAGGER_ENABLED=false.
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:true}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:true}
+    # El navegador recuerda el token pegado en «Authorize» al recargar.
+    persist-authorization: true
+
+app:
+  # Carpeta donde se guardan las imágenes subidas por los usuarios.
+  upload-dir: ${APP_UPLOAD_DIR:./uploads}
+  mail:
+    from: ${MAIL_FROM:no-reply@clearaccounts.local}
+  jwt:
+    # Clave con la que se firman y verifican los JWT. Obligatoria y de al menos
+    # 32 bytes (ver JwtService y backend/.env.example).
+    secret: ${JWT_SECRET}
+    expiration-days: ${JWT_EXPIRATION_DAYS:30}

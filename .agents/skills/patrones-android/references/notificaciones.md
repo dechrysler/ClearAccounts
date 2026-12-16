@@ -12,7 +12,6 @@ Página «Notificaciones paso a paso» del curso. Requisito mínimo «uso de not
 public class NotificationHandler extends ContextWrapper {
     public static final String CHANNEL_SHARED_EXPENSES = "shared_expenses";
     public static final String CHANNEL_SETTLEMENTS = "settlements";
-    public static final String CHANNEL_BUDGET = "budget";
     private static final String TAG_EXPENSE = "expense";
     private static final String TAG_SETTLEMENT = "settlement";
 
@@ -33,8 +32,6 @@ public class NotificationHandler extends ContextWrapper {
                 getString(R.string.channel_shared_expenses), NotificationManager.IMPORTANCE_HIGH));
         getManager().createNotificationChannel(new NotificationChannel(CHANNEL_SETTLEMENTS,
                 getString(R.string.channel_settlements), NotificationManager.IMPORTANCE_DEFAULT));
-        getManager().createNotificationChannel(new NotificationChannel(CHANNEL_BUDGET,
-                getString(R.string.channel_budget), NotificationManager.IMPORTANCE_DEFAULT));
     }
 
     /** «Ana ha añadido "Hotel" (240,00 €) en Viaje a Sevilla. Tu parte: 60,00 €». Al pulsar, abre el detalle. */
