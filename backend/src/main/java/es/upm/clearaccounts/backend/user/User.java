@@ -66,6 +66,19 @@ public class User {
         this.updatedAt = now;
     }
 
+    /**
+     * Actualiza los campos editables del perfil y refresca {@code updatedAt} con el reloj
+     * del servidor para que la sincronización lo detecte.
+     *
+     * @param name      nombre ya validado y recortado.
+     * @param avatarUrl ruta relativa del avatar o {@code null}.
+     */
+    public void updateProfile(String name, String avatarUrl) {
+        this.name = name;
+        this.avatarUrl = avatarUrl;
+        this.updatedAt = System.currentTimeMillis();
+    }
+
     /** @return id generado por la base de datos (null hasta guardarlo). */
     public Long getId() {
         return id;

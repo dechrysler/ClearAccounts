@@ -1,5 +1,7 @@
 package es.upm.clearaccounts.backend.group;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -40,5 +42,14 @@ public interface ExpenseGroupRepository extends JpaRepository<ExpenseGroup, Long
      * @return {@code true} si existe y no está borrado.
      */
     boolean existsByIdAndDeletedFalse(Long id);
+
+    /**
+     * Devuelve los grupos con los ids indicados (incluidos los borrados lógicamente, para
+     * que la sincronización pueda propagar el borrado).
+     *
+     * @param ids ids de los grupos.
+     * @return los grupos encontrados.
+     */
+    List<ExpenseGroup> findByIdIn(Collection<Long> ids);
 
 }

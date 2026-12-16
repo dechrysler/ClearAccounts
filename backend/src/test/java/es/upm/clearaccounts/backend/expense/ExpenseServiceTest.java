@@ -268,6 +268,26 @@ class ExpenseServiceTest {
         assertThat(existing.isDeleted()).isTrue();
     }
 
+    /** Editar y borrar un gasto refrescan {@code updatedAt} para que la sincronización lo detecte. */
+    @Test
+    void updateAndDeleteRefreshUpdatedAt() {
+        Expense existing = new Expense(null, 7L, 7L, 1L, "Café", null, 200L,
+                TODAY, PaymentMethod.CASH, null, null);
+        ReflectionTestUtils.setField(existing, "id", 41L);
+        ReflectionTestUtils.setField(existing, "updatedAt", 1L);
+        when(expenseRepository.findByIdAndDeletedFalse(41L)).thenReturn(Optional.of(existing));
+
+        ExpenseRequest request = new ExpenseRequest(null, null, 1L, "Café doble", null, 300L,
+                TODAY, PaymentMethod.CASH, null, null, null);
+
+        ExpenseDto updated = service.update(7L, 41L, request);
+        assertThat(updated.updatedAt()).isGreaterThan(1L);
+
+        service.delete(7L, 41L);
+        assertThat(existing.isDeleted()).isTrue();
+        assertThat(existing.getUpdatedAt()).isGreaterThanOrEqualTo(updated.updatedAt());
+    }
+
     private static void assertApiError(Runnable action, HttpStatus status, String code) {
         assertThatThrownBy(action::run)
                 .isInstanceOf(ApiException.class)
