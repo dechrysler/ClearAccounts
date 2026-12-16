@@ -43,6 +43,17 @@
         <item name="android:textSize">15sp</item>
         <item name="android:textStyle">normal</item>
     </style>
+    <!-- F04: esquinas redondeadas para las imágenes de las filas. -->
+    <style name="ShapeAppearance.ClearAccounts.Rounded" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">10dp</item>
+    </style>
+    <!-- F04: título de sección dentro de una pantalla. -->
+    <style name="Widget.ClearAccounts.ScreenTitle" parent="">
+        <item name="android:textColor">@color/login_text</item>
+        <item name="android:textSize">23sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
     <!-- Importe destacado de la fila. -->
     <style name="Widget.ClearAccounts.List.Amount" parent="">
         <item name="android:textColor">@color/login_text</item>

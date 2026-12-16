@@ -8,6 +8,9 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 public class ExpenseDetailActivity extends AppCompatActivity {
+
+    /** Extra del Intent con el id del gasto a mostrar. */
+    public static final String EXTRA_EXPENSE_ID = "es.upm.clearaccounts.EXTRA_EXPENSE_ID";
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);

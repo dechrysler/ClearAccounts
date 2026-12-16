@@ -46,6 +46,25 @@
     <string name="nav_groups">Grupos</string>
     <string name="nav_profile">Perfil</string>
 
+    <!-- F03 / F12: Sincronización y modo sin conexión -->
+    <string name="offline_banner">Sin conexión · datos del %1$s</string>
+    <string name="offline_banner_never">Sin conexión · aún no hay datos descargados</string>
+    <string name="sync_error">No se ha podido sincronizar con el servidor</string>
+    <string name="session_expired">Tu sesión ha caducado. Vuelve a iniciar sesión</string>
+    <string name="needs_connection">Necesitas conexión a Internet para hacer cambios</string>
+
+    <!-- F04: Lista de gastos -->
+    <string name="expenses_search_hint">Buscar por concepto</string>
+    <string name="expenses_empty">No hay gastos. Pulsa + para añadir uno</string>
+    <string name="filter_all_months">Todos los meses</string>
+    <string name="filter_all_categories">Todas</string>
+    <string name="filter_all_types">Todos</string>
+    <string name="filter_personal">Personales</string>
+    <string name="filter_shared">Compartidos</string>
+    <string name="expense_row_subtitle">%1$s · %2$s</string>
+    <string name="expense_row_of_total">de %1$s</string>
+    <string name="cd_expense_image">Imagen del gasto</string>
+
     <!-- F01.6: Gastos -->
     <string name="expense_detail_title">Detalle del gasto</string>
     <string name="expenses_open_detail_test">Ver detalle de prueba</string>

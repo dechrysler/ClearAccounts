@@ -11,4 +11,6 @@
     <color name="register_photo_background">#E8F4EE</color>
     <!-- Texto general para los estilos compartidos que crearemos despues -->
     <color name="text_body">#263B39</color>
+    <!-- F12: aviso de modo sin conexión -->
+    <color name="offline_banner">#5F6B68</color>
 </resources>

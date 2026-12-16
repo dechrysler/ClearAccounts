@@ -10,6 +10,18 @@
     android:background="@color/white"
     tools:context=".MainActivity">
 
+    <!-- F12: aviso de modo sin conexión («Sin conexión · datos de las 18:42»). -->
+    <TextView
+        android:id="@+id/tvOfflineBanner"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/offline_banner"
+        android:gravity="center"
+        android:padding="8dp"
+        android:textColor="@color/white"
+        android:textSize="14sp"
+        android:visibility="gone" />
+
     <!-- Espacio donde mostraremos el Fragment seleccionado. -->
     <androidx.fragment.app.FragmentContainerView
         android:id="@+id/fragmentContainer"

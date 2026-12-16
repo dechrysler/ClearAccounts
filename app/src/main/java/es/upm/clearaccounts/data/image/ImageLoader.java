@@ -115,6 +115,34 @@ public final class ImageLoader {
         return new File(diskDir, baseName + extension);
     }
 
+    /**
+     * Descarga una imagen a disco si aún no está, SIN pintarla. Lo usa la sincronización
+     * para que las imágenes nuevas ya estén guardadas y se vean después sin conexión.
+     * Es bloqueante: llamarlo solo desde un hilo en segundo plano.
+     */
+    public void prefetch(@Nullable String path) {
+        if (path == null || path.isEmpty()) {
+            return;
+        }
+        File file = fileFor(path);
+        if (!file.exists()) {
+            download(ApiUrls.resolve(path), file);
+        }
+    }
+
+    /** Borra las imágenes de memoria y de disco (al cerrar sesión). */
+    public void clearAll() {
+        memoryCache.evictAll();
+        File[] files = diskDir.listFiles();
+        if (files != null) {
+            for (File file : files) {
+                if (!file.delete()) {
+                    Log.w(TAG, "No se pudo borrar " + file);
+                }
+            }
+        }
+    }
+
     @Nullable
     private Bitmap loadFromDiskOrNetwork(String path) {
         File file = fileFor(path);
