@@ -13,16 +13,22 @@ import android.util.Patterns;
 import java.nio.charset.StandardCharsets;
 import android.widget.Toast;
 
+import es.upm.clearaccounts.data.remote.dto.AuthResponse;
 import es.upm.clearaccounts.data.repository.AuthRepository;
 import es.upm.clearaccounts.data.repository.RepositoryCallback;
+import es.upm.clearaccounts.session.SessionManager;
+import es.upm.clearaccounts.util.NetworkUtils;
 import android.Manifest;
-import android.content.pm.PackageManager;
-import android.net.Uri;
-import android.os.Build;
+import android.content.Intent;
+import android.view.View;
+import android.widget.Button;
+import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.core.content.ContextCompat;
+import androidx.appcompat.app.AlertDialog;
+
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 public class RegisterActivity extends AppCompatActivity {
     // Registramos el resultado del permiso antes de que la Activity se inicie.
@@ -131,20 +137,8 @@ public class RegisterActivity extends AppCompatActivity {
                 etRegisterConfirmPassword.requestFocus();
                 return;
             }
-            // Comprobamos si utilizamos el backend local.
-            String apiHost = Uri.parse(BuildConfig.API_BASE_URL).getHost();
-
-            boolean isLocalBackend =
-                    "10.0.2.2".equals(apiHost)
-                            || "localhost".equals(apiHost);
-
-            // Solicitamos el permiso antes de enviar la petición en Android 17 o superior.
-            if (isLocalBackend
-                    && Build.VERSION.SDK_INT >= 37
-                    && ContextCompat.checkSelfPermission(
-                    this,
-                    Manifest.permission.ACCESS_LOCAL_NETWORK)
-                    != PackageManager.PERMISSION_GRANTED) {
+            // En Android 17+ hace falta permiso para hablar con el backend de la red local.
+            if (NetworkUtils.needsLocalNetworkPermission(this)) {
 
                 localNetworkPermissionLauncher.launch(
                         Manifest.permission.ACCESS_LOCAL_NETWORK);
@@ -177,7 +171,8 @@ public class RegisterActivity extends AppCompatActivity {
                                     Toast.LENGTH_LONG
                             ).show();
 
-                            // Aquí abriremos después el diálogo para introducir el código.
+                            // Segundo paso: pedimos el código de 6 dígitos del correo.
+                            showVerifyCodeDialog(email, password);
                         }
 
                         /** Permite corregir los datos o reintentar tras un error. */
@@ -194,6 +189,97 @@ public class RegisterActivity extends AppCompatActivity {
                                     message,
                                     Toast.LENGTH_LONG
                             ).show();
+                        }
+                    });
+        });
+    }
+
+    /**
+     * Diálogo del código de activación. El backend crea la cuenta cuando recibe el código
+     * de 6 dígitos enviado al correo junto con la misma contraseña del registro.
+     *
+     * Los botones «Verificar» y «Reenviar» se reasignan tras show() para que el diálogo NO
+     * se cierre solo al pulsarlos (por defecto AlertDialog se cierra en cualquier botón);
+     * así, si el código es incorrecto, el usuario puede corregirlo sin volver a empezar.
+     */
+    private void showVerifyCodeDialog(String email, String password) {
+        View content = getLayoutInflater().inflate(R.layout.dialog_verify_code, null);
+        TextView tvMessage = content.findViewById(R.id.tvVerifyMessage);
+        EditText etCode = content.findViewById(R.id.etVerifyCode);
+        tvMessage.setText(getString(R.string.verify_message, email));
+
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.verify_title)
+                .setView(content)
+                .setCancelable(false)
+                .setPositiveButton(R.string.verify_button, null)
+                .setNeutralButton(R.string.verify_resend, null)
+                .setNegativeButton(R.string.register_cancel, null)
+                .create();
+        dialog.show();
+
+        Button btnVerify = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        Button btnResend = dialog.getButton(AlertDialog.BUTTON_NEUTRAL);
+
+        btnVerify.setOnClickListener(v -> {
+            String code = etCode.getText().toString().trim();
+            if (!code.matches("\\d{6}")) {
+                etCode.setError(getString(R.string.verify_code_invalid));
+                return;
+            }
+            btnVerify.setEnabled(false);
+            AuthRepository.getInstance(this).verifyRegistration(email, code, password,
+                    new RepositoryCallback<AuthResponse>() {
+                        @Override
+                        public void onSuccess(AuthResponse auth) {
+                            if (isFinishing() || isDestroyed()) {
+                                return;
+                            }
+                            dialog.dismiss();
+                            // Tras registrarse la sesión queda iniciada y recordada.
+                            SessionManager.getInstance().startSession(
+                                    auth.getToken(), auth.getUser().getId(), true);
+                            Intent intent = new Intent(RegisterActivity.this, MainActivity.class);
+                            // Limpiamos Login y Registro de la pila: «atrás» no vuelve a ellos.
+                            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                                    | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                            startActivity(intent);
+                            finish();
+                        }
+
+                        @Override
+                        public void onError(String message) {
+                            if (isFinishing() || isDestroyed()) {
+                                return;
+                            }
+                            btnVerify.setEnabled(true);
+                            etCode.setError(message);
+                        }
+                    });
+        });
+
+        btnResend.setOnClickListener(v -> {
+            btnResend.setEnabled(false);
+            AuthRepository.getInstance(this).resendCode(email,
+                    new RepositoryCallback<String>() {
+                        @Override
+                        public void onSuccess(String message) {
+                            if (isFinishing() || isDestroyed()) {
+                                return;
+                            }
+                            btnResend.setEnabled(true);
+                            Toast.makeText(RegisterActivity.this, message,
+                                    Toast.LENGTH_LONG).show();
+                        }
+
+                        @Override
+                        public void onError(String message) {
+                            if (isFinishing() || isDestroyed()) {
+                                return;
+                            }
+                            btnResend.setEnabled(true);
+                            Toast.makeText(RegisterActivity.this, message,
+                                    Toast.LENGTH_LONG).show();
                         }
                     });
         });

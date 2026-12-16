@@ -10,6 +10,8 @@ import es.upm.clearaccounts.data.remote.ApiErrors;
 import es.upm.clearaccounts.data.remote.RetrofitClient;
 import es.upm.clearaccounts.data.remote.dto.MessageResponse;
 import es.upm.clearaccounts.data.remote.dto.RegisterRequest;
+import es.upm.clearaccounts.data.remote.dto.ResendCodeRequest;
+import es.upm.clearaccounts.data.remote.dto.VerifyRequest;
 import retrofit2.Response;
 import es.upm.clearaccounts.data.remote.dto.AuthResponse;
 import es.upm.clearaccounts.data.remote.dto.LoginRequest;
@@ -154,6 +156,73 @@ public final class AuthRepository {
                 String message =
                         appContext.getString(R.string.auth_error_connection);
 
+                executors.main(() -> callback.onError(message));
+            }
+        });
+    }
+
+    /**
+     * Segundo paso del registro: envía el código de 6 dígitos que llegó al correo.
+     * Si es correcto, el servidor crea la cuenta y devuelve el token (ya queda logado).
+     *
+     * @param password la MISMA contraseña del primer paso (el servidor la comprueba)
+     */
+    public void verifyRegistration(
+            String email,
+            String code,
+            String password,
+            RepositoryCallback<AuthResponse> callback) {
+
+        executors.io().execute(() -> {
+            try {
+                Response<AuthResponse> response = RetrofitClient.API
+                        .verifyRegistration(new VerifyRequest(email, code, password))
+                        .execute();
+                AuthResponse auth = response.body();
+
+                if (response.isSuccessful()
+                        && auth != null
+                        && auth.getUser() != null
+                        && auth.getToken() != null) {
+                    executors.main(() -> callback.onSuccess(auth));
+                } else {
+                    // Código incorrecto o caducado: el servidor explica cuál en «message».
+                    String serverMessage = ApiErrors.message(response);
+                    String message = serverMessage != null
+                            ? serverMessage
+                            : appContext.getString(R.string.auth_error_server);
+                    executors.main(() -> callback.onError(message));
+                }
+            } catch (IOException e) {
+                Log.e(TAG, "No se pudo verificar el código", e);
+                String message = appContext.getString(R.string.auth_error_connection);
+                executors.main(() -> callback.onError(message));
+            }
+        });
+    }
+
+    /** Pide al servidor un código nuevo para un registro pendiente. */
+    public void resendCode(String email, RepositoryCallback<String> callback) {
+        executors.io().execute(() -> {
+            try {
+                Response<MessageResponse> response = RetrofitClient.API
+                        .resendVerificationCode(new ResendCodeRequest(email))
+                        .execute();
+                MessageResponse body = response.body();
+
+                if (response.isSuccessful() && body != null && body.getMessage() != null) {
+                    String message = body.getMessage();
+                    executors.main(() -> callback.onSuccess(message));
+                } else {
+                    String serverMessage = ApiErrors.message(response);
+                    String message = serverMessage != null
+                            ? serverMessage
+                            : appContext.getString(R.string.auth_error_server);
+                    executors.main(() -> callback.onError(message));
+                }
+            } catch (IOException e) {
+                Log.e(TAG, "No se pudo reenviar el código", e);
+                String message = appContext.getString(R.string.auth_error_connection);
                 executors.main(() -> callback.onError(message));
             }
         });

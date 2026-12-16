@@ -32,6 +32,12 @@
     <string name="login_email_invalid">Introduce un correo válido de hasta 120 caracteres</string>
     <string name="login_password_invalid">Introduce tu contraseña, de hasta 72 caracteres</string>
     <string name="login_bad_credentials">Correo o contraseña incorrectos</string>
+    <string name="verify_title">Código de activación</string>
+    <string name="verify_message">Hemos enviado un código de 6 dígitos a %1$s. Escríbelo para activar tu cuenta.</string>
+    <string name="verify_code_hint">000000</string>
+    <string name="verify_code_invalid">El código tiene 6 dígitos</string>
+    <string name="verify_button">Verificar</string>
+    <string name="verify_resend">Reenviar código</string>
     <string name="local_network_permission_denied">Para conectar con el servidor local, permite el acceso a la red local en los ajustes de permisos de ClearAccounts</string>
 
     <!-- F01.6: Navegación principal -->

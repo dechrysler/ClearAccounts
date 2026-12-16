@@ -16,14 +16,12 @@ import es.upm.clearaccounts.data.remote.dto.AuthResponse;
 import es.upm.clearaccounts.data.repository.AuthRepository;
 import es.upm.clearaccounts.data.repository.RepositoryCallback;
 import es.upm.clearaccounts.session.SessionManager;
+import es.upm.clearaccounts.util.NetworkUtils;
 import android.Manifest;
-import android.content.pm.PackageManager;
-import android.net.Uri;
-import android.os.Build;
+import android.widget.CheckBox;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.core.content.ContextCompat;
 
 public class LoginActivity extends AppCompatActivity {
     // Registramos el resultado del permiso antes de que la Activity se inicie.
@@ -49,6 +47,16 @@ public class LoginActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // Login persistente: si hay una sesión guardada (casilla «Mantener sesión
+        // iniciada»), saltamos el formulario. Funciona también sin conexión, porque el
+        // token se lee cifrado del propio móvil y los datos salen de SQLite.
+        if (SessionManager.getInstance().isLoggedIn()) {
+            startActivity(new Intent(this, MainActivity.class));
+            finish();
+            return;
+        }
+
         WindowCompat.enableEdgeToEdge(getWindow());
         setContentView(R.layout.activity_login);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
@@ -67,6 +75,7 @@ public class LoginActivity extends AppCompatActivity {
 
         EditText etEmail = findViewById(R.id.etEmail);
         EditText etPassword = findViewById(R.id.etPassword);
+        CheckBox cbRememberSession = findViewById(R.id.cbRememberSession);
         MaterialButton btnLogin = findViewById(R.id.btnLogin);
 
         btnLogin.setOnClickListener(v -> {
@@ -90,20 +99,9 @@ public class LoginActivity extends AppCompatActivity {
                 etPassword.requestFocus();
                 return;
             }
-            // Comprobamos si utilizamos el backend local.
-            String apiHost = Uri.parse(BuildConfig.API_BASE_URL).getHost();
-
-            boolean isLocalBackend =
-                    "10.0.2.2".equals(apiHost)
-                            || "localhost".equals(apiHost);
-
-            // Solicitamos el permiso antes de enviar la petición en Android 17 o superior.
-            if (isLocalBackend
-                    && Build.VERSION.SDK_INT >= 37
-                    && ContextCompat.checkSelfPermission(
-                    this,
-                    Manifest.permission.ACCESS_LOCAL_NETWORK)
-                    != PackageManager.PERMISSION_GRANTED) {
+            // En Android 17+ hace falta permiso para hablar con el backend de la red local
+            // (emulador 10.0.2.2 o la IP del PC en la wifi): lo pedimos antes de enviar.
+            if (NetworkUtils.needsLocalNetworkPermission(this)) {
 
                 localNetworkPermissionLauncher.launch(
                         Manifest.permission.ACCESS_LOCAL_NETWORK);
@@ -120,7 +118,7 @@ public class LoginActivity extends AppCompatActivity {
                     password,
                     new RepositoryCallback<AuthResponse>() {
 
-                        /** Guarda la sesión en memoria y abre la pantalla principal. */
+                        /** Guarda la sesión (y la recuerda si se marcó la casilla) y abre la pantalla principal. */
                         @Override
                         public void onSuccess(AuthResponse auth) {
                             if (isFinishing() || isDestroyed()) {
@@ -128,9 +126,10 @@ public class LoginActivity extends AppCompatActivity {
                             }
 
                             // AuthInterceptor utilizará este token en futuras peticiones.
-                            SessionManager.getInstance().setSession(
+                            SessionManager.getInstance().startSession(
                                     auth.getToken(),
-                                    auth.getUser().getId());
+                                    auth.getUser().getId(),
+                                    cbRememberSession.isChecked());
 
                             Intent intent = new Intent(
                                     LoginActivity.this,
