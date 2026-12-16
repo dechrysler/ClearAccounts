@@ -240,7 +240,7 @@ public class ExpenseFormActivity extends AppCompatActivity {
     // -------------------------------------------------------------------- foto del ticket
 
     private void setUpReceipt() {
-        findViewById(R.id.btnReceiptCamera).setOnClickListener(v -> photoPicker.takePhoto());
+        findViewById(R.id.btnReceiptCamera).setOnClickListener(v -> photoPicker.takePhoto(this));
         findViewById(R.id.btnReceiptGallery).setOnClickListener(v -> photoPicker.pickFromGallery());
         btnReceiptRemove.setOnClickListener(v -> {
             receiptUrl = null;

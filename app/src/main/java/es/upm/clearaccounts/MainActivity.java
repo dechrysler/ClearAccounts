@@ -1,7 +1,16 @@
 package es.upm.clearaccounts;
 
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.ConnectivityManager;
+import android.os.Build;
+
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.core.content.ContextCompat;
+
+import es.upm.clearaccounts.sync.JobUtils;
 import android.net.Network;
 import android.os.Bundle;
 import android.view.View;
@@ -39,6 +48,17 @@ public class MainActivity extends AppCompatActivity {
 
     private TextView tvOfflineBanner;
     private ConnectivityManager connectivityManager;
+
+    /**
+     * Permiso de notificaciones (Android 13+), con la API moderna de resultados. Si se
+     * deniega, la app funciona igual pero sin avisos.
+     */
+    private final ActivityResultLauncher<String> notificationPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                if (!granted) {
+                    Toast.makeText(this, R.string.notifications_denied, Toast.LENGTH_LONG).show();
+                }
+            });
 
     /** Avisos del sistema cuando aparece o desaparece la red (llegan en otro hilo). */
     private final ConnectivityManager.NetworkCallback networkCallback =
@@ -95,6 +115,17 @@ public class MainActivity extends AppCompatActivity {
             bottomNav.setSelectedItemId(R.id.nav_home);
             // Primera apertura: descargamos las novedades del servidor.
             syncNow(null);
+            askNotificationPermission();
+        }
+        // Actualizaciones automáticas cada 15 min con JobService (si ya estaba, no hace nada).
+        JobUtils.schedulePeriodicSync(this);
+    }
+
+    private void askNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
         }
     }
 

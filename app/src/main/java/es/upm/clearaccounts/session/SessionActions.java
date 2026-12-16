@@ -6,6 +6,9 @@ import android.content.Context;
 import es.upm.clearaccounts.MainActivity;
 import es.upm.clearaccounts.data.repository.AppExecutors;
 import es.upm.clearaccounts.data.repository.SyncRepository;
+import es.upm.clearaccounts.notifications.NotificationHandler;
+import es.upm.clearaccounts.sync.JobUtils;
+import es.upm.clearaccounts.util.Settings;
 
 /**
  * Acciones de sesión que afectan a toda la app.
@@ -30,6 +33,10 @@ public final class SessionActions {
     public static void logout(Activity activity) {
         Context appContext = activity.getApplicationContext();
         SessionManager.getInstance().clear();
+        // Sin sesión no hay que sincronizar ni dejar avisos del usuario anterior.
+        JobUtils.cancelAll(appContext);
+        new NotificationHandler(appContext).cancelAll();
+        Settings.clearUserPrefs(appContext);
         AppExecutors.get().io().execute(() ->
                 SyncRepository.getInstance(appContext).clearLocalData(appContext));
         activity.startActivity(MainActivity.loginIntent(activity));

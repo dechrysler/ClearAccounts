@@ -66,7 +66,8 @@ public class GroupAdapter extends BaseAdapter {
 
         GroupRow row = rows.get(position);
         holder.name.setText(row.getName());
-        holder.members.setText(context.getString(R.string.group_members_count, row.getMemberCount()));
+        holder.members.setText(context.getResources().getQuantityString(
+                R.plurals.group_members_count, row.getMemberCount(), row.getMemberCount()));
         bindBalance(context, holder.balance, row.getMyBalanceCents());
         ImageLoader.get(context).load(row.getImageUrl(), holder.image, R.drawable.ic_group);
         return convertView;

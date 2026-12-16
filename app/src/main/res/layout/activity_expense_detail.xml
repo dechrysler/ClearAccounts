@@ -93,7 +93,7 @@
             android:text="@string/detail_share"
             app:icon="@drawable/ic_share"
             app:iconGravity="textStart"
-            app:iconTint="@color/white" />
+            app:iconTint="@color/on_primary" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnDetailSharePhoto"
@@ -104,7 +104,7 @@
             android:text="@string/detail_share_photo"
             app:icon="@drawable/ic_share"
             app:iconGravity="textStart"
-            app:iconTint="@color/white" />
+            app:iconTint="@color/on_primary" />
 
         <LinearLayout
             android:id="@+id/layoutDetailOwnerActions"

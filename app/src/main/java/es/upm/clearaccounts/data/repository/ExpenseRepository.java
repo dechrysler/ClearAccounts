@@ -94,6 +94,49 @@ public final class ExpenseRepository {
         return rows;
     }
 
+    /**
+     * Resumen del mes (yyyy-MM) para Inicio: mi gasto total, por categoría, los últimos
+     * movimientos y el saldo de deudas de todos mis grupos. Todo sale de SQLite.
+     */
+    public void getMonthSummary(String yearMonth, RepositoryCallback<MonthSummary> callback) {
+        executors.io().execute(() -> {
+            long me = SessionManager.getInstance().getUserId();
+            Map<Long, Category> categories = categoriesById();
+            Map<Long, Long> byCategory = new HashMap<>();
+            long total = 0;
+            for (Expense expense : expenseDao.getAllVisible(me)) {
+                if (!expense.getDate().startsWith(yearMonth)) {
+                    continue;
+                }
+                long mine = myShareCents(expense, me);
+                total += mine;
+                Long current = byCategory.get(expense.getCategoryId());
+                byCategory.put(expense.getCategoryId(), (current == null ? 0L : current) + mine);
+            }
+            List<MonthSummary.Slice> slices = new ArrayList<>();
+            for (Map.Entry<Long, Long> entry : byCategory.entrySet()) {
+                if (entry.getValue() <= 0) {
+                    continue;
+                }
+                Category category = categories.get(entry.getKey());
+                slices.add(new MonthSummary.Slice(
+                        category != null ? category.getName() : "",
+                        category != null ? category.getColorHex() : "#9E9E9E",
+                        entry.getValue()));
+            }
+            slices.sort((a, b) -> Long.compare(b.getAmountCents(), a.getAmountCents()));
+
+            List<ExpenseRow> monthRows = getRowsBlocking(
+                    new ExpenseFilter(null, yearMonth, 0, ExpenseFilter.Type.ALL));
+            List<ExpenseRow> latest = monthRows.subList(0, Math.min(5, monthRows.size()));
+            long[] debts = GroupRepository.getInstance(appContext).myTotalsBlocking();
+
+            MonthSummary summary = new MonthSummary(total, slices, new ArrayList<>(latest),
+                    debts[0], debts[1]);
+            executors.main(() -> callback.onSuccess(summary));
+        });
+    }
+
     /** Todas las categorías, ordenadas como las sirve el servidor (para desplegables). */
     public void getCategories(RepositoryCallback<List<Category>> callback) {
         executors.io().execute(() -> {

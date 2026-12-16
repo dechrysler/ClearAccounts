@@ -30,6 +30,7 @@ import es.upm.clearaccounts.data.model.Settlement;
 import es.upm.clearaccounts.data.model.User;
 import es.upm.clearaccounts.data.remote.RetrofitClient;
 import es.upm.clearaccounts.data.remote.dto.SyncResponse;
+import es.upm.clearaccounts.notifications.ChangeNotifier;
 import es.upm.clearaccounts.session.SessionManager;
 import retrofit2.Response;
 
@@ -52,6 +53,7 @@ public final class SyncRepository {
 
     private static SyncRepository instance;
 
+    private final Context appContext;
     private final ClearAccountsDbHelper dbHelper;
     private final SharedPreferences prefs;
     private final ImageLoader imageLoader;
@@ -73,6 +75,7 @@ public final class SyncRepository {
     }
 
     private SyncRepository(Context appContext) {
+        this.appContext = appContext;
         dbHelper = ClearAccountsDbHelper.getInstance(appContext);
         prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         imageLoader = ImageLoader.get(appContext);
@@ -137,7 +140,11 @@ public final class SyncRepository {
                     .apply();
 
             prefetchImages(body);
-            return new SyncResult(SyncResult.Status.OK, newShared, newSettlements);
+            SyncResult result = new SyncResult(SyncResult.Status.OK, newShared, newSettlements);
+            // Lo nuevo de otras personas se avisa con notificaciones (da igual quién sincronice:
+            // el JobService, la apertura de la app o «Sincronizar ahora»).
+            ChangeNotifier.notify(appContext, result);
+            return result;
         }
     }
 

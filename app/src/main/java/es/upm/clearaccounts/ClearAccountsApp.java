@@ -2,7 +2,11 @@ package es.upm.clearaccounts;
 
 import android.app.Application;
 
+import androidx.appcompat.app.AppCompatDelegate;
+
+import es.upm.clearaccounts.notifications.NotificationHandler;
 import es.upm.clearaccounts.session.SessionManager;
+import es.upm.clearaccounts.util.Settings;
 
 /**
  * Punto de entrada global de la aplicacion.
@@ -22,6 +26,10 @@ public class ClearAccountsApp extends Application {
         super.onCreate();
         instance = this;
         SessionManager.getInstance().init(this);
+        // Tema elegido en Perfil (claro, oscuro o el del sistema), antes de abrir pantallas.
+        AppCompatDelegate.setDefaultNightMode(Settings.themeMode(this));
+        // Crea los canales de notificación (si ya existen no hace nada).
+        new NotificationHandler(this);
     }
 
     /**

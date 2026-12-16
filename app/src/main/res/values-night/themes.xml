@@ -1,4 +1,4 @@
 <resources>
-    <!-- F01.7: Utilizamos el tema claro común.
-         La adaptación al modo oscuro queda pendiente. -->
+    <!-- F17: el tema base es DayNight (values/themes.xml) y los colores oscuros están en
+         values-night/colors.xml, así que aquí no hace falta redefinir el tema. -->
 </resources>

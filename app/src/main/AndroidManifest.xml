@@ -6,6 +6,9 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- F02: Acceso al backend local en Android 17 o superior. -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <!-- F11: notificaciones (Android 13+) y job periódico que sobrevive a reinicios. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- F08: Permiso para hacer la foto del grupo. -->
     <uses-permission android:name="android.permission.CAMERA" />
 
@@ -64,6 +67,12 @@
             android:name=".GroupFormActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+
+        <!-- F11: sincronización automática. Solo el sistema (JobScheduler) puede lanzarlo. -->
+        <service
+            android:name=".sync.SyncJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <!-- F19: enlace de invitación clearaccounts://join/123456. -->
         <activity

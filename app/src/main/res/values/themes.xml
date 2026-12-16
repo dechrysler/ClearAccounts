@@ -1,6 +1,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme. -->
-    <style name="Base.Theme.ClearAccounts" parent="Theme.Material3.Light.NoActionBar">
+    <!-- DayNight: claro u oscuro según Perfil / el sistema (los colores oscuros están en values-night). -->
+    <style name="Base.Theme.ClearAccounts" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/login_primary</item>
         <item name="colorOnPrimary">@color/white</item>
         <!-- Acciones Secundarias-->

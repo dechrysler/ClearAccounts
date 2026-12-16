@@ -1,13 +1,14 @@
 package es.upm.clearaccounts.util;
 
 import android.Manifest;
+import android.app.Activity;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
 import android.widget.Toast;
 
-import androidx.activity.ComponentActivity;
+import androidx.activity.result.ActivityResultCaller;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.PickVisualMediaRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -30,8 +31,8 @@ import es.upm.clearaccounts.R;
  *   de cache/camera compartido mediante FileProvider.
  * - Galería: Photo Picker del sistema (PickVisualMedia), que NO necesita permisos.
  *
- * Hay que crearlo como campo de la Activity (antes de onCreate), porque los
- * ActivityResultLauncher deben registrarse antes de que la Activity arranque.
+ * Hay que crearlo como CAMPO de la Activity o del Fragment (antes de onCreate), porque los
+ * ActivityResultLauncher deben registrarse antes de que la pantalla arranque.
  */
 public final class PhotoPicker {
 
@@ -43,9 +44,10 @@ public final class PhotoPicker {
     private static final String TAG = "PhotoPicker";
     private static final String STATE_CAMERA_URI = "photo_picker_camera_uri";
 
-    private final ComponentActivity activity;
-    private final Callback callback;
-    /** Archivo donde la cámara deja la foto; se guarda en el estado por si Android recrea la Activity. */
+    /** Pantalla que pidió la última foto (para permisos, diálogos y la caché). */
+    @Nullable
+    private Activity activity;
+    /** Archivo donde la cámara deja la foto; se guarda en el estado por si Android recrea la pantalla. */
     @Nullable
     private Uri pendingCameraUri;
 
@@ -53,19 +55,23 @@ public final class PhotoPicker {
     private final ActivityResultLauncher<String> cameraPermissionLauncher;
     private final ActivityResultLauncher<PickVisualMediaRequest> pickImageLauncher;
 
-    public PhotoPicker(ComponentActivity activity, Callback callback) {
-        this.activity = activity;
-        this.callback = callback;
-
-        takePictureLauncher = activity.registerForActivityResult(
+    /**
+     * @param caller la Activity o el Fragment que muestra el resultado (ambos registran
+     *               launchers con registerForActivityResult)
+     */
+    public PhotoPicker(ActivityResultCaller caller, Callback callback) {
+        takePictureLauncher = caller.registerForActivityResult(
                 new ActivityResultContracts.TakePicture(), success -> {
                     if (Boolean.TRUE.equals(success) && pendingCameraUri != null) {
                         callback.onPhoto(pendingCameraUri);
                     }
                 });
 
-        cameraPermissionLauncher = activity.registerForActivityResult(
+        cameraPermissionLauncher = caller.registerForActivityResult(
                 new ActivityResultContracts.RequestPermission(), granted -> {
+                    if (activity == null) {
+                        return;
+                    }
                     if (granted) {
                         launchCamera();
                     } else {
@@ -74,7 +80,7 @@ public final class PhotoPicker {
                     }
                 });
 
-        pickImageLauncher = activity.registerForActivityResult(
+        pickImageLauncher = caller.registerForActivityResult(
                 new ActivityResultContracts.PickVisualMedia(), uri -> {
                     if (uri != null) {
                         callback.onPhoto(uri);
@@ -86,7 +92,8 @@ public final class PhotoPicker {
      * Abre la cámara. Primero comprueba el permiso CAMERA: como el manifest lo declara,
      * abrir la cámara sin tenerlo concedido lanzaría SecurityException.
      */
-    public void takePhoto() {
+    public void takePhoto(Activity activity) {
+        this.activity = activity;
         if (ContextCompat.checkSelfPermission(activity, Manifest.permission.CAMERA)
                 == PackageManager.PERMISSION_GRANTED) {
             launchCamera();
@@ -111,6 +118,9 @@ public final class PhotoPicker {
     }
 
     private void launchCamera() {
+        if (activity == null) {
+            return;
+        }
         File dir = new File(activity.getCacheDir(), "camera");
         if (!dir.exists() && !dir.mkdirs()) {
             Log.e(TAG, "No se pudo crear " + dir);
@@ -127,14 +137,14 @@ public final class PhotoPicker {
         }
     }
 
-    /** Llamar desde onSaveInstanceState de la Activity. */
+    /** Llamar desde onSaveInstanceState. */
     public void saveState(Bundle outState) {
         if (pendingCameraUri != null) {
             outState.putString(STATE_CAMERA_URI, pendingCameraUri.toString());
         }
     }
 
-    /** Llamar desde onCreate de la Activity. */
+    /** Llamar desde onCreate / onViewCreated. */
     public void restoreState(@Nullable Bundle savedInstanceState) {
         if (savedInstanceState != null && savedInstanceState.containsKey(STATE_CAMERA_URI)) {
             pendingCameraUri = Uri.parse(savedInstanceState.getString(STATE_CAMERA_URI));

@@ -165,8 +165,11 @@ public class GroupDetailActivity extends AppCompatActivity {
         ImageLoader.get(this).load(group.getImageUrl(),
                 header.findViewById(R.id.imgGroupDetail), R.drawable.ic_group);
         ((TextView) header.findViewById(R.id.tvGroupDetailName)).setText(group.getName());
+        int members = detail.getMembers().size();
         ((TextView) header.findViewById(R.id.tvGroupDetailSummary)).setText(getString(
-                R.string.group_summary, detail.getMembers().size(), Money.format(detail.getTotalCents())));
+                R.string.group_summary,
+                getResources().getQuantityString(R.plurals.group_members_count, members, members),
+                Money.format(detail.getTotalCents())));
         GroupAdapter.bindBalance(this, header.findViewById(R.id.tvGroupDetailBalance),
                 detail.getMyBalanceCents());
 

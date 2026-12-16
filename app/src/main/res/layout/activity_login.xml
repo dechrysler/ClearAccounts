@@ -33,7 +33,7 @@
                 android:background="@drawable/bg_login_logo"
                 android:gravity="center"
                 android:text="@string/login_logo"
-                android:textColor="@color/white"
+                android:textColor="@color/on_primary"
                 android:textSize="28sp"
                 android:textStyle="bold" />
 
