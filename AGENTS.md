@@ -8,7 +8,7 @@
 - Proyecto de la asignatura *Programming for Mobile Devices* (UPM, curso 2026-27, Grupo 08). **Entrega: 17/12/2026 a las 23:59**, con un ZIP del contenido de `app/src/main` y la presentación. **Defensa: viernes 18/12/2026 a las 12:15** (Hemiciclo 1003; ≤ 10 min con demo). Estado general, probado/no probado y guion en [`docs/estado-del-proyecto.md`](docs/estado-del-proyecto.md).
 - Equipo y ramas: Marcos → `dev/marcos` (backend) · chrysler → `dev/chrysler` (base común, F01) · ivan → `dev/ivan` (base común F01.1–F01.5, backend B03–B05).
 - No es un producto final: prioriza código **sencillo, correcto y explicable**.
-- **Decisión (17/12/2026):** de momento el backend **solo corre en local** con Docker en el PC de cada uno; el despliegue (B08) está pendiente.
+- **Backend (17/12/2026):** cada uno lo arranca en local con Docker y **también está desplegado** en `https://api-clearaccounts.marcoszhou.dev` (B08, ver [`docs/backend-guia.md` §9](docs/backend-guia.md#9-despliegue-en-el-servidor-b08)). **La app sigue apuntando al backend local**: no cambies la URL por defecto sin que Marcos lo decida.
 
 Antes de trabajar, lee lo que corresponda:
 
@@ -131,3 +131,4 @@ Ninguna es obligatoria. Si crees que una ayudaría (p. ej. Context7 para consult
 | Fecha | Cambio | Quién |
 |---|---|---|
 | 2026-12-17 | Fecha de defensa (18/12 12:15), enlace a `docs/estado-del-proyecto.md`, reparto real de F01/B03–B05, decisión de backend solo en local (B08 pendiente), comandos de Docker en local y `adb reverse` para móvil USB | Marcos (con IA) |
+| 2026-12-17 | B08 desplegado en `https://api-clearaccounts.marcoszhou.dev`; la app sigue en local | Marcos (con IA) |

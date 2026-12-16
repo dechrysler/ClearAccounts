@@ -262,7 +262,7 @@ Una funcionalidad = una petición al agente = un Pull Request. Usad el ID en las
 | B05 | Backend: grupos y unirse con código | ivan | Hecho y probado | B02 | Imprescindible | Código único de 6 dígitos |
 | B06 | Backend: liquidaciones | Marcos | Hecho y probado | B05 | Imprescindible | Crear y borrar con permisos y validaciones |
 | B07 | Backend: `GET /api/sync` y `PUT /api/me` | Marcos | Hecho y probado | B04–B06 | Imprescindible | Devuelve solo lo visible y lo cambiado desde `since` |
-| B08 | Backend: despliegue en el servidor de Marcos (HTTPS) | Marcos | Pendiente (aplazado; de momento solo local con Docker) | B07 | Alta | Accesible desde los móviles |
+| B08 | Backend: despliegue en el servidor de Marcos (HTTPS) | Marcos | Hecho (17/12): `https://api-clearaccounts.marcoszhou.dev`, `/api/health` probado desde un móvil con datos móviles; la app aún no apunta ahí | B07 | Alta | Accesible desde los móviles |
 | F02 | Login, registro y sesión persistente | chrysler (pantallas) + Marcos (integración 16/12) | Hecho y probado; cerrar sesión sin probar | F01, B02 | Imprescindible | Con la casilla, al reabrir entra solo; sin ella, pide login |
 | F03 | Sincronización manual a SQLite | Marcos | Hecho y probado | F01, B07 | Imprescindible | Tras sincronizar, los datos están en SQLite |
 | F04 | Lista de gastos con imágenes y filtros | Marcos | Hecho; filtros y búsqueda sin probar | F03 | Imprescindible | Filas con imagen descargada; los filtros funcionan |
@@ -311,7 +311,7 @@ Para forzar el JobService sin esperar 15 min: `adb shell cmd jobscheduler run -f
 
 ## 11. Pendientes
 
-- **Despliegue (B08):** el backend solo corre en local con Docker (decisión del 17/12; el servidor de Marcos queda para más adelante).
+- **App contra el servidor (B08):** el backend ya está desplegado en `https://api-clearaccounts.marcoszhou.dev`, pero la app sigue apuntando al backend local; falta apuntarla y probar el flujo completo.
 - **App Links `https`** del enlace de invitación (F19); mientras tanto, solo `clearaccounts://join/…`.
 - **Borrar una liquidación desde la app** (el backend ya tiene `DELETE /api/settlements/{id}`).
 - Probar en dispositivo lo marcado como «hecho sin probar» en [`estado-del-proyecto.md` §5](estado-del-proyecto.md#5-hecho-pero-no-probado-probar-antes-de-la-demo).
@@ -330,3 +330,4 @@ Versión mejorada del PDF «Clear Balance — Plan de desarrollo» (la app se ll
 | 2026-12-06 | F02 (B02.5): la pantalla del código envía también la contraseña (en memoria, sin guardarla); «Reenviar código» con espera de 60 s y máximo 3 reenvíos | Marcos (con IA) |
 | 2026-12-15 | Mapa de funcionalidades (§8): B03, B04 y B05 asignados a ivan | ivan (con IA) |
 | 2026-12-17 | §8 mapa al día (responsables, estado por funcionalidad y enlace a `estado-del-proyecto.md`); cabecera con defensa (18/12 12:15, Hemiciclo 1003) y nota (80/20, mínimo 5); §6.8 enlace limitado a `clearaccounts://join/…`; §11 pendientes reales | Marcos (con IA) |
+| 2026-12-17 | B08 hecho (backend desplegado); la app sigue en local | Marcos (con IA) |

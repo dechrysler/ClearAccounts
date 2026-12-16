@@ -9,9 +9,9 @@ defender el código. No sustituye a la documentación del contrato
 > Estado (17/12/2026): cubre lo hecho hasta **B07**: registro con código por correo, login,
 > `GET /api/me` y `PUT /api/me`, logout (sin tabla de sesiones), categorías e imágenes, gastos,
 > grupos y unirse con código, liquidaciones y `GET /api/sync?since=`, todo con JWT validado por
-> Spring Security. **115 tests en verde**. El despliegue (B08) está **pendiente**: de momento el
-> backend solo corre en local con Docker en el PC de cada uno (ver
-> [`estado-del-proyecto.md`](estado-del-proyecto.md) §3).
+> Spring Security. **115 tests en verde**. Se arranca en local con Docker (ver
+> [`estado-del-proyecto.md`](estado-del-proyecto.md) §3) y está **desplegado** en
+> `https://api-clearaccounts.marcoszhou.dev` (B08, §9).
 >
 > El detalle de las rutas, el JSON y los errores de B03–B07 está en el contrato
 > [`modelo-datos-y-api.md`](modelo-datos-y-api.md) §5–§6; las secciones §1–§8 de esta guía
@@ -554,14 +554,15 @@ El login con 72 «ñ» no necesitaba cambios: BCrypt no lanza error al **compara
 
 ## 9. Despliegue en el servidor (B08)
 
-Preparado con `backend/docker-compose.prod.yml`, pero **la app todavía NO apunta al
-servidor**: sigue en local (emulador/móvil contra el PC de cada uno). Esta sección explica
-cómo está montado para el día de la puesta en marcha.
+**Desplegado el 17/12/2026** con `backend/docker-compose.prod.yml`, pero **la app todavía NO
+apunta al servidor**: sigue en local (emulador/móvil contra el PC de cada uno). Para
+probarla contra el servidor: `clearaccounts.apiBaseUrl=https://api-clearaccounts.marcoszhou.dev/`
+en `local.properties`. Esta sección explica cómo está montado.
 
 **Arquitectura:**
 
 ```text
-App Android → Cloudflare Tunnel (HTTPS)
+App Android → Cloudflare (CNAME con proxy, HTTPS) → Cloudflare Tunnel "homelab"
            → Nginx en Docker (certificado wildcard *.marcoszhou.dev)
            → contenedor clearaccounts-backend:8080 (red externa "proxy")
 ```
@@ -580,7 +581,14 @@ App Android → Cloudflare Tunnel (HTTPS)
   `application.yml` tienen por defecto `false`/vacío y no cambian nada.
 - **Swagger apagado**: el compose de producción fija `SWAGGER_ENABLED=false`, así que
   `/swagger-ui.html` y `/v3/api-docs` responden 404.
-- **Secretos**: en el servidor van en el `.env` de `backend/` (no se sube a git).
+- **Secretos**: en el servidor van en el `.env` de `backend/` (permisos 600, no se sube a git).
+- **Configuración fuera del repo** (hecha el 17/12): `~/infra/web/nginx/conf.d/clearaccounts.conf`
+  (server block con el certificado wildcard, `client_max_body_size 8m` para las fotos y
+  `proxy_pass` al contenedor), regla `api-clearaccounts.marcoszhou.dev → https://nginx:443`
+  en el túnel, CNAME con proxy en Cloudflare y rewrite en AdGuard para la LAN.
+- **Probado**: `/api/health` → 200 desde un móvil con datos móviles (fuera de la LAN),
+  imágenes de categorías, Swagger → 404 y registro → 202 sin errores de SMTP. Falta
+  confirmar que el correo llega y probar la app completa contra el servidor.
 
 **Comandos en el servidor** (desde la carpeta del proyecto):
 

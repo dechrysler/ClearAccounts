@@ -128,8 +128,23 @@ oscuro). Si quieres cambiar algo de eso, primero entiende el flujo (lee el Javad
 clase, `docs/arquitectura.md` §5 y `docs/estado-del-proyecto.md`) y coméntalo con Marcos o en
 el grupo. Antes de la entrega (17/12 a las 23:59) es mejor **probar y reportar** que refactorizar.
 
+## 6.1 Backend desplegado en el servidor (B08, 17/12)
+
+- El backend está en **https://api-clearaccounts.marcoszhou.dev** (prueba: `/api/health`). Llega por Cloudflare
+  Tunnel → Nginx → contenedor `clearaccounts-backend`, en el servidor de Marcos.
+- **La app NO apunta ahí** y no hay que cambiar la URL por defecto (`http://10.0.2.2:8080/`)
+  sin hablarlo con Marcos. Si quieres probar tu móvil contra el servidor sin Docker en tu PC:
+  `clearaccounts.apiBaseUrl=https://api-clearaccounts.marcoszhou.dev/` en tu `local.properties` (no se sube a git) y
+  recompila. Es HTTPS, así que no toques `network_security_config.xml`.
+- El registro allí manda el código por **correo real** (Gmail), no por Mailpit.
+- Archivos nuevos o cambiados en el backend: `backend/docker-compose.prod.yml` (solo para el
+  servidor), `application.yml` (variables SMTP con autenticación; en local no cambia nada) y
+  `backend/.env.example` (sección «Producción»). Detalle en `docs/backend-guia.md` §9.
+- No hay cambios en `app/` en este PR.
+
 ## 7. Historial de cambios
 
 | Fecha | Cambio | Quién |
 |---|---|---|
 | 2026-12-17 | Primera versión: cambios de `dev/marcos` que afectan a la rama de chrysler, clases reutilizables, convenciones y tareas de prueba | Marcos (con IA) |
+| 2026-12-17 | §6.1: backend desplegado en el servidor (B08); la app sigue en local | Marcos (con IA) |
