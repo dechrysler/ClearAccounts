@@ -2,4 +2,13 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <!-- F01.7: Paleta compartida -->
+    <color name="login_primary">#16866C</color>
+    <color name="login_text">#18372F</color>
+    <color name="login_secondary">#647570</color>
+    <color name="login_field_background">#F5F8F6</color>
+    <color name="login_field_border">#DCE7E2</color>
+    <color name="register_photo_background">#E8F4EE</color>
+    <!-- Texto general para los estilos compartidos que crearemos despues -->
+    <color name="text_body">#263B39</color>
 </resources>

@@ -39,6 +39,8 @@
 
 Ya están en el proyecto: appcompat, material, constraintlayout, activity, junit y espresso.
 
+F01.1 (05/12/2026): AppCompat **1.8.0**, Material Components **1.14.0** y ConstraintLayout **2.2.2**, fijadas en `gradle/libs.versions.toml`. Versiones estables comprobadas en las fuentes oficiales: [AppCompat](https://developer.android.com/jetpack/androidx/releases/appcompat), [Material](https://github.com/material-components/material-components-android/releases/tag/1.14.0) y [ConstraintLayout](https://developer.android.com/jetpack/androidx/releases/constraintlayout).
+
 Aprobadas para añadir cuando las necesite su funcionalidad:
 - `com.squareup.retrofit2:retrofit` y `com.squareup.retrofit2:converter-gson` (3.x) — F01.
 - `androidx.swiperefreshlayout:swiperefreshlayout` — listas (F04, F07).
@@ -164,6 +166,8 @@ Patrón de la sesión 8b ampliado con red: **Modelo → Contract → DbHelper �
 - **Cerrar sesión**: `POST /api/auth/logout` (si hay conexión), borrar las `SharedPreferences`, `context.deleteDatabase("clearaccounts.db")`, borrar `files/images`, `JobUtils.cancelAll` y cancelar las notificaciones.
 - **URL del servidor**: en `local.properties` (no se sube a git): `clearaccounts.apiBaseUrl=http://10.0.2.2:8080/`. `app/build.gradle.kts` la lee y crea `BuildConfig.API_BASE_URL` (por defecto, la del emulador). Cada uno pone la suya.
 - **HTTP sin cifrar**: `res/xml/network_security_config.xml` lo permite **solo** para `10.0.2.2` y `localhost` (emulador contra backend local). El servidor de Marcos irá con HTTPS. Si para una prueba hace falta otra IP, se añade en local y no se sube.
+- **Red local en Android 17**: al ejecutar la app con target SDK 37 en Android 17 o superior, `LoginActivity` y `RegisterActivity` solicitan `ACCESS_LOCAL_NETWORK` antes de conectar cuando el host de `BuildConfig.API_BASE_URL` es `10.0.2.2` o `localhost`. Si se deniega, detienen la petición e informan al usuario. Véase la [documentación oficial](https://developer.android.com/privacy-and-security/local-network-permission).
+- **Estado actual de F02 (16/12/2026)**: el login real conserva el token solo en memoria. El formulario de registro valida los campos y solicita el código por correo; la verificación desde la app y la persistencia cifrada de la sesión siguen pendientes.
 - **Repo público**: ningún secreto en git (contraseñas, tokens, `.env`, keystores, IP o credenciales del servidor).
 - **Manifest** (lo van completando las funcionalidades): permisos `INTERNET`, `ACCESS_NETWORK_STATE`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED` y `CAMERA`; el `FileProvider` (`${applicationId}.fileprovider`, rutas en `res/xml/file_paths.xml`); el `SyncJobService`. Solo `LoginActivity` (y la que reciba el enlace de F19) llevan `exported="true"`.
 - **Cámara y ZXing**: la librería del QR añade el permiso `CAMERA` al manifest. Si la app declara `CAMERA`, abrir la cámara del sistema exige tener el permiso concedido (si no, `SecurityException`). Por eso se pide `CAMERA` en tiempo de ejecución **siempre** antes de hacer una foto.
@@ -213,6 +217,7 @@ Carpeta `backend/` de este repo (no entra en el ZIP de la entrega). Lo decide y 
 | Fecha | Cambio | Quién |
 |---|---|---|
 | 2026-12-05 | Primera versión | Marcos (con IA) |
+| 2026-12-05 | F01.1: actualización de AppCompat a 1.8.0, Material a 1.14.0 y ConstraintLayout a 2.2.2 | chrysler (con IA) |
 | 2026-12-05 | §13: B01 hecho — Spring Boot 4.2.0, Java 25, `ddl-auto=update` y Mailpit | Marcos (con IA) |
 | 2026-12-05 | Fuera el canal de notificación de presupuesto (presupuestos descartados) | Marcos (con IA) |
 | 2026-12-05 | §13: Spring Security + JWT HS256 (OAuth2 Resource Server), sin tabla `sessions`, `JWT_SECRET` y política de librerías del backend; §2 aclara que las dependencias aprobadas son solo de la app Android | Marcos (con IA) |
@@ -220,3 +225,5 @@ Carpeta `backend/` de este repo (no entra en el ZIP de la entrega). Lo decide y 
 | 2026-12-06 | §13 (B02.5): Spring importa `backend/.env`, sin secretos por defecto (`DB_PASSWORD` y `JWT_SECRET` obligatorios); el `JwtDecoder` valida también `iss`, `exp` y `sub` | Marcos (con IA) |
 | 2026-12-06 | §13/§14 (B02.6): login con BCrypt a mano (sin `AuthenticationManager`), regla de filas antiguas hasta B08, Swagger mínimo y 409 `CONFLICT` genérico | Marcos (con IA) |
 | 2026-12-06 | §13: el backend también se levanta en Docker (Dockerfile multi-etapa + servicio `backend` en compose) para que el equipo no necesite Java | Marcos (con IA) |
+| 2026-12-16 | F01: integración de la base de dev/ivan en dev/chrysler; se conservan las pantallas, la cámara y las versiones de las librerías de chrysler | chrysler (con IA) |
+| 2026-12-16 | F02: login real, solicitud de registro y permiso de red local en Android 17; sesión en memoria y verificación del registro desde la app pendiente | chrysler (con IA) |

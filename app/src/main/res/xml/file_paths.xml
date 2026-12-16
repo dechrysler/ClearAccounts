@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- F08: Fotos temporales guardadas en cache/camera. -->
+    <cache-path
+        name="group_camera"
+        path="camera/" />
+</paths>

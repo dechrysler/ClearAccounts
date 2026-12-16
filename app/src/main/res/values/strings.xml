@@ -1,3 +1,120 @@
 <resources>
+
+    <!-- F01.7: General -->
     <string name="app_name">ClearAccounts</string>
+
+    <!-- F02: Acceso -->
+    <string name="login_email_hint">Correo electrónico</string>
+    <string name="login_password_hint">Contraseña</string>
+    <string name="login_logo" translatable="false">CA</string>
+    <string name="login_subtitle">Organiza tus finanzas</string>
+    <string name="login_remember">Mantener sesión iniciada</string>
+    <string name="login_button">Iniciar sesión</string>
+    <string name="login_register">Crear una cuenta</string>
+
+    <!-- F02: Registro -->
+    <string name="register_title">Crear cuenta</string>
+    <string name="register_subtitle">Empieza a organizar tus gastos</string>
+    <string name="register_name_hint">Nombre</string>
+    <string name="register_confirm_password_hint">Repetir contraseña</string>
+    <string name="register_button">Registrarme</string>
+    <string name="register_photo_description">Foto de perfil</string>
+    <string name="register_photo_symbol" translatable="false">+</string>
+    <string name="register_name_invalid">El nombre debe tener entre 2 y 40 caracteres</string>
+    <string name="register_email_invalid">Introduce un correo válido de hasta 120 caracteres</string>
+    <string name="register_password_invalid">La contraseña debe tener entre 8 y 72 caracteres y no contener solo espacios</string>
+    <string name="register_password_too_long">La contraseña es demasiado larga; utiliza menos caracteres</string>
+    <string name="register_confirm_required">Repite la contraseña</string>
+    <string name="register_password_mismatch">Las contraseñas no coinciden</string>
+    <string name="register_cancel">Cancelar</string>
+    <string name="auth_error_server">No se ha podido completar la petición. Inténtalo de nuevo</string>
+    <string name="auth_error_connection">No se ha podido conectar con el servidor</string>
+    <string name="login_email_invalid">Introduce un correo válido de hasta 120 caracteres</string>
+    <string name="login_password_invalid">Introduce tu contraseña, de hasta 72 caracteres</string>
+    <string name="login_bad_credentials">Correo o contraseña incorrectos</string>
+    <string name="local_network_permission_denied">Para conectar con el servidor local, permite el acceso a la red local en los ajustes de permisos de ClearAccounts</string>
+
+    <!-- F01.6: Navegación principal -->
+    <string name="nav_home">Inicio</string>
+    <string name="nav_expenses">Gastos</string>
+    <string name="nav_groups">Grupos</string>
+    <string name="nav_profile">Perfil</string>
+
+    <!-- F01.6: Gastos -->
+    <string name="expense_detail_title">Detalle del gasto</string>
+    <string name="expenses_open_detail_test">Ver detalle de prueba</string>
+    <string name="expense_form_title">Nuevo gasto</string>
+
+    <!-- F01.6: Grupos -->
+    <string name="group_detail_title">Detalle del grupo</string>
+    <string name="groups_open_detail_test">Ver detalle de grupo de prueba</string>
+    <string name="group_form_title">Nuevo grupo</string>
+
+    <!-- F06: Formulario de gasto -->
+    <string name="expense_amount_hint">Importe (€)</string>
+    <string name="expense_concept_hint">Concepto</string>
+    <string name="expense_payment_method_label">Método de pago</string>
+    <string name="payment_card">Tarjeta</string>
+    <string name="payment_cash">Efectivo</string>
+    <string name="payment_bizum">Bizum</string>
+    <string name="payment_transfer">Transferencia</string>
+    <string name="payment_other">Otro</string>
+    <string-array name="expense_payment_methods">
+        <item>@string/payment_card</item>
+        <item>@string/payment_cash</item>
+        <item>@string/payment_bizum</item>
+        <item>@string/payment_transfer</item>
+        <item>@string/payment_other</item>
+    </string-array>
+    <string name="expense_date_label">Fecha del gasto</string>
+    <string name="expense_date_select">Seleccionar fecha</string>
+    <string name="expense_category_label">Categoría</string>
+    <string name="expense_category_hint">Seleccionar categoría</string>
+
+    <!-- F06: Opciones provisionales para maquetar el formulario. -->
+    <string-array name="expense_category_options">
+        <item>@string/expense_category_hint</item>
+        <item>Alimentación</item>
+        <item>Restaurantes</item>
+        <item>Transporte</item>
+        <item>Ocio</item>
+        <item>Compras</item>
+        <item>Hogar</item>
+        <item>Salud</item>
+        <item>Suscripciones</item>
+        <item>Viajes</item>
+        <item>Otros</item>
+    </string-array>
+    <string name="expense_description_hint">Descripción (opcional)</string>
+    <string name="expense_save_button">Guardar gasto</string>
+    <!-- F06: Validaciones del formulario -->
+    <string name="expense_amount_required">Introduce el importe</string>
+    <string name="expense_concept_required">Introduce el concepto</string>
+    <string name="expense_category_required">Selecciona una categoría</string>
+    <string name="expense_amount_invalid">Introduce un importe entre 0,01 y 999999,99 €, con un máximo de dos decimales</string>
+
+    <!-- F08: Formulario de grupo -->
+    <string name="group_name_hint">Nombre del grupo</string>
+    <string name="group_type_label">Tipo de grupo</string>
+    <string name="group_type_hint">Seleccionar tipo</string>
+    <string name="group_create_button">Crear grupo</string>
+    <string name="group_photo_description">Imagen del grupo</string>
+    <string name="group_photo_symbol" translatable="false">+</string>
+    <string-array name="group_type_options">
+        <item>@string/group_type_hint</item>
+        <item>Viaje</item>
+        <item>Pareja</item>
+        <item>Casa</item>
+        <item>Amigos</item>
+        <item>Otro</item>
+    </string-array>
+    <string name="group_name_invalid">El nombre debe tener entre 2 y 40 caracteres</string>
+    <string name="group_type_required">Selecciona un tipo de grupo</string>
+    <string name="group_select_photo">Seleccionar imagen del grupo</string>
+    <string name="group_photo_load_error">No se ha podido abrir la imagen</string>
+    <string name="group_photo_gallery">Elegir de galería</string>
+    <string name="group_photo_camera">Hacer foto</string>
+    <string name="group_camera_permission_denied">No se ha concedido el permiso de cámara</string>
+    <string name="group_camera_rationale">Necesitamos permiso para hacer una foto del grupo. También puedes elegir una imagen de la galería.</string>
+    <string name="group_camera_error">No se ha podido abrir la cámara</string>
 </resources>
