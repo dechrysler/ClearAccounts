@@ -312,6 +312,16 @@ siguiente paso ya probado y explicarlo con el código abierto.
    `uploads`, `SWAGGER_ENABLED=false`), App Links `https` (F19), borrar liquidación desde la
    app, corregir los defectos menores de §7.
 
+## Despliegue B08 (17/12/2026, madrugada)
+
+- Backend desplegado en el servidor de Marcos: **https://api-clearaccounts.marcoszhou.dev** (Cloudflare Tunnel homelab → Nginx con certificado wildcard → contenedor clearaccounts-backend:8080 en la red proxy). Código en /home/marcos/apps/web/clearaccounts (rama dev/marcos), arranque con docker compose -f docker-compose.prod.yml up -d --build (ver docs/backend-guia.md §9).
+- Configurado: ~/infra/web/nginx/conf.d/clearaccounts.conf, regla de ingress del túnel, CNAME con proxy en Cloudflare y rewrite en AdGuard (→ 192.168.1.135).
+- Correo real por el SMTP de Gmail de Marcos (la cuenta de mailform); secretos solo en ackend/.env del servidor (600, excluido de git). Swagger apagado, sin puertos publicados, volúmenes pgdata y uploads.
+- **Probado**: /api/health → 200 desde un móvil real con datos móviles (fuera de la LAN); imágenes de categorías servidas; registro → 202 sin errores SMTP (falta confirmar que el correo llega).
+- **La app NO apunta todavía aquí** (sigue en http://10.0.2.2:8080/). Para usarlo: clearaccounts.apiBaseUrl=https://api-clearaccounts.marcoszhou.dev/ en local.properties (HTTPS, no hace falta tocar 
+etwork_security_config.xml).
+- Pendiente de seguridad: la contraseña de aplicación de Gmail quedó expuesta en una sesión de IA; conviene revocarla, crear otra y actualizar mailform/targets/*.json y ackend/.env del servidor (docker compose -f docker-compose.prod.yml up -d para aplicarla).
+
 ## 12. Historial de cambios
 
 | Fecha | Cambio | Quién |
