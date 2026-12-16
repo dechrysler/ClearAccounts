@@ -79,4 +79,22 @@
     <string name="expense_concept_required">Introduce el concepto</string>
     <string name="expense_category_required">Selecciona una categoría</string>
     <string name="expense_amount_invalid">Introduce un importe entre 0,01 y 999999,99 €, con un máximo de dos decimales</string>
+
+    <!-- F08: Formulario de grupo -->
+    <string name="group_name_hint">Nombre del grupo</string>
+    <string name="group_type_label">Tipo de grupo</string>
+    <string name="group_type_hint">Seleccionar tipo</string>
+    <string name="group_create_button">Crear grupo</string>
+    <string name="group_photo_description">Imagen del grupo</string>
+    <string name="group_photo_symbol" translatable="false">+</string>
+    <string-array name="group_type_options">
+        <item>@string/group_type_hint</item>
+        <item>Viaje</item>
+        <item>Pareja</item>
+        <item>Casa</item>
+        <item>Amigos</item>
+        <item>Otro</item>
+    </string-array>
+    <string name="group_name_invalid">El nombre debe tener entre 2 y 40 caracteres</string>
+    <string name="group_type_required">Selecciona un tipo de grupo</string>
 </resources>
