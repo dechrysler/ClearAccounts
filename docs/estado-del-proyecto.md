@@ -193,8 +193,9 @@ desde Internet en **https://api-clearaccounts.marcoszhou.dev** (comprobar con
 - **Probado con la app (17/12):** la release instalada en un móvil real sincroniza
   (`GET /api/sync` → 200) y se une a un grupo (`POST /api/groups/join` → 200); se ve en los
   logs de Nginx del servidor.
-- **No probado:** que el correo con el código llegue de verdad; registro desde la app contra
-  el servidor y subida de fotos a través de Nginx (`client_max_body_size 8m`).
+- **Probado (17/12, tarde):** registro desde la app en un móvil real con el **código recibido
+  por Gmail**, y **subida de la foto de perfil a través de Nginx** (`POST /api/images` 201,
+  `PUT /api/me` 200); también crear un gasto y registrar un pago contra el servidor.
 - **La app apunta aquí por defecto** (`clearaccounts.backend=prod`). Al ser HTTPS no hace
   falta tocar `network_security_config.xml`. Hay una **release v1.0** con el APK en
   <https://github.com/dechrysler/ClearAccounts/releases>.
@@ -257,7 +258,7 @@ Estados: **Hecho y probado** (en el emulador contra el backend local o con tests
 | F24 | Saldos por persona (saldo entre dos) e historial entre dos | Marcos (DeepSeek) | **Pendiente** |
 | F25 | Historial de pagos del grupo y borrar un pago propio (cierra F13) | Marcos (DeepSeek) | **Pendiente** |
 | F26 | Inicio: deudas por persona y grupo, y últimos pagos | Marcos (DeepSeek) | **Pendiente** |
-| F27 | Foto de perfil opcional al crear la cuenta (se sube tras confirmar el código) | Marcos (DeepSeek) | **Pendiente** (estaba en la especificación pero el círculo «+» del registro no hacía nada) |
+| F27 | Foto de perfil opcional al crear la cuenta (se sube tras confirmar el código) | Marcos (DeepSeek) | **Hecho y probado** en `dev/marcos` (17/12, móvil real contra el servidor: registro con foto → `verify` 201, `POST /api/images` 201, `PUT /api/me` 200) |
 
 **F22–F26** (17/12/2026): mejoras de la pantalla de grupo e Inicio pedidas por Marcos. Solo
 app (sin cambios en el backend ni en el esquema de SQLite). Se programan en `dev/marcos` en
@@ -295,9 +296,8 @@ Backend: **115 tests en verde** (`.\mvnw.cmd test`). App: tests JUnit en verde (
 
 ## 6. No hecho / pendientes conocidos
 
-- **App contra el servidor:** la app ya apunta por defecto a `https://api-clearaccounts.marcoszhou.dev`
-  y sincroniza y se une a grupos desde un móvil real; falta probar el registro y la subida
-  de fotos, y confirmar que el correo de registro llega por Gmail.
+- **App contra el servidor:** probado desde un móvil real: registro con código por Gmail,
+  subida de fotos, sincronizar, unirse a un grupo, crear un gasto y registrar un pago.
 - **Borrar liquidación desde la app:** el backend lo tiene (`DELETE /api/settlements/{id}`,
   `GroupRepository.createSettlement` sí existe pero no hay borrado en la interfaz). Se hace
   en **F25** (pulsación larga en el historial de pagos).
@@ -401,3 +401,4 @@ siguiente paso ya probado y explicarlo con el código abierto.
 | 2026-12-17 | Cabecera en `main`; §3.2 aclara `local` frente a `prod`; §3.5 servidor en `main` y app probada contra el servidor (sync y unirse a grupo); §6, §10 y §11 sin el «fusionar en `main`» ni «apuntar la app al servidor» (hecho); §9 preparación de la demo con el servidor (o local como alternativa) | Marcos (con IA) |
 | 2026-12-17 | §4, §6 y §8: F22–F26 decididas (pestañas del grupo, saldos por persona, historial de pagos, Inicio), pendientes de programar en `dev/marcos` | Marcos (con IA) |
 | 2026-12-17 | §4: F27 (foto de perfil opcional en el registro) y orden F22 → F27 → F24 → F25 → F23 → F26 | Marcos (con IA) |
+| 2026-12-17 | §3.5, §4 y §6: F27 probado en un móvil real; contra el servidor ya están probados el correo de registro, la subida de fotos por Nginx, crear gasto y registrar pago | Marcos (con IA) |
