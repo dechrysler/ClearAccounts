@@ -40,20 +40,44 @@
                 android:textColor="@color/login_secondary"
                 android:textSize="16sp" />
 
-            <TextView
-                android:id="@+id/tvRegisterPhoto"
+            <!-- F27: foto de perfil opcional. El círculo es pulsable y abre el diálogo para
+                 hacer una foto o elegirla de la galería. -->
+            <FrameLayout
+                android:id="@+id/registerPhotoContainer"
                 android:layout_width="80dp"
                 android:layout_height="80dp"
                 android:layout_gravity="center_horizontal"
                 android:layout_marginTop="24dp"
                 android:layout_marginBottom="32dp"
                 android:background="@drawable/bg_register_photo"
+                android:clickable="true"
+                android:clipToOutline="true"
                 android:contentDescription="@string/register_photo_description"
-                android:gravity="center"
-                android:text="@string/register_photo_symbol"
-                android:textColor="@color/login_primary"
-                android:textSize="30sp"
-                android:textStyle="bold" />
+                android:focusable="true">
+
+                <!-- Vista previa de la foto elegida (aún sin subir), recortada en círculo. -->
+                <com.google.android.material.imageview.ShapeableImageView
+                    android:id="@+id/imgRegisterPhoto"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="@null"
+                    android:importantForAccessibility="no"
+                    android:scaleType="centerCrop"
+                    android:visibility="gone"
+                    app:shapeAppearanceOverlay="@style/ShapeAppearance.ClearAccounts.Circle" />
+
+                <!-- «+» que se ve mientras no hay foto elegida. -->
+                <TextView
+                    android:id="@+id/tvRegisterPhoto"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:importantForAccessibility="no"
+                    android:text="@string/register_photo_symbol"
+                    android:textColor="@color/login_primary"
+                    android:textSize="30sp"
+                    android:textStyle="bold" />
+            </FrameLayout>
 
             <EditText
                 android:id="@+id/etRegisterName"

@@ -309,4 +309,12 @@
     <string name="group_camera_permission_denied">No se ha concedido el permiso de cámara</string>
     <string name="group_camera_rationale">Necesitamos permiso para hacer una foto del grupo. También puedes elegir una imagen de la galería.</string>
     <string name="group_camera_error">No se ha podido abrir la cámara</string>
+
+    <!-- F27: foto de perfil opcional en el registro -->
+    <string name="register_photo_dialog_title">Foto de perfil</string>
+    <string name="register_photo_gallery">Elegir de la galería</string>
+    <string name="register_photo_camera">Hacer foto</string>
+    <string name="register_photo_remove">Quitar foto</string>
+    <string name="register_photo_uploading">Subiendo la foto de perfil…</string>
+    <string name="register_photo_failed">No se pudo subir la foto. Puedes ponerla desde Perfil</string>
 </resources>
