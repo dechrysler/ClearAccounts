@@ -10,8 +10,23 @@ val localProperties = Properties().apply {
         file.inputStream().use { load(it) }
     }
 }
+// Backend al que apunta la app. Se elige en local.properties (no se sube a git), sin tocar
+// el código:
+//   clearaccounts.backend=prod   servidor desplegado, con HTTPS (valor por defecto)
+//   clearaccounts.backend=local  backend en tu PC (emulador o móvil USB con adb reverse)
+// Para una URL concreta (por ejemplo una IP de la wifi) se puede seguir usando
+//   clearaccounts.apiBaseUrl=http://192.168.1.50:8080/
+// que tiene prioridad sobre clearaccounts.backend.
+val backendEnv = localProperties.getProperty("clearaccounts.backend", "prod").trim().lowercase()
+val defaultApiBaseUrl = when (backendEnv) {
+    "prod", "production", "produccion", "producción" -> "https://api-clearaccounts.marcoszhou.dev/"
+    "local" -> "http://10.0.2.2:8080/"
+    else -> throw GradleException(
+        "clearaccounts.backend debe ser 'prod' o 'local' (valor recibido: \"$backendEnv\")"
+    )
+}
 val rawApiBaseUrl = localProperties
-    .getProperty("clearaccounts.apiBaseUrl", "http://10.0.2.2:8080/")
+    .getProperty("clearaccounts.apiBaseUrl", defaultApiBaseUrl)
     .trim()
 val apiBaseUrl = if (rawApiBaseUrl.endsWith("/")) rawApiBaseUrl else "$rawApiBaseUrl/"
 

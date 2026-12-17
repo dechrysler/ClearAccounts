@@ -86,9 +86,10 @@ git merge origin/main
 Si hay conflictos en archivos que Marcos reescribió (fragmentos, detalle, layouts), lo normal
 es quedarse con la versión de `main` y volver a aplicar encima solo tu cambio concreto.
 
-- **`local.properties`**: `clearaccounts.apiBaseUrl=http://10.0.2.2:8080/` (emulador; es el
-  valor por defecto). Para móvil real por USB: `http://localhost:8080/` y
-  `adb reverse tcp:8080 tcp:8080`.
+- **`local.properties`**: la app apunta **por defecto al servidor** (`clearaccounts.backend=prod`).
+  Para usar tu backend local pon `clearaccounts.backend=local` (emulador: `http://10.0.2.2:8080/`).
+  En móvil real por USB: `clearaccounts.backend=local`, `clearaccounts.apiBaseUrl=http://localhost:8080/`
+  y `adb reverse tcp:8080 tcp:8080`.
 - **Backend en local** (Docker Desktop abierto):
   ```powershell
   cd backend
@@ -132,12 +133,12 @@ el grupo. Antes de la entrega (17/12 a las 23:59) es mejor **probar y reportar**
 
 - El backend está en **https://api-clearaccounts.marcoszhou.dev** (prueba: `/api/health`). Llega por Cloudflare
   Tunnel → Nginx → contenedor `clearaccounts-backend`, en el servidor de Marcos.
-- **La app NO apunta ahí** y no hay que cambiar la URL por defecto (`http://10.0.2.2:8080/`)
-  sin hablarlo con Marcos. Si quieres probar tu móvil contra el servidor sin Docker en tu PC:
-  `clearaccounts.apiBaseUrl=https://api-clearaccounts.marcoszhou.dev/` en tu `local.properties` (no se sube a git) y
-  recompila. Es HTTPS, así que no toques `network_security_config.xml`.
+- **La app apunta aquí por defecto** (`clearaccounts.backend=prod` en `local.properties`);
+  para volver al backend local, `clearaccounts.backend=local`. Si haces una build pública,
+  comprueba que no lleve una URL local.
+- La **release v1.0** de GitHub trae el APK listo para instalar (build debug con la URL de
+  producción).
 - El registro allí manda el código por **correo real** (Gmail), no por Mailpit.
-- Archivos nuevos o cambiados en el backend: `backend/docker-compose.prod.yml` (solo para el
   servidor), `application.yml` (variables SMTP con autenticación; en local no cambia nada) y
   `backend/.env.example` (sección «Producción»). Detalle en `docs/backend-guia.md` §9.
 - No hay cambios en `app/` en este PR.
@@ -150,8 +151,9 @@ Puedes cambiar el backend y probarlo **en tu ordenador** sin afectar al servidor
    `docker compose up -d --build`. Es el **modo desarrollo**: Mailpit para los correos
    (`http://localhost:8025`), Swagger encendido y una BD que puedes borrar con
    `docker compose down -v`.
-2. La app ya apunta a tu backend local en el emulador (`http://10.0.2.2:8080/`). En tu móvil
-   por USB: `adb reverse tcp:8080 tcp:8080` y `clearaccounts.apiBaseUrl=http://localhost:8080/`.
+2. Pon `clearaccounts.backend=local` en tu `local.properties` para que la app use tu backend
+   (emulador: `http://10.0.2.2:8080/`; en móvil por USB: `adb reverse tcp:8080 tcp:8080` y
+   `clearaccounts.apiBaseUrl=http://localhost:8080/`).
 3. Tras cambiar código Java del backend: `docker compose up -d --build backend` y
    `.\mvnw.cmd test` antes de abrir el PR.
 4. El **servidor** (`docker-compose.prod.yml`, modo producción) **solo lo actualiza Marcos**
@@ -162,7 +164,7 @@ Reglas para que el servidor no se rompa al desplegar tu cambio (ya tiene datos r
 - Columnas nuevas en una entidad: que admitan `null` o tengan valor por defecto.
 - No renombres, no borres ni cambies el tipo de una columna sin hablarlo con Marcos.
 - Variable de entorno nueva: añádela también en `.env.example` y en `docker-compose.prod.yml`.
-- No cambies la URL por defecto de la app ni `network_security_config.xml`.
+- No cambies el entorno por defecto de la app (`prod`) ni `network_security_config.xml`.
 
 Todo explicado con una tabla de desarrollo frente a producción en `docs/backend-guia.md` §9.1.
 
@@ -173,3 +175,4 @@ Todo explicado con una tabla de desarrollo frente a producción en `docs/backend
 | 2026-12-17 | Primera versión: cambios de `dev/marcos` que afectan a la rama de chrysler, clases reutilizables, convenciones y tareas de prueba | Marcos (con IA) |
 | 2026-12-17 | §6.1: backend desplegado en el servidor (B08); la app sigue en local | Marcos (con IA) |
 | 2026-12-17 | §6.2: cómo cambiar y probar el backend en local (desarrollo frente a producción) y reglas para no romper el servidor | Marcos (con IA) |
+| 2026-12-17 | §3/§6.1/§6.2: la app apunta por defecto al servidor (`clearaccounts.backend=prod`; `local` para el backend del PC) y release v1.0 con APK | Marcos (con IA) |

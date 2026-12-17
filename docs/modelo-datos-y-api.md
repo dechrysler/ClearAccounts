@@ -180,7 +180,7 @@ Mismas tablas y columnas que el servidor, con estas diferencias (todas **intenci
 
 ## 5. Endpoints
 
-Base: `BuildConfig.API_BASE_URL` (por ejemplo `http://10.0.2.2:8080/`).
+Base: `BuildConfig.API_BASE_URL` (por defecto `https://api-clearaccounts.marcoszhou.dev/`; en local, `http://10.0.2.2:8080/` o `http://localhost:8080/`).
 
 > Documentación interactiva: el backend la genera en `/swagger-ui.html` (y el JSON de OpenAPI en `/v3/api-docs`). Si no coincide con esta tabla, **manda este documento** y se corrige el código.
 
