@@ -69,6 +69,18 @@ public class GroupFormActivity extends AppCompatActivity {
     };
     private static final String TAG = "GroupFormActivity";
     private static final String STATE_GROUP_IMAGE_URI = "group_image_uri";
+    /** Clave del indicador «el usuario ha quitado la foto» (F28). */
+    private static final String STATE_PHOTO_REMOVED = "group_photo_removed";
+
+    /**
+     * True si el usuario ha quitado la foto del grupo en esta pantalla. Hay que guardarlo
+     * al girar: loadGroupToEdit() vuelve a leer la imagen de SQLite y, sin este indicador,
+     * la foto quitada reaparecería al recrearse la Activity.
+     */
+    private boolean photoRemoved;
+
+    /** True si la pantalla se ha recreado (p. ej. al girarla): el formulario ya trae lo escrito. */
+    private boolean formRestored;
 
     private Uri selectedGroupImageUri;
     private ImageView imgGroupPhoto;
@@ -145,11 +157,19 @@ public class GroupFormActivity extends AppCompatActivity {
 
         btnSaveGroup = findViewById(R.id.btnSaveGroup);
 
-        // Modo edición: llega el id del grupo (solo lo abre su creador).
+        // Recuperamos antes de cargar el grupo si la foto se había quitado (F28).
+        if (savedInstanceState != null) {
+            photoRemoved = savedInstanceState.getBoolean(STATE_PHOTO_REMOVED, false);
+            formRestored = true;
+        }
+
+        // Modo edición: llega el id del grupo (lo abre su creador o, desde F29, el copropietario).
         groupId = getIntent().getLongExtra(EXTRA_GROUP_ID, 0L);
         if (groupId > 0) {
+            // En edición el formulario usa sus propios textos: título y botón (F28).
             ((android.widget.TextView) findViewById(R.id.tvGroupFormTitle))
                     .setText(R.string.group_edit_title);
+            btnSaveGroup.setText(R.string.group_save_changes);
             loadGroupToEdit();
         }
 
@@ -204,13 +224,20 @@ public class GroupFormActivity extends AppCompatActivity {
                             return;
                         }
                         Group group = detail.getGroup();
-                        etGroupName.setText(group.getName());
-                        for (int i = 0; i < GROUP_TYPE_CODES.length; i++) {
-                            if (GROUP_TYPE_CODES[i].equals(group.getType().name())) {
-                                spGroupType.setSelection(i + 1);
+                        // Al girar la pantalla, Android ya restaura lo que el usuario había
+                        // escrito en el nombre y elegido en el tipo: solo rellenamos desde
+                        // SQLite la primera vez, para no pisar sus cambios.
+                        if (!formRestored) {
+                            etGroupName.setText(group.getName());
+                            for (int i = 0; i < GROUP_TYPE_CODES.length; i++) {
+                                if (GROUP_TYPE_CODES[i].equals(group.getType().name())) {
+                                    spGroupType.setSelection(i + 1);
+                                }
                             }
                         }
-                        currentImageUrl = group.getImageUrl();
+                        // Si el usuario ya había quitado la foto (y se giró la pantalla),
+                        // no recuperamos la imagen guardada: se enviará imageUrl = null.
+                        currentImageUrl = photoRemoved ? null : group.getImageUrl();
                         if (currentImageUrl != null && selectedGroupImageUri == null) {
                             imgGroupPhoto.setVisibility(View.VISIBLE);
                             groupPhotoPlaceholder.setVisibility(View.GONE);
@@ -393,6 +420,7 @@ public class GroupFormActivity extends AppCompatActivity {
                     STATE_GROUP_IMAGE_URI,
                     selectedGroupImageUri.toString());
         }
+        outState.putBoolean(STATE_PHOTO_REMOVED, photoRemoved);
         // Conservamos el destino para recuperar el resultado al volver de la cámara.
         if (cameraPhotoUri != null) {
             outState.putString(
@@ -411,13 +439,19 @@ public class GroupFormActivity extends AppCompatActivity {
         super.onDestroy();
     }
     /**
-     * Permite elegir la procedencia de la imagen del grupo.
+     * Permite elegir la procedencia de la imagen del grupo (galería o cámara) y, si el
+     * grupo ya tiene una foto (elegida ahora o guardada antes), quitarla (F28).
      */
     private void showImageSourceDialog() {
-        String[] options = {
-                getString(R.string.group_photo_gallery),
-                getString(R.string.group_photo_camera)
-        };
+        boolean hasPhoto = selectedGroupImageUri != null || currentImageUrl != null;
+        String[] options = hasPhoto
+                ? new String[]{
+                        getString(R.string.group_photo_gallery),
+                        getString(R.string.group_photo_camera),
+                        getString(R.string.group_photo_remove)}
+                : new String[]{
+                        getString(R.string.group_photo_gallery),
+                        getString(R.string.group_photo_camera)};
 
         new AlertDialog.Builder(this)
                 .setTitle(R.string.group_select_photo)
@@ -428,11 +462,28 @@ public class GroupFormActivity extends AppCompatActivity {
                                         .setMediaType(
                                                 ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
                                         .build());
-                    } else {
+                    } else if (position == 1) {
                         requestCameraPhoto();
+                    } else {
+                        clearGroupPhoto();
                     }
                 })
                 .show();
+    }
+
+    /**
+     * Quita la foto del grupo: olvida la imagen elegida y la guardada, y vuelve a mostrar el
+     * «+». Al guardar se enviará {@code imageUrl = null} y el grupo quedará sin imagen.
+     * Si había una decodificación en curso, su resultado se descarta porque
+     * {@code selectedGroupImageUri} ya no coincide.
+     */
+    private void clearGroupPhoto() {
+        selectedGroupImageUri = null;
+        currentImageUrl = null;
+        photoRemoved = true;
+        imgGroupPhoto.setImageDrawable(null);
+        imgGroupPhoto.setVisibility(View.GONE);
+        groupPhotoPlaceholder.setVisibility(View.VISIBLE);
     }
 
     /**

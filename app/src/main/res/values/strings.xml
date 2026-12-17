@@ -310,6 +310,10 @@
     <string name="group_camera_rationale">Necesitamos permiso para hacer una foto del grupo. También puedes elegir una imagen de la galería.</string>
     <string name="group_camera_error">No se ha podido abrir la cámara</string>
 
+    <!-- F28: editar grupo con sus propios textos y quitar la foto -->
+    <string name="group_save_changes">Guardar cambios</string>
+    <string name="group_photo_remove">Quitar foto</string>
+
     <!-- F27: foto de perfil opcional en el registro -->
     <string name="register_photo_dialog_title">Foto de perfil</string>
     <string name="register_photo_gallery">Elegir de la galería</string>
