@@ -110,7 +110,7 @@ Con Login (1) + Inserción/edición (1) + Fragments (1) + SQLite (2) ya se llega
 - En edición (solo el creador) muestra el código de invitación con los botones Compartir código, Mostrar QR (F18) y Copiar enlace (F19).
 
 ### 4.10 GroupDetailActivity — F10, F13, F22–F25
-> **Cambio decidido el 17/12/2026 (F22–F26, encargo en [`tareas/F22-F26-grupo-saldos-pagos.md`](tareas/F22-F26-grupo-saldos-pagos.md)).** Hasta que se implemente, la pantalla es una sola lista: cabecera (imagen, saldo, deudas simplificadas y botones Añadir gasto, Registrar pago, Invitar, Compartir resumen y Editar) y los gastos del grupo sin filtros. Lo que sigue es cómo queda.
+> **F22–F26, decidido y programado el 17/12/2026** (encargo en [`tareas/F22-F26-grupo-saldos-pagos.md`](tareas/F22-F26-grupo-saldos-pagos.md)), en `dev/marcos` y pendiente de probar en el dispositivo. Antes, la pantalla era una sola lista: cabecera (imagen, saldo, deudas simplificadas y botones Añadir gasto, Registrar pago, Invitar, Compartir resumen y Editar) y los gastos del grupo sin filtros.
 
 - **Barra superior** (`MaterialToolbar`): nombre del grupo, flecha atrás e icono **«i»** → GroupInfoActivity (§4.10.1).
 - **Cabecera**: imagen, «N miembros · X € en total», **mi saldo** y los botones **Añadir gasto** (formulario en modo compartido con este grupo) y **Registrar pago**.
@@ -305,7 +305,7 @@ Una funcionalidad = una petición al agente = un Pull Request. Usad el ID en las
 | F10 | Detalle de grupo, deudas simplificadas y compartir resumen | Marcos | Hecho y probado (resumen con defecto de redacción) | F09 | Imprescindible | Tests de `BalanceCalculator` en verde |
 | F11 | JobService periódico, «Sincronizar ahora» y notificaciones | Marcos | Hecho; notificación de gasto compartido probada; liquidación y deslizar sin probar | F03 | Imprescindible | Gasto creado en el móvil A → notificación en el B |
 | F12 | Navegación offline completa | Marcos | Hecho y probado | F03, F04 | Alta | Prueba del modo avión (6.9) |
-| F13 | Liquidaciones | Marcos | Hecho; borrar desde la app pendiente (se hace en F25) | F10, B06 | Alta | Los saldos se actualizan |
+| F13 | Liquidaciones | Marcos | Hecho; borrar desde la app hecho en F25 (sin probar en el dispositivo) | F10, B06 | Alta | Los saldos se actualizan |
 | F14 | Foto del ticket: cámara o galería + subida | Marcos | Hecho sin probar | F06, B03 | Alta | Se ve en el detalle y en la lista |
 | F15 | Compartir la foto del ticket | Marcos | Hecho sin probar | F14 | Alta | Se comparte la imagen por WhatsApp |
 | F16 | Inicio: resumen del mes + gráfico | Marcos | Hecho; navegación de meses sin probar | F04 | Alta | — |
@@ -313,12 +313,12 @@ Una funcionalidad = una petición al agente = un Pull Request. Usad el ID en las
 | F18 | Invitación por QR | Marcos | Hecho; escanear sin probar | F07 | Media | Un móvil escanea el QR del otro y se une |
 | F19 | Invitación por enlace | Marcos | Parcial: esquema propio sin probar; App Links `https` pendientes (necesitan B08) | F18, B08 | Baja | — |
 | ~~F20~~ | ~~Presupuesto + aviso~~ (descartado, ver 6.12) | — | — | — | — | — |
-| F22 | Detalle de grupo con pestañas (Gastos · Saldos · Pagos) e información del grupo (miembros, invitar, compartir resumen, editar) | Marcos (DeepSeek) | Pendiente | F10 | Alta | Tres pestañas con `replace`; el icono «i» abre GroupInfoActivity; Editar solo desde ahí |
-| F23 | Filtros en los gastos del grupo (búsqueda, mes, categoría, pagador) | Marcos (DeepSeek) | Pendiente | F22 | Media | Cada filtro y su combinación muestran lo esperado |
-| F24 | Saldos por persona (saldo entre dos, 6.5) e historial entre dos | Marcos (DeepSeek) | Pendiente | F22 | Alta | Tests de `BalanceCalculator.pairwise` en verde; la suma de los saldos por persona es mi saldo |
-| F25 | Historial de pagos del grupo y borrar un pago propio | Marcos (DeepSeek) | Pendiente | F22, F24, B06 | Alta | Se ven todos los pagos con filtro por persona; borrar uno propio recalcula los saldos |
-| F26 | Inicio: deudas por persona y grupo, y últimos pagos | Marcos (DeepSeek) | Pendiente | F24, F25 | Media | Cada persona con su grupo e importe; pulsar abre el historial entre dos |
-| F27 | Foto de perfil opcional al crear la cuenta ([encargo](tareas/F27-foto-en-registro.md)) | Marcos (DeepSeek) | Pendiente | F02, F17 | Alta | Registrarse con foto (cámara o galería) la deja en el perfil; sin foto, igual que antes |
+| F22 | Detalle de grupo con pestañas (Gastos · Saldos · Pagos) e información del grupo (miembros, invitar, compartir resumen, editar) | Marcos (DeepSeek) | Hecho en `dev/marcos`; sin probar en el dispositivo | F10 | Alta | Tres pestañas con `replace`; el icono «i» abre GroupInfoActivity; Editar solo desde ahí |
+| F23 | Filtros en los gastos del grupo (búsqueda, mes, categoría, pagador) | Marcos (DeepSeek) | Hecho en `dev/marcos`; sin probar en el dispositivo | F22 | Media | Cada filtro y su combinación muestran lo esperado |
+| F24 | Saldos por persona (saldo entre dos, 6.5) e historial entre dos | Marcos (DeepSeek) | Hecho en `dev/marcos`; sin probar en el dispositivo | F22 | Alta | Tests de `BalanceCalculator.pairwise` en verde; la suma de los saldos por persona es mi saldo |
+| F25 | Historial de pagos del grupo y borrar un pago propio | Marcos (DeepSeek) | Hecho en `dev/marcos`; sin probar en el dispositivo | F22, F24, B06 | Alta | Se ven todos los pagos con filtro por persona; borrar uno propio recalcula los saldos |
+| F26 | Inicio: deudas por persona y grupo, y últimos pagos | Marcos (Opus) | Hecho en `dev/marcos`; sin probar en el dispositivo | F24, F25 | Media | Cada persona con su grupo e importe; pulsar abre el historial entre dos |
+| F27 | Foto de perfil opcional al crear la cuenta ([encargo](tareas/F27-foto-en-registro.md)) | Marcos (DeepSeek) | Hecho y probado en un móvil real (`dev/marcos`) | F02, F17 | Alta | Registrarse con foto (cámara o galería) la deja en el perfil; sin foto, igual que antes |
 | F21 | Pulido, pruebas y demo | Todos | En curso | Todo | Final | Guion de la demo ensayado |
 
 El **estado detallado** (qué está probado y qué no, cómo arrancar todo en local, mapeo rúbrica → clases y guion de la demo) está en [`estado-del-proyecto.md`](estado-del-proyecto.md).
@@ -350,8 +350,7 @@ Para forzar el JobService sin esperar 15 min: `adb shell cmd jobscheduler run -f
 
 - **App contra el servidor (B08):** el backend está desplegado en `https://api-clearaccounts.marcoszhou.dev` y la app apunta ahí por defecto (`clearaccounts.backend=prod`); falta probar el flujo completo de la app contra el servidor.
 - **App Links `https`** del enlace de invitación (F19); mientras tanto, solo `clearaccounts://join/…`.
-- **Borrar una liquidación desde la app** (el backend ya tiene `DELETE /api/settlements/{id}`): se hace en F25.
-- **F22–F26** (pantalla de grupo con pestañas, saldos por persona, historial de pagos e Inicio): decididas el 17/12/2026, sin cambios en el backend; encargo en [`tareas/F22-F26-grupo-saldos-pagos.md`](tareas/F22-F26-grupo-saldos-pagos.md).
+- **F22–F26** (pantalla de grupo con pestañas, saldos por persona, historial de pagos e Inicio): hechas en `dev/marcos` el 17/12/2026 (sin cambios en el backend), falta probarlas en el dispositivo y fusionarlas en `main`; encargo en [`tareas/F22-F26-grupo-saldos-pagos.md`](tareas/F22-F26-grupo-saldos-pagos.md).
 - Probar en dispositivo lo marcado como «hecho sin probar» en [`estado-del-proyecto.md` §5](estado-del-proyecto.md#5-hecho-pero-no-probado-probar-antes-de-la-demo).
 - **¿El ZIP debe incluir `build.gradle.kts` y `libs.versions.toml`?** Las dependencias están fuera de `app/src/main`: preguntar al profesor en el foro.
 - Que chrysler e ivan traigan `main` a sus ramas (`dev/marcos` ya está fusionada), preparar el ZIP + la presentación y ensayar la defensa (18/12/2026, 12:15, Hemiciclo 1003, ≤ 10 min).
@@ -372,3 +371,4 @@ Versión mejorada del PDF «Clear Balance — Plan de desarrollo» (la app se ll
 | 2026-12-17 | B08 y §11: la app apunta al servidor por defecto; `dev/marcos` ya está en `main` | Marcos (con IA) |
 | 2026-12-17 | F22–F26 decididas: §4.4 Inicio con deudas por persona y últimos pagos; §4.10 detalle de grupo con pestañas Gastos · Saldos · Pagos, §4.10.1 GroupInfoActivity y §4.10.2 PairHistoryActivity; §5 navegación; §6.5 «Saldo entre dos personas»; §6.6 borrar e historial de pagos; §8 y §11 | Marcos (con IA) |
 | 2026-12-17 | §4.2 y §8: F27, la foto de perfil opcional del registro se sube tras confirmar el código (ya estaba pedida pero no programada) | Marcos (con IA) |
+| 2026-12-17 | §4.10 y §8: F22–F26 hechas en `dev/marcos` (sin probar en el dispositivo; F26 la programó Opus), F27 probada en un móvil real, F13 borrar pago hecho en F25; §11 al día | Marcos (con IA) |

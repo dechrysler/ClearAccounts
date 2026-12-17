@@ -113,7 +113,7 @@ es.upm.clearaccounts
 └── view                        DonutChartView (gráfico circular con Canvas)
 ```
 
-**Clases nuevas de F22–F26** (decididas el 17/12/2026, aún sin implementar; encargo en
+**Clases nuevas de F22–F26** (programadas el 17/12/2026 en `dev/marcos`; encargo en
 [`tareas/F22-F26-grupo-saldos-pagos.md`](tareas/F22-F26-grupo-saldos-pagos.md)):
 
 ```text
@@ -125,6 +125,8 @@ es.upm.clearaccounts
 ├── SettlementDialogs            diálogo «Registrar pago» reutilizable (sale de GroupDetailActivity)
 ├── adapter                      + PersonBalanceAdapter, PairHistoryAdapter, SettlementAdapter
 └── data/repository              + PersonBalance, PairHistory, SettlementRow, HomeDebts
+                                 (GroupRepository: getPersonBalances, getPairHistory, getPayments,
+                                 deleteSettlement, getExpenseRows y getHomeDebts)
 ```
 
 `BalanceCalculator` gana `pairwise(me, memberIds, expenses, settlements)` (saldo entre dos,
@@ -275,3 +277,4 @@ Carpeta `backend/` de este repo (no entra en el ZIP de la entrega). Lo decide y 
 | 2026-12-17 | §5: entorno de la app en `local.properties` (`prod` por defecto, `local` para el backend del PC) | Marcos (con IA) |
 | 2026-12-17 | §13: la BD del servidor ya tiene datos reales y la app apunta al servidor por defecto (quitadas las frases de «aún en local») | Marcos (con IA) |
 | 2026-12-17 | §4: clases nuevas de F22–F26 (pestañas del grupo, GroupInfoActivity, PairHistoryActivity, adaptadores y `BalanceCalculator.pairwise`); §14: decisiones de pestañas con `replace`, saldo entre dos y cálculo en la app | Marcos (con IA) |
+| 2026-12-17 | §4: las clases de F22–F26 ya están programadas (y los métodos nuevos de `GroupRepository`) | Marcos (con IA) |

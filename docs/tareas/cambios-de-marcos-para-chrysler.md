@@ -169,9 +169,10 @@ Reglas para que el servidor no se rompa al desplegar tu cambio (ya tiene datos r
 
 Todo explicado con una tabla de desarrollo frente a producción en `docs/backend-guia.md` §9.1.
 
-## 6.3 Próximos cambios en la pantalla de grupo e Inicio (F22–F26)
+## 6.3 Cambios en la pantalla de grupo e Inicio (F22–F26)
 
-Marcos va a cambiar en `dev/marcos` (17/12) la pantalla de un grupo y una parte de Inicio:
+Marcos ha cambiado en `dev/marcos` (17/12; pendiente de probar y del PR a `main`) la pantalla de
+un grupo y una parte de Inicio:
 
 - `GroupDetailActivity` pasa a tener **pestañas** (Gastos · Saldos · Pagos) y un icono «i»
   que abre `GroupInfoActivity` (miembros con su foto, invitar, compartir resumen y editar).
@@ -201,3 +202,4 @@ confirmar el código (antes no había sesión para subirla). Se conserva tu dise
 | 2026-12-17 | §4: `dev/marcos` ya está en `main`; §6.1: arreglado un párrafo que se había roto (archivos del despliegue) | Marcos (con IA) |
 | 2026-12-17 | §6.3: aviso de F22–F26 (pestañas del grupo, saldos por persona, historial de pagos, Inicio) y archivos que no hay que tocar | Marcos (con IA) |
 | 2026-12-17 | §6.3: F27, la foto del registro se sube tras confirmar el código | Marcos (con IA) |
+| 2026-12-17 | §6.3: F22–F26 ya están hechas en `dev/marcos` | Marcos (con IA) |

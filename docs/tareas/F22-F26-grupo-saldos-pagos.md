@@ -336,3 +336,4 @@ importe correcto (la suma de «te deben» y «debes» cuadra con los totales de 
 |---|---|---|
 | 2026-12-17 | Primera versión: decisiones de Marcos y encargo de F22–F26 para DeepSeek | Marcos (con IA, Opus) |
 | 2026-12-17 | F22/F24: la lista de miembros y las filas de saldo muestran la foto de perfil de cada uno (petición de Marcos) | Marcos (con IA, Opus) |
+| 2026-12-17 | Hechas en `dev/marcos`: F22, F24, F25 y F23 por DeepSeek (revisadas por Opus, con pequeños arreglos: `shareOf` sin reparto); F26 por Opus porque se agotó el límite gratuito de DeepSeek. Compilan y pasan los tests; falta probarlas en el dispositivo | Marcos (con IA, Opus) |

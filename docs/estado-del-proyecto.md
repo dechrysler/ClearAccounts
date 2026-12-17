@@ -245,7 +245,7 @@ Estados: **Hecho y probado** (en el emulador contra el backend local o con tests
 | F10 | Detalle de grupo, deudas simplificadas y compartir resumen | Marcos | Hecho y probado (detalle, saldos, deudas, liquidación desde la deuda); compartir resumen con defecto menor de texto (§7) |
 | F11 | JobService periódico, «Sincronizar ahora» y notificaciones | Marcos | Notificación de gasto compartido al forzar el job: probada. **Notificación de liquidación y deslizar para sincronizar sin probar** |
 | F12 | Navegación offline completa | Marcos | Hecho y probado (modo avión + reiniciar: listas, Inicio, detalles e imágenes) |
-| F13 | Liquidaciones | Marcos | Registrar pago desde la deuda: probado («Estás al día»). **Borrar liquidación desde la app: pendiente** (§6) |
+| F13 | Liquidaciones | Marcos | Registrar pago desde la deuda: probado («Estás al día»). Borrar liquidación desde la app: hecho en **F25** (pulsación larga), sin probar en el dispositivo |
 | F14 | Foto del ticket: cámara o galería + subida | Marcos | **Hecho sin probar** |
 | F15 | Compartir la foto del ticket | Marcos | **Hecho sin probar** |
 | F16 | Inicio: resumen del mes + gráfico | Marcos | Hecho y probado (total, gráfico, últimos); **navegación de meses sin probar** |
@@ -253,14 +253,16 @@ Estados: **Hecho y probado** (en el emulador contra el backend local o con tests
 | F18 | Invitación por QR | Marcos | Mostrar el QR en el diálogo de invitar: probado. **Escanear QR con la cámara sin probar** |
 | F19 | Invitación por enlace | Marcos | Parcial: esquema propio `clearaccounts://join/123456` implementado **sin probar**; App Links `https` pendientes (necesitan despliegue) |
 | F21 | Pulido, pruebas y demo | Todos | En curso: falta ensayar la defensa y cerrar la entrega |
-| F22 | Detalle de grupo con pestañas (Gastos · Saldos · Pagos) e información del grupo con fotos de los miembros | Marcos (DeepSeek) | **Pendiente** (decidido el 17/12) |
-| F23 | Filtros en los gastos del grupo | Marcos (DeepSeek) | **Pendiente** |
-| F24 | Saldos por persona (saldo entre dos) e historial entre dos | Marcos (DeepSeek) | **Pendiente** |
-| F25 | Historial de pagos del grupo y borrar un pago propio (cierra F13) | Marcos (DeepSeek) | **Pendiente** |
-| F26 | Inicio: deudas por persona y grupo, y últimos pagos | Marcos (DeepSeek) | **Pendiente** |
+| F22 | Detalle de grupo con pestañas (Gastos · Saldos · Pagos) e información del grupo con fotos de los miembros | Marcos (DeepSeek) | **Hecho** en `dev/marcos`; sin probar en el dispositivo |
+| F23 | Filtros en los gastos del grupo | Marcos (DeepSeek) | **Hecho** en `dev/marcos`; sin probar en el dispositivo |
+| F24 | Saldos por persona (saldo entre dos) e historial entre dos | Marcos (DeepSeek) | **Hecho** en `dev/marcos`; sin probar en el dispositivo |
+| F25 | Historial de pagos del grupo y borrar un pago propio (cierra F13) | Marcos (DeepSeek) | **Hecho** en `dev/marcos`; sin probar en el dispositivo |
+| F26 | Inicio: deudas por persona y grupo, y últimos pagos | Marcos (DeepSeek) | **Hecho** en `dev/marcos`; sin probar en el dispositivo (programada por Opus: se agotó el límite gratuito de DeepSeek) |
 | F27 | Foto de perfil opcional al crear la cuenta (se sube tras confirmar el código) | Marcos (DeepSeek) | **Hecho y probado** en `dev/marcos` (17/12, móvil real contra el servidor: registro con foto → `verify` 201, `POST /api/images` 201, `PUT /api/me` 200) |
 
-**F22–F26** (17/12/2026): mejoras de la pantalla de grupo e Inicio pedidas por Marcos. Solo
+**F22–F27** (17/12/2026): mejoras de la pantalla de grupo, Inicio y registro pedidas por Marcos,
+**ya programadas en `dev/marcos`** (F22–F25 y F23 con DeepSeek revisado por Opus; F26 por Opus;
+F27 probada en un móvil real). Falta probar F22–F26 en el dispositivo (§5, puntos 18–23). Solo
 app (sin cambios en el backend ni en el esquema de SQLite). Se programan en `dev/marcos` en
 el orden F22 → F27 → F24 → F25 → F23 → F26 (F27: [encargo](tareas/F27-foto-en-registro.md)) y **solo se fusionan en `main` cuando estén probadas**:
 si no da tiempo antes de la entrega, el ZIP sale del `main` actual. Encargo:
@@ -293,16 +295,25 @@ Backend: **115 tests en verde** (`.\mvnw.cmd test`). App: tests JUnit en verde (
 16. Móvil real por USB con `adb reverse tcp:8080 tcp:8080`.
 17. Crear un gasto compartido desde la interfaz marcando «Compartido» (se probó el flujo con
     el gasto creado por API).
+18. **F22:** pestañas Gastos · Saldos · Pagos del grupo, girar la pantalla, y la información del
+    grupo (icono «i») con la foto de cada miembro, Invitar, Compartir resumen y Editar.
+19. **F23:** filtros de los gastos del grupo (búsqueda, mes, categoría, pagado por) y sus mensajes
+    de lista vacía.
+20. **F24:** pestaña Saldos (cada persona con su foto e importe, filtro) y que la suma cuadre con
+    «mi saldo»; historial entre dos y «Registrar pago» relleno que deja el saldo a 0.
+21. **F25:** pestaña Pagos con filtro por persona; borrar un pago propio con pulsación larga (y el
+    aviso con uno ajeno o sin conexión).
+22. **F26:** Inicio con «Con quién» y «Últimos pagos»; pulsar abre el historial o la pestaña Pagos.
+23. Con dos móviles: borrar un pago en uno y comprobar que desaparece en el otro al sincronizar.
 
 ## 6. No hecho / pendientes conocidos
 
 - **App contra el servidor:** probado desde un móvil real: registro con código por Gmail,
   subida de fotos, sincronizar, unirse a un grupo, crear un gasto y registrar un pago.
-- **Borrar liquidación desde la app:** el backend lo tiene (`DELETE /api/settlements/{id}`,
-  `GroupRepository.createSettlement` sí existe pero no hay borrado en la interfaz). Se hace
-  en **F25** (pulsación larga en el historial de pagos).
-- **F22–F26** (pestañas del grupo, saldos por persona, historial de pagos e Inicio): pendientes,
-  ver §4.
+- **Borrar liquidación desde la app:** hecho en **F25** (pulsación larga en la pestaña Pagos o en el
+  historial entre dos); falta probarlo en el dispositivo.
+- **F22–F26** (pestañas del grupo, saldos por persona, historial de pagos e Inicio): hechas en
+  `dev/marcos`, falta probarlas en el dispositivo y fusionarlas en `main` (§4, §5).
 - **Salir de un grupo / borrar un grupo:** fuera de alcance.
 - **App Links `https`** para el enlace de invitación (F19): necesitan el dominio desplegado.
   Mientras tanto, el enlace es `clearaccounts://join/123456` (WhatsApp no lo hace pulsable).
@@ -402,3 +413,4 @@ siguiente paso ya probado y explicarlo con el código abierto.
 | 2026-12-17 | §4, §6 y §8: F22–F26 decididas (pestañas del grupo, saldos por persona, historial de pagos, Inicio), pendientes de programar en `dev/marcos` | Marcos (con IA) |
 | 2026-12-17 | §4: F27 (foto de perfil opcional en el registro) y orden F22 → F27 → F24 → F25 → F23 → F26 | Marcos (con IA) |
 | 2026-12-17 | §3.5, §4 y §6: F27 probado en un móvil real; contra el servidor ya están probados el correo de registro, la subida de fotos por Nginx, crear gasto y registrar pago | Marcos (con IA) |
+| 2026-12-17 | §4, §5 y §6: F22–F26 hechas en `dev/marcos` (sin probar en el dispositivo; F26 la programó Opus al agotarse el límite gratuito de DeepSeek); F13 borrar pago hecho en F25; §5 puntos 18–23 para probarlas | Marcos (con IA) |

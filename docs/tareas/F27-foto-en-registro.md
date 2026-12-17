@@ -62,3 +62,4 @@ refuerza F02.
 | Fecha | Cambio | Quién |
 |---|---|---|
 | 2026-12-17 | Primera versión: foto de perfil opcional en el registro, subida tras verificar el código | Marcos (con IA, Opus) |
+| 2026-12-17 | Hecho por DeepSeek (revisado por Opus, que añadió entrar en la app si el registro se recrea con la sesión ya iniciada) y **probado** en un móvil real contra el servidor | Marcos (con IA, Opus) |
