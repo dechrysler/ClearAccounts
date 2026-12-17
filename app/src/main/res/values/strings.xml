@@ -317,4 +317,30 @@
     <string name="register_photo_remove">Quitar foto</string>
     <string name="register_photo_uploading">Subiendo la foto de perfil…</string>
     <string name="register_photo_failed">No se pudo subir la foto. Puedes ponerla desde Perfil</string>
+
+    <!-- F24: saldos por persona e historial entre dos -->
+    <string name="group_balance_filter_all">Todos</string>
+    <string name="group_balance_filter_owed">Te deben</string>
+    <string name="group_balance_filter_owe">Debes</string>
+    <string name="group_balance_filter_even">En paz</string>
+    <string-array name="group_balance_filter_options">
+        <item>@string/group_balance_filter_all</item>
+        <item>@string/group_balance_filter_owed</item>
+        <item>@string/group_balance_filter_owe</item>
+        <item>@string/group_balance_filter_even</item>
+    </string-array>
+    <string name="person_balance_positive">Te debe %1$s</string>
+    <string name="person_balance_negative">Le debes %1$s</string>
+    <string name="person_balance_zero">Estáis en paz</string>
+    <string name="pair_title">Tú y %1$s</string>
+    <string name="pair_balance_positive">%1$s te debe %2$s</string>
+    <string name="pair_balance_negative">Le debes a %1$s %2$s</string>
+    <string name="pair_history_empty">No tenéis gastos ni pagos en común</string>
+    <string name="pair_subtitle_me_paid">Pagaste tú · su parte %1$s</string>
+    <string name="pair_subtitle_other_paid">Pagó %1$s · tu parte %2$s</string>
+    <string name="pair_item_paid_you">Le pagaste</string>
+    <string name="pair_item_paid_me">Te pagó</string>
+    <string name="pair_amount_positive" translatable="false">+%1$s</string>
+    <string name="pair_amount_negative" translatable="false">-%1$s</string>
+    <string name="cd_pair_item_image">Imagen del movimiento</string>
 </resources>

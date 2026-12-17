@@ -23,4 +23,15 @@ public interface SettlementDao {
 
     /** Devuelve las liquidaciones de un grupo ordenadas por fecha descendente. */
     List<Settlement> getByGroup(long groupId);
+
+    /**
+     * Devuelve las liquidaciones de un grupo entre dos usuarios, en cualquier sentido
+     * (A paga a B o B paga a A), ordenadas por fecha descendente.
+     *
+     * @param groupId id del grupo
+     * @param userA id de uno de los dos usuarios
+     * @param userB id del otro usuario
+     * @return pagos entre ambos, del más reciente al más antiguo
+     */
+    List<Settlement> getBetween(long groupId, long userA, long userB);
 }

@@ -3,16 +3,11 @@ package es.upm.clearaccounts;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
-import android.widget.ArrayAdapter;
-import android.widget.Button;
-import android.widget.EditText;
-import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -21,24 +16,16 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 
 import com.google.android.material.appbar.MaterialToolbar;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.tabs.TabLayout;
-
-import java.util.Calendar;
-import java.util.List;
 
 import es.upm.clearaccounts.adapter.GroupAdapter;
 import es.upm.clearaccounts.data.image.ImageLoader;
 import es.upm.clearaccounts.data.model.Group;
-import es.upm.clearaccounts.data.model.Settlement;
-import es.upm.clearaccounts.data.remote.dto.SettlementRequest;
 import es.upm.clearaccounts.data.repository.GroupDetail;
 import es.upm.clearaccounts.data.repository.GroupRepository;
 import es.upm.clearaccounts.data.repository.RepositoryCallback;
 import es.upm.clearaccounts.domain.BalanceCalculator;
 import es.upm.clearaccounts.domain.Money;
-import es.upm.clearaccounts.session.SessionManager;
-import es.upm.clearaccounts.util.DateUtils;
 import es.upm.clearaccounts.util.NetworkUtils;
 
 /**
@@ -270,96 +257,16 @@ public class GroupDetailActivity extends AppCompatActivity {
      *
      * Es público porque la pestaña Saldos (GroupBalancesFragment) se lo pide a la Activity
      * con {@code ((GroupDetailActivity) requireActivity()).showSettlementDialog(transfer)}.
+     * El diálogo en sí vive en {@link SettlementDialogs}.
      */
     public void showSettlementDialog(@Nullable BalanceCalculator.Transfer suggested) {
         if (detail == null) {
             return;
         }
-        View content = getLayoutInflater().inflate(R.layout.dialog_settlement, null);
-        Spinner spFrom = content.findViewById(R.id.spSettleFrom);
-        Spinner spTo = content.findViewById(R.id.spSettleTo);
-        EditText etAmount = content.findViewById(R.id.etSettleAmount);
-        EditText etNote = content.findViewById(R.id.etSettleNote);
-
-        List<GroupDetail.Member> members = detail.getMembers();
-        ArrayAdapter<GroupDetail.Member> membersAdapter =
-                new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, members);
-        membersAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spFrom.setAdapter(membersAdapter);
-        spTo.setAdapter(membersAdapter);
-
-        long me = SessionManager.getInstance().getUserId();
-        long from = suggested != null ? suggested.getFromUserId() : me;
-        long to = suggested != null ? suggested.getToUserId() : -1;
-        for (int i = 0; i < members.size(); i++) {
-            if (members.get(i).getUserId() == from) {
-                spFrom.setSelection(i);
-            }
-            if (members.get(i).getUserId() == to || (to == -1 && members.get(i).getUserId() != me)) {
-                spTo.setSelection(i);
-                if (to == -1) {
-                    to = members.get(i).getUserId();
-                }
-            }
-        }
-        if (suggested != null) {
-            etAmount.setText(Money.toEditable(suggested.getAmountCents()));
-        }
-
-        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.settle_title)
-                .setView(content)
-                .setPositiveButton(R.string.settle_button, null)
-                .setNegativeButton(R.string.register_cancel, null)
-                .create();
-        dialog.show();
-        Button btnSave = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-        btnSave.setOnClickListener(v -> {
-            GroupDetail.Member fromMember = (GroupDetail.Member) spFrom.getSelectedItem();
-            GroupDetail.Member toMember = (GroupDetail.Member) spTo.getSelectedItem();
-            long amount = Money.parseCentsOrInvalid(etAmount.getText().toString());
-            if (amount <= 0) {
-                etAmount.setError(getString(R.string.expense_amount_invalid));
-                return;
-            }
-            if (fromMember.getUserId() == toMember.getUserId()) {
-                Toast.makeText(this, R.string.settle_same_person, Toast.LENGTH_SHORT).show();
-                return;
-            }
-            // Regla 6.6: la registra quien paga o quien cobra.
-            if (fromMember.getUserId() != me && toMember.getUserId() != me) {
-                Toast.makeText(this, R.string.settle_must_include_me, Toast.LENGTH_SHORT).show();
-                return;
-            }
-            String note = etNote.getText().toString().trim();
-            SettlementRequest request = new SettlementRequest(fromMember.getUserId(),
-                    toMember.getUserId(), amount, DateUtils.toIso(Calendar.getInstance()),
-                    note.isEmpty() ? null : note);
-            btnSave.setEnabled(false);
-            GroupRepository.getInstance(this).createSettlement(groupId, request,
-                    new RepositoryCallback<Settlement>() {
-                        @Override
-                        public void onSuccess(Settlement result) {
-                            if (isFinishing() || isDestroyed()) {
-                                return;
-                            }
-                            dialog.dismiss();
-                            Toast.makeText(GroupDetailActivity.this, R.string.settle_done,
-                                    Toast.LENGTH_SHORT).show();
-                            // El pago cambia los saldos: recargamos cabecera y pestaña visible.
-                            loadDetail();
-                            refreshVisibleTab();
-                        }
-
-                        @Override
-                        public void onError(String message) {
-                            if (isFinishing() || isDestroyed()) {
-                                return;
-                            }
-                            btnSave.setEnabled(true);
-                            Toast.makeText(GroupDetailActivity.this, message, Toast.LENGTH_LONG).show();
-                        }
-                    });
+        SettlementDialogs.show(this, groupId, detail.getMembers(), suggested, () -> {
+            // El pago cambia los saldos: recargamos cabecera y pestaña visible.
+            loadDetail();
+            refreshVisibleTab();
         });
     }
 }

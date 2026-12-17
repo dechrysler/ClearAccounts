@@ -37,6 +37,7 @@ import es.upm.clearaccounts.data.remote.dto.GroupRequest;
 import es.upm.clearaccounts.data.remote.dto.JoinGroupRequest;
 import es.upm.clearaccounts.data.remote.dto.SettlementRequest;
 import es.upm.clearaccounts.domain.BalanceCalculator;
+import es.upm.clearaccounts.domain.Money;
 import es.upm.clearaccounts.session.SessionManager;
 import retrofit2.Response;
 
@@ -168,6 +169,12 @@ public final class GroupRepository {
         for (GroupMember member : members) {
             memberIds.add(member.getUserId());
         }
+        return BalanceCalculator.balances(memberIds, expenseDataOf(groupId),
+                settlementDataOf(groupId));
+    }
+
+    /** Datos mínimos de los gastos de un grupo para BalanceCalculator (común a saldos e historial). */
+    private List<BalanceCalculator.ExpenseData> expenseDataOf(long groupId) {
         List<BalanceCalculator.ExpenseData> expenses = new ArrayList<>();
         for (Expense expense : expenseDao.getByGroup(groupId)) {
             Map<Long, Long> shares = new HashMap<>();
@@ -179,12 +186,161 @@ public final class GroupRepository {
             expenses.add(new BalanceCalculator.ExpenseData(expense.getPayerId(),
                     expense.getAmountCents(), shares));
         }
+        return expenses;
+    }
+
+    /** Datos mínimos de las liquidaciones de un grupo para BalanceCalculator. */
+    private List<BalanceCalculator.SettlementData> settlementDataOf(long groupId) {
         List<BalanceCalculator.SettlementData> settlements = new ArrayList<>();
         for (Settlement settlement : settlementDao.getByGroup(groupId)) {
             settlements.add(new BalanceCalculator.SettlementData(settlement.getFromUserId(),
                     settlement.getToUserId(), settlement.getAmountCents()));
         }
-        return BalanceCalculator.balances(memberIds, expenses, settlements);
+        return settlements;
+    }
+
+    /**
+     * Saldo directo con cada persona del grupo (F24), sin incluirme a mí.
+     * Orden: primero quien más me debe, después quien está en paz y al final a quien más le
+     * debo (amountCents descendente). Lee de SQLite en segundo plano y devuelve la lista en
+     * el hilo principal.
+     */
+    public void getPersonBalances(long groupId, RepositoryCallback<List<PersonBalance>> callback) {
+        executors.io().execute(() -> {
+            long me = SessionManager.getInstance().getUserId();
+            List<GroupDetail.Member> members = membersOf(groupId);
+            List<Long> memberIds = new ArrayList<>();
+            for (GroupDetail.Member member : members) {
+                memberIds.add(member.getUserId());
+            }
+            Map<Long, Long> pairwise = BalanceCalculator.pairwise(me, memberIds,
+                    expenseDataOf(groupId), settlementDataOf(groupId));
+            List<PersonBalance> people = new ArrayList<>();
+            for (GroupDetail.Member member : members) {
+                if (member.getUserId() == me) {
+                    continue;
+                }
+                Long amount = pairwise.get(member.getUserId());
+                people.add(new PersonBalance(groupId, null, member.getUserId(), member.getName(),
+                        member.getAvatarUrl(), amount == null ? 0L : amount));
+            }
+            // Collections.sort es estable: los empates conservan el orden por id de miembro.
+            Collections.sort(people, (a, b) -> Long.compare(b.getAmountCents(), a.getAmountCents()));
+            executors.main(() -> callback.onSuccess(people));
+        });
+    }
+
+    /**
+     * Historial entre mí y otra persona de un grupo (F24): saldo directo y, ordenados por
+     * fecha descendente (y createdAt si empatan), los gastos que crearon la deuda y los pagos
+     * entre los dos. Cada importe lleva el signo con que cuenta en el saldo, así que la suma
+     * de la lista es igual al saldo con esa persona.
+     */
+    public void getPairHistory(long groupId, long otherUserId,
+            RepositoryCallback<PairHistory> callback) {
+        executors.io().execute(() -> {
+            long me = SessionManager.getInstance().getUserId();
+            List<GroupDetail.Member> members = membersOf(groupId);
+            List<Long> memberIds = new ArrayList<>();
+            String otherName = appContext.getString(R.string.unknown_user);
+            for (GroupDetail.Member member : members) {
+                memberIds.add(member.getUserId());
+                if (member.getUserId() == otherUserId) {
+                    otherName = member.getName();
+                }
+            }
+            Map<Long, Long> pairwise = BalanceCalculator.pairwise(me, memberIds,
+                    expenseDataOf(groupId), settlementDataOf(groupId));
+            Long balance = pairwise.get(otherUserId);
+
+            // Iconos de las categorías para los gastos que no tienen foto de ticket.
+            Map<Long, Category> categories = new HashMap<>();
+            for (Category category : categoryDao.getAll()) {
+                categories.put(category.getId(), category);
+            }
+            List<TimedItem> timedItems = new ArrayList<>();
+            for (Expense expense : expenseDao.getByGroup(groupId)) {
+                long otherShare = shareOf(expense, otherUserId);
+                long myShare = shareOf(expense, me);
+                if (expense.getPayerId() == me && otherShare > 0) {
+                    // Pagué yo: el otro me debe su parte (+).
+                    String image = expenseImage(expense, categories);
+                    PairHistory.Item item = new PairHistory.Item(PairHistory.Type.EXPENSE,
+                            expense.getId(), expense.getDate(), expense.getConcept(),
+                            appContext.getString(R.string.pair_subtitle_me_paid,
+                                    Money.format(otherShare)),
+                            otherShare, expense.getCreatedBy() == me, image);
+                    timedItems.add(new TimedItem(item, expense.getCreatedAt()));
+                } else if (expense.getPayerId() == otherUserId && myShare > 0) {
+                    // Pagó el otro: le debo mi parte (-).
+                    String image = expenseImage(expense, categories);
+                    PairHistory.Item item = new PairHistory.Item(PairHistory.Type.EXPENSE,
+                            expense.getId(), expense.getDate(), expense.getConcept(),
+                            appContext.getString(R.string.pair_subtitle_other_paid, otherName,
+                                    Money.format(myShare)),
+                            -myShare, expense.getCreatedBy() == me, image);
+                    timedItems.add(new TimedItem(item, expense.getCreatedAt()));
+                }
+            }
+            for (Settlement settlement : settlementDao.getBetween(groupId, me, otherUserId)) {
+                boolean iPaid = settlement.getFromUserId() == me;
+                // Pago mío al otro: + (reduce lo que debo); del otro a mí: - (reduce lo que me debe).
+                long amount = iPaid ? settlement.getAmountCents() : -settlement.getAmountCents();
+                String title = appContext.getString(iPaid ? R.string.pair_item_paid_you
+                        : R.string.pair_item_paid_me);
+                String note = settlement.getNote() != null ? settlement.getNote() : "";
+                PairHistory.Item item = new PairHistory.Item(PairHistory.Type.SETTLEMENT,
+                        settlement.getId(), settlement.getDate(), title, note, amount,
+                        settlement.getCreatedBy() == me, null);
+                timedItems.add(new TimedItem(item, settlement.getCreatedAt()));
+            }
+            // Más reciente primero; si dos movimientos son del mismo día, por createdAt.
+            Collections.sort(timedItems, (a, b) -> {
+                int byDate = b.item.getDate().compareTo(a.item.getDate());
+                return byDate != 0 ? byDate : Long.compare(b.createdAt, a.createdAt);
+            });
+            List<PairHistory.Item> items = new ArrayList<>();
+            for (TimedItem timed : timedItems) {
+                items.add(timed.item);
+            }
+            PairHistory history = new PairHistory(otherName,
+                    balance == null ? 0L : balance, items);
+            executors.main(() -> callback.onSuccess(history));
+        });
+    }
+
+    /** Imagen de un gasto: foto del ticket o, si no tiene, icono de su categoría. */
+    @Nullable
+    private String expenseImage(Expense expense, Map<Long, Category> categories) {
+        if (expense.getReceiptUrl() != null) {
+            return expense.getReceiptUrl();
+        }
+        Category category = categories.get(expense.getCategoryId());
+        return category != null ? category.getIconUrl() : null;
+    }
+
+    /** Parte de un usuario en un gasto (0 si no participa). */
+    private static long shareOf(Expense expense, long userId) {
+        if (expense.getSplits() == null) {
+            return 0L;
+        }
+        for (ExpenseSplit split : expense.getSplits()) {
+            if (split.getUserId() == userId) {
+                return split.getAmountCents();
+            }
+        }
+        return 0L;
+    }
+
+    /** Movimiento del historial con su fecha de creación para desempatar el orden. */
+    private static final class TimedItem {
+        final PairHistory.Item item;
+        final long createdAt;
+
+        TimedItem(PairHistory.Item item, long createdAt) {
+            this.item = item;
+            this.createdAt = createdAt;
+        }
     }
 
     /**
