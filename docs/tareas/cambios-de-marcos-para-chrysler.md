@@ -191,6 +191,13 @@ confirmar el código (antes no había sesión para subirla). Se conserva tu dise
 `RegisterActivity` ni `activity_register.xml` hasta que se fusione. Detalle en
 [`F27-foto-en-registro.md`](F27-foto-en-registro.md).
 
+**F28, B09 y F29 (tu formulario de grupo y el backend):** `GroupFormActivity` en modo edición
+tendrá sus propios textos («Editar grupo», «Guardar cambios») y se podrá quitar la foto del
+grupo. Además, el creador podrá nombrar un **copropietario** que también edita el grupo: eso
+toca el backend (`ExpenseGroup`, `GroupService`, endpoint nuevo), el modelo `Group`, SQLite
+(versión 2) y `GroupInfoActivity`. No toques esos archivos hasta que se fusione. Detalle en
+[`F28-B09-F29-editar-grupo-y-copropietario.md`](F28-B09-F29-editar-grupo-y-copropietario.md).
+
 ## 7. Historial de cambios
 
 | Fecha | Cambio | Quién |
@@ -203,3 +210,4 @@ confirmar el código (antes no había sesión para subirla). Se conserva tu dise
 | 2026-12-17 | §6.3: aviso de F22–F26 (pestañas del grupo, saldos por persona, historial de pagos, Inicio) y archivos que no hay que tocar | Marcos (con IA) |
 | 2026-12-17 | §6.3: F27, la foto del registro se sube tras confirmar el código | Marcos (con IA) |
 | 2026-12-17 | §6.3: F22–F26 ya están hechas en `dev/marcos` | Marcos (con IA) |
+| 2026-12-17 | §6.3: aviso de F28, B09 y F29 (formulario de grupo, copropietario) y archivos que no hay que tocar | Marcos (con IA) |

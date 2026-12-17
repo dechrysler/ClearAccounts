@@ -165,7 +165,7 @@ Patrón de la sesión 8b ampliado con red: **Modelo → Contract → DbHelper �
 - Los DAOs usan `ContentValues`, `insertWithOnConflict(…, CONFLICT_REPLACE)` para guardar lo que llega del servidor, `query` con selección y argumentos (`"_id = ?"`), `Cursor` en try-with-resources y `getColumnIndexOrThrow`.
 - Si del servidor llega algo con `deleted: true`, se borra la fila local.
 - Al sincronizar, todo se guarda en una transacción (`beginTransaction` / `setTransactionSuccessful` / `endTransaction`).
-- **Migraciones**: como SQLite es solo una caché del servidor, al subir `DATABASE_VERSION` se borran y recrean las tablas y se fuerza una sincronización completa (no se pierde nada). Es una diferencia consciente con la sesión 8b (allí se usa `ALTER TABLE` porque los datos solo existen en el móvil) y hay que saber explicarla.
+- **Migraciones**: como SQLite es solo una caché del servidor, al subir `DATABASE_VERSION` se borran y recrean las tablas y se fuerza una sincronización completa (no se pierde nada). **Ojo (17/12/2026):** hasta F29, `onUpgrade` recreaba las tablas pero no reiniciaba `lastServerTime`, así que la sincronización siguiente solo habría traído lo cambiado y los datos antiguos se habrían perdido en el móvil. F29 sube la versión a 2 (columna `co_owner_id` en grupos) y arregla esto: `onUpgrade` también borra `lastServerTime` de `sync_prefs`. Es una diferencia consciente con la sesión 8b (allí se usa `ALTER TABLE` porque los datos solo existen en el móvil) y hay que saber explicarla.
 - `SharedPreferences` (sesión 8a, siempre con `apply()`):
   - `session_prefs`: token cifrado (`encrypted_token`) e id de usuario; solo se escribe si se marcó «Mantener sesión iniciada». Está excluido de la copia de seguridad automática (`backup_rules.xml`).
   - `sync_prefs`: `lastServerTime` y hora de la última sincronización.
@@ -278,3 +278,4 @@ Carpeta `backend/` de este repo (no entra en el ZIP de la entrega). Lo decide y 
 | 2026-12-17 | §13: la BD del servidor ya tiene datos reales y la app apunta al servidor por defecto (quitadas las frases de «aún en local») | Marcos (con IA) |
 | 2026-12-17 | §4: clases nuevas de F22–F26 (pestañas del grupo, GroupInfoActivity, PairHistoryActivity, adaptadores y `BalanceCalculator.pairwise`); §14: decisiones de pestañas con `replace`, saldo entre dos y cálculo en la app | Marcos (con IA) |
 | 2026-12-17 | §4: las clases de F22–F26 ya están programadas (y los métodos nuevos de `GroupRepository`) | Marcos (con IA) |
+| 2026-12-17 | §8: la migración de SQLite debe reiniciar `lastServerTime` (no lo hacía); F29 lo arregla al pasar a la versión 2 por el copropietario | Marcos (con IA) |

@@ -106,8 +106,8 @@ Con Login (1) + Inserción/edición (1) + Fragments (1) + SQLite (2) ya se llega
 - Pulsar una fila → GroupDetailActivity.
 
 ### 4.9 GroupFormActivity (crear / editar) — F08
-- Imagen del grupo (cámara o galería), nombre (2–40 caracteres) y tipo (Viaje, Pareja, Casa, Amigos, Otro).
-- En edición (solo el creador) muestra el código de invitación con los botones Compartir código, Mostrar QR (F18) y Copiar enlace (F19).
+- Imagen del grupo **opcional** (cámara o galería; se puede **quitar**, F28), nombre (2–40 caracteres) y tipo (Viaje, Pareja, Casa, Amigos, Otro).
+- **En edición** (creador o copropietario, F28/F29) el formulario tiene sus propios textos: título «Editar grupo» y botón «Guardar cambios» (al crear: «Nuevo grupo» y «Crear grupo»). El código de invitación, el QR y el enlace están en la información del grupo (§4.10.1).
 
 ### 4.10 GroupDetailActivity — F10, F13, F22–F25
 > **F22–F26, decidido y programado el 17/12/2026** (encargo en [`tareas/F22-F26-grupo-saldos-pagos.md`](tareas/F22-F26-grupo-saldos-pagos.md)), en `dev/marcos` y pendiente de probar en el dispositivo. Antes, la pantalla era una sola lista: cabecera (imagen, saldo, deudas simplificadas y botones Añadir gasto, Registrar pago, Invitar, Compartir resumen y Editar) y los gastos del grupo sin filtros.
@@ -123,7 +123,8 @@ Con Login (1) + Inserción/edición (1) + Fragments (1) + SQLite (2) ya se llega
 ### 4.10.1 GroupInfoActivity — F22
 - Imagen, nombre, tipo y «N miembros · X € en total».
 - **Miembros**: la **foto de perfil** de cada uno (descargada con `ImageLoader`, se ve también sin conexión; si no tiene, el icono de persona) y su nombre («Tú» para mí), marcando al creador. Las filas de saldos por persona (pestaña Saldos e Inicio) llevan la misma foto.
-- Código de invitación y botones **Invitar** (código / QR / enlace), **Compartir resumen** (texto, 6.10) y **Editar grupo** (solo el creador; abre GroupFormActivity). Salen del detalle del grupo.
+- Código de invitación y botones **Invitar** (código / QR / enlace), **Compartir resumen** (texto, 6.10) y **Editar grupo** (creador o copropietario; abre GroupFormActivity). Salen del detalle del grupo.
+- **Copropietario (F29):** el miembro nombrado lleva la marca «Copropietario». Solo **el creador**, al pulsar la fila de otro miembro, puede «Nombrar copropietario» (sustituye al anterior si lo había) o «Quitar como copropietario». Necesita conexión. Ver 6.7.
 
 ### 4.10.2 PairHistoryActivity (historial entre dos) — F24, F25
 - Título «Tú y Ana» y el saldo entre los dos en grande («Ana te debe 20,00 €»).
@@ -217,7 +218,8 @@ Lo calcula la app con los datos locales (`BalanceCalculator`, con tests JUnit); 
 |---|---|
 | Ver y añadir gastos de un grupo | Cualquier miembro |
 | Editar o borrar un gasto | Solo su creador |
-| Editar un grupo (nombre, tipo, imagen) | Solo el creador del grupo |
+| Editar un grupo (nombre, tipo, imagen) | El creador o el copropietario (F29) |
+| Nombrar, cambiar o quitar el copropietario (como mucho uno por grupo, entre los miembros) | Solo el creador (F29) |
 | Registrar una liquidación | Quien paga o quien cobra |
 | Borrar una liquidación | Solo quien la registró |
 | Unirse a un grupo | Cualquiera con el código |
@@ -318,6 +320,9 @@ Una funcionalidad = una petición al agente = un Pull Request. Usad el ID en las
 | F24 | Saldos por persona (saldo entre dos, 6.5) e historial entre dos | Marcos (DeepSeek) | Hecho en `dev/marcos`; sin probar en el dispositivo | F22 | Alta | Tests de `BalanceCalculator.pairwise` en verde; la suma de los saldos por persona es mi saldo |
 | F25 | Historial de pagos del grupo y borrar un pago propio | Marcos (DeepSeek) | Hecho en `dev/marcos`; sin probar en el dispositivo | F22, F24, B06 | Alta | Se ven todos los pagos con filtro por persona; borrar uno propio recalcula los saldos |
 | F26 | Inicio: deudas por persona y grupo, y últimos pagos | Marcos (Opus) | Hecho en `dev/marcos`; sin probar en el dispositivo | F24, F25 | Media | Cada persona con su grupo e importe; pulsar abre el historial entre dos |
+| F28 | Editar grupo con sus propios textos y quitar la foto del grupo ([encargo](tareas/F28-B09-F29-editar-grupo-y-copropietario.md)) | Marcos (Sonnet) | Pendiente | F08 | Alta | En edición: «Editar grupo» y «Guardar cambios»; la foto se puede quitar |
+| B09 | Backend: copropietario del grupo (`co_owner_id`, `PUT /api/groups/{id}/co-owner`) | Marcos (Sonnet) | Pendiente | B05 | Alta | Tests en verde; el copropietario puede editar el grupo; desplegado |
+| F29 | App: nombrar o quitar copropietario y que pueda editar el grupo (+ arreglo del `since` al migrar SQLite) | Marcos (Sonnet) | Pendiente | F22, B09 | Alta | El creador lo nombra en la información del grupo; el copropietario edita; no se pierden datos al actualizar |
 | F27 | Foto de perfil opcional al crear la cuenta ([encargo](tareas/F27-foto-en-registro.md)) | Marcos (DeepSeek) | Hecho y probado en un móvil real (`dev/marcos`) | F02, F17 | Alta | Registrarse con foto (cámara o galería) la deja en el perfil; sin foto, igual que antes |
 | F21 | Pulido, pruebas y demo | Todos | En curso | Todo | Final | Guion de la demo ensayado |
 
@@ -349,6 +354,7 @@ Para forzar el JobService sin esperar 15 min: `adb shell cmd jobscheduler run -f
 ## 11. Pendientes
 
 - **App contra el servidor (B08):** el backend está desplegado en `https://api-clearaccounts.marcoszhou.dev` y la app apunta ahí por defecto (`clearaccounts.backend=prod`); falta probar el flujo completo de la app contra el servidor.
+- **F28, B09 y F29** (editar grupo con sus textos y quitar la foto; copropietario): decididos el 17/12/2026; B09 cambia el backend (columna nueva con `null`) y hay que desplegarlo antes de publicar la app con F29. Encargo en [`tareas/F28-B09-F29-editar-grupo-y-copropietario.md`](tareas/F28-B09-F29-editar-grupo-y-copropietario.md).
 - **App Links `https`** del enlace de invitación (F19); mientras tanto, solo `clearaccounts://join/…`.
 - **F22–F26** (pantalla de grupo con pestañas, saldos por persona, historial de pagos e Inicio): hechas en `dev/marcos` el 17/12/2026 (sin cambios en el backend), falta probarlas en el dispositivo y fusionarlas en `main`; encargo en [`tareas/F22-F26-grupo-saldos-pagos.md`](tareas/F22-F26-grupo-saldos-pagos.md).
 - Probar en dispositivo lo marcado como «hecho sin probar» en [`estado-del-proyecto.md` §5](estado-del-proyecto.md#5-hecho-pero-no-probado-probar-antes-de-la-demo).
@@ -372,3 +378,4 @@ Versión mejorada del PDF «Clear Balance — Plan de desarrollo» (la app se ll
 | 2026-12-17 | F22–F26 decididas: §4.4 Inicio con deudas por persona y últimos pagos; §4.10 detalle de grupo con pestañas Gastos · Saldos · Pagos, §4.10.1 GroupInfoActivity y §4.10.2 PairHistoryActivity; §5 navegación; §6.5 «Saldo entre dos personas»; §6.6 borrar e historial de pagos; §8 y §11 | Marcos (con IA) |
 | 2026-12-17 | §4.2 y §8: F27, la foto de perfil opcional del registro se sube tras confirmar el código (ya estaba pedida pero no programada) | Marcos (con IA) |
 | 2026-12-17 | §4.10 y §8: F22–F26 hechas en `dev/marcos` (sin probar en el dispositivo; F26 la programó Opus), F27 probada en un móvil real, F13 borrar pago hecho en F25; §11 al día | Marcos (con IA) |
+| 2026-12-17 | §4.9, §4.10.1, §6.7, §8 y §11: F28 (textos de editar grupo y quitar la foto), B09 y F29 (copropietario: puede editar el grupo; solo el creador lo nombra o lo quita) | Marcos (con IA) |

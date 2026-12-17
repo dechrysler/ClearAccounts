@@ -260,6 +260,15 @@ Estados: **Hecho y probado** (en el emulador contra el backend local o con tests
 | F26 | Inicio: deudas por persona y grupo, y últimos pagos | Marcos (DeepSeek) | **Hecho** en `dev/marcos`; sin probar en el dispositivo (programada por Opus: se agotó el límite gratuito de DeepSeek) |
 | F27 | Foto de perfil opcional al crear la cuenta (se sube tras confirmar el código) | Marcos (DeepSeek) | **Hecho y probado** en `dev/marcos` (17/12, móvil real contra el servidor: registro con foto → `verify` 201, `POST /api/images` 201, `PUT /api/me` 200) |
 
+| F28 | Editar grupo con sus propios textos y quitar la foto del grupo | Marcos (Sonnet) | **Pendiente** (al editar, el botón decía «Crear grupo») |
+| B09 | Backend: copropietario del grupo (`co_owner_id` nullable, `PUT /api/groups/{id}/co-owner`) | Marcos (Sonnet) | **Pendiente**; hay que desplegarlo en el servidor antes de publicar F29 |
+| F29 | App: nombrar o quitar copropietario, que pueda editar el grupo, y arreglo del `since` al migrar SQLite | Marcos (Sonnet) | **Pendiente** |
+
+**F28, B09 y F29** (17/12/2026): pedidos por Marcos tras probar F22. Orden F28 → B09 → F29;
+encargo en [`tareas/F28-B09-F29-editar-grupo-y-copropietario.md`](tareas/F28-B09-F29-editar-grupo-y-copropietario.md).
+B09 es el primer cambio del backend desde el despliegue: columna nueva con `null` (regla de
+[`backend-guia.md` §9.1](backend-guia.md#91-cambiar-el-backend-sin-romper-el-servidor)).
+
 **F22–F27** (17/12/2026): mejoras de la pantalla de grupo, Inicio y registro pedidas por Marcos,
 **ya programadas en `dev/marcos`** (F22–F25 y F23 con DeepSeek revisado por Opus; F26 por Opus;
 F27 probada en un móvil real). Falta probar F22–F26 en el dispositivo (§5, puntos 18–23). Solo
@@ -414,3 +423,4 @@ siguiente paso ya probado y explicarlo con el código abierto.
 | 2026-12-17 | §4: F27 (foto de perfil opcional en el registro) y orden F22 → F27 → F24 → F25 → F23 → F26 | Marcos (con IA) |
 | 2026-12-17 | §3.5, §4 y §6: F27 probado en un móvil real; contra el servidor ya están probados el correo de registro, la subida de fotos por Nginx, crear gasto y registrar pago | Marcos (con IA) |
 | 2026-12-17 | §4, §5 y §6: F22–F26 hechas en `dev/marcos` (sin probar en el dispositivo; F26 la programó Opus al agotarse el límite gratuito de DeepSeek); F13 borrar pago hecho en F25; §5 puntos 18–23 para probarlas | Marcos (con IA) |
+| 2026-12-17 | §4: F28, B09 y F29 decididos (editar grupo con sus textos, quitar la foto, copropietario); B09 es el primer cambio del backend desde el despliegue | Marcos (con IA) |
