@@ -11,8 +11,8 @@
 
 - **Qué es:** app Android (Java + XML) para registrar gastos personales y dividir gastos en
   grupos, con backend propio **Spring Boot + PostgreSQL** en `backend/`.
-- **Qué hay hecho:** backend **B01–B07** (todo menos el despliegue B08), con **115 tests en
-  verde**; app Android con todas las pantallas y funcionalidades **F01–F19** implementadas.
+- **Qué hay hecho:** backend **B01–B08**, con **115 tests en verde**, y desplegado en
+  **https://api-clearaccounts.marcoszhou.dev** (§3.5); app Android con todas las pantallas y funcionalidades **F01–F19** implementadas.
   Los tests unitarios de la app (dinero, repartos, saldos, JSON) están en verde.
 - **Qué está probado en emulador (Pixel 10 Pro XL, Android 17)** contra el backend local:
   registro con código por correo, «Mantener sesión», gasto personal con foto de lista,
@@ -25,12 +25,12 @@
   grupo e imagen de grupo, cambiar nombre/foto de perfil, notificación de liquidación,
   filtros y búsqueda de gastos, navegación de meses en Inicio, deslizar para sincronizar,
   cerrar sesión, girar la pantalla en formularios y móvil real por USB. Lista completa en §5.
-- **Qué falta:** desplegar el backend (B08), enlace `https` de invitación (F19), borrar
+- **Qué falta:** que la app apunte al servidor (de momento no, por decisión), enlace `https` de invitación (F19), borrar
   liquidación desde la app, salir de un grupo, y la entrega en Moodle (ZIP + presentación).
-- **Decisión nueva (17/12):** de momento el backend **solo corre en local** con Docker en el
-  PC de cada uno. El despliegue en el servidor de Marcos queda **pendiente** para más
-  adelante; la app está lista para apuntar a `10.0.2.2` (emulador) o `localhost`
-  (móvil USB con `adb reverse`).
+- **Backend (17/12):** corre en local con Docker en el PC de cada uno **y** está desplegado
+  en el servidor de Marcos (B08, §3.5). **La app sigue apuntando al backend local** por
+  defecto (`10.0.2.2` en el emulador o `localhost` con `adb reverse`); para usar el servidor
+  basta cambiar `clearaccounts.apiBaseUrl` en `local.properties`.
 
 ## 2. Moodle: requisitos, entrega y defensa
 
@@ -109,8 +109,8 @@ vuelve a ejecutar `docker compose up -d`. Comandos del día a día:
 
 > **Aviso:** en el `docker-compose.yml` local las imágenes subidas (`/app/uploads` del
 > contenedor) no están en un volumen, así que se pierden al recrear el contenedor
-> (`docker compose up -d --build backend`). Es aceptable en local; el volumen entra con el
-> despliegue (B08, pendiente). Las categorías se vuelven a sembrar al arrancar.
+> (`docker compose up -d --build backend`). Es aceptable en local; en el servidor
+> (`docker-compose.prod.yml`, §3.5) sí hay volumen `uploads`. Las categorías se vuelven a sembrar al arrancar.
 
 ### 3.2 App Android en el emulador
 
@@ -156,6 +156,42 @@ adb shell cmd jobscheduler run -f es.upm.clearaccounts 1001
 «Sincronizar ahora». En la app, «Sincronizar ahora» está en Perfil y deslizar hacia abajo en
 Inicio, Gastos y Grupos.
 
+### 3.5 Backend desplegado en el servidor (B08)
+
+Desde el 17/12/2026 el backend también corre en el servidor casero de Marcos y es accesible
+desde Internet en **https://api-clearaccounts.marcoszhou.dev** (comprobar con
+`/api/health`, que devuelve `{"status":"ok"}`). Detalle y comandos en
+[`backend-guia.md` §9](backend-guia.md#9-despliegue-en-el-servidor-b08).
+
+- **Camino de una petición:** Cloudflare (CNAME con proxy) → Cloudflare Tunnel `homelab` →
+  Nginx en Docker (certificado wildcard `*.marcoszhou.dev` que ya existía) → contenedor
+  `clearaccounts-backend:8080` por la red Docker `proxy`. No se ha abierto ningún puerto.
+- **Docker:** `backend/docker-compose.prod.yml` (proyecto `clearaccounts`): PostgreSQL y
+  backend **sin puertos publicados**, volúmenes `pgdata` (datos) y `uploads` (imágenes),
+  Swagger apagado (`SWAGGER_ENABLED=false`) y sin Mailpit.
+- **Correo:** SMTP de Gmail con autenticación (`MAIL_USERNAME`, `MAIL_PASSWORD` = contraseña
+  de aplicación, SSL en el puerto 465). En local no cambia nada: sigue Mailpit.
+- **En el servidor:** código en `/home/marcos/apps/web/clearaccounts` (rama `dev/marcos`;
+  pasar a `main` cuando se fusione), secretos solo en `backend/.env` del servidor (permisos
+  600, excluido de git), Nginx en `~/infra/web/nginx/conf.d/clearaccounts.conf`, rewrite
+  de AdGuard para que en la LAN resuelva directo al servidor.
+- **Desarrollo frente a producción:** cada uno sigue desarrollando y probando el backend en
+  local (§3.1); el servidor solo lo actualiza Marcos. Reglas para no romperlo (columnas
+  nuevas con `null` o valor por defecto, variables de entorno en los dos compose) en
+  [`backend-guia.md` §9.1](backend-guia.md#91-cambiar-el-backend-sin-romper-el-servidor).
+- **Actualizar:** `git pull` y, en `backend/`,
+  `docker compose -f docker-compose.prod.yml up -d --build`.
+- **Probado (17/12):** `/api/health` → 200 desde este PC y desde un móvil real **con datos
+  móviles** (fuera de la red de casa); imágenes de categorías servidas; Swagger → 404;
+  `POST /api/auth/register` → 202 sin errores de SMTP en el log.
+- **No probado:** que el correo con el código llegue de verdad; la app completa contra el
+  servidor (registro, sync, subida de fotos a través de Nginx con `client_max_body_size 8m`).
+- **La app NO apunta aquí todavía.** Para probarlo en un móvil:
+  `clearaccounts.apiBaseUrl=https://api-clearaccounts.marcoszhou.dev/` en `local.properties`
+  y recompilar. Al ser HTTPS no hay que tocar `network_security_config.xml`.
+- **Pendiente de seguridad (Marcos):** rotar la contraseña de aplicación de Gmail y
+  actualizarla en el `backend/.env` del servidor y en la configuración de `mailform`.
+
 ## 4. Funcionalidades y estado
 
 IDs según [especificación §8](especificacion-funcional.md#8-mapa-de-funcionalidades).
@@ -171,7 +207,7 @@ Estados: **Hecho y probado** (en el emulador contra el backend local o con tests
 | B05 | Backend: grupos y unirse con código | ivan | Hecho y probado |
 | B06 | Backend: liquidaciones | Marcos | Hecho y probado (backend; borrar desde la app pendiente, §6) |
 | B07 | Backend: `GET /api/sync?since=` y `PUT /api/me` | Marcos | Hecho y probado |
-| B08 | Backend: despliegue en servidor con HTTPS | Marcos | **Pendiente** (aplazado; de momento solo local) |
+| B08 | Backend: despliegue en servidor con HTTPS | Marcos | Hecho (17/12): `https://api-clearaccounts.marcoszhou.dev`, probado `/api/health` desde un móvil con datos móviles; la app aún no apunta ahí (§3.5) |
 | F01 | Base común (proyecto, modelos, SQLite, Retrofit, imágenes, navegación, tema) | ivan (F01.1–F01.5) y chrysler (F01.6–F01.7) | Hecho y probado (F01.8 opcional no hecho) |
 | F02 | Login, registro con código y sesión persistente | chrysler (pantallas) + Marcos (integración 16/12) | Hecho y probado (registro, código, «Mantener sesión»); cerrar sesión sin probar |
 | F03 | Sincronización manual a SQLite | Marcos | Hecho y probado (al abrir, deslizar y «Sincronizar ahora») |
@@ -223,8 +259,9 @@ Backend: **115 tests en verde** (`.\mvnw.cmd test`). App: tests JUnit en verde (
 
 ## 6. No hecho / pendientes conocidos
 
-- **B08 (despliegue):** servidor de Marcos con HTTPS, SMTP real, volumen de `uploads` en
-  compose, `SWAGGER_ENABLED=false`. **Aplazado.**
+- **App contra el servidor:** la app no apunta todavía a `https://api-clearaccounts.marcoszhou.dev`
+  (decisión de Marcos); falta probar el flujo completo de la app contra el servidor y
+  confirmar que el correo de registro llega por Gmail.
 - **Borrar liquidación desde la app:** el backend lo tiene (`DELETE /api/settlements/{id}`,
   `GroupRepository.createSettlement` sí existe pero no hay borrado en la interfaz).
 - **Salir de un grupo / borrar un grupo:** fuera de alcance.
@@ -308,12 +345,14 @@ siguiente paso ya probado y explicarlo con el código abierto.
 ## 11. Próximos pasos
 
 1. **Inmediato (antes de la entrega):** probar §5 y corregir lo que falle; fusionar a `main`.
-2. **Después de la entrega (si se retoma):** B08 (despliegue con HTTPS, SMTP real, volumen de
-   `uploads`, `SWAGGER_ENABLED=false`), App Links `https` (F19), borrar liquidación desde la
-   app, corregir los defectos menores de §7.
+2. **Después de la entrega (si se retoma):** apuntar la app al servidor (B08 ya desplegado,
+   §3.5) y quitar la excepción de HTTP sin cifrar, App Links `https` (F19), borrar
+   liquidación desde la app, corregir los defectos menores de §7.
 
 ## 12. Historial de cambios
 
 | Fecha | Cambio | Quién |
 |---|---|---|
 | 2026-12-17 | Primera versión: estado del proyecto a 17/12/2026 (estado por funcionalidad, arranque en local, hecho/no probado, rúbrica → clases, guion de demo y checklist de entrega) | Marcos (con IA) |
+| 2026-12-17 | B08 hecho: nueva §3.5 (backend en `https://api-clearaccounts.marcoszhou.dev`, qué está probado y qué no); resumen, tabla de estado, pendientes y próximos pasos actualizados; la app sigue en local | Marcos (con IA) |
+| 2026-12-17 | §3.5: enlace a las reglas de desarrollo frente a producción (`backend-guia.md` §9.1) | Marcos (con IA) |

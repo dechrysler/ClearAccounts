@@ -24,7 +24,7 @@ Proyecto de la asignatura *Programming for Mobile Devices* (UPM, curso 2026-27) 
 3. Abre la carpeta en Android Studio.
 4. En `local.properties` (no se sube a git) añade la URL del backend: `clearaccounts.apiBaseUrl=http://10.0.2.2:8080/` (ya es el valor por defecto para el emulador). Para un móvil real por USB: `http://localhost:8080/` y `adb reverse tcp:8080 tcp:8080`.
 5. Compila: `.\gradlew.bat assembleDebug`.
-6. **Backend en local** (Docker Desktop abierto; de momento solo corre así, el despliegue B08 está pendiente):
+6. **Backend en local** (Docker Desktop abierto). La app apunta aquí por defecto:
    ```powershell
    cd backend
    Copy-Item .env.example .env      # rellena DB_PASSWORD y JWT_SECRET
@@ -32,14 +32,16 @@ Proyecto de la asignatura *Programming for Mobile Devices* (UPM, curso 2026-27) 
    ```
    Comprueba `http://localhost:8080/api/health`, Swagger en `http://localhost:8080/swagger-ui.html` y el correo de registro en Mailpit (`http://localhost:8025`). En Android 17, acepta el permiso de red local.
 
-Más detalle (tests, móvil real, forzar el JobService) en [estado-del-proyecto.md §3](docs/estado-del-proyecto.md#3-cómo-arrancar-todo-en-local).
+El backend también está desplegado en **https://api-clearaccounts.marcoszhou.dev** (B08), aunque la app todavía no apunta ahí: para probarlo, pon `clearaccounts.apiBaseUrl=https://api-clearaccounts.marcoszhou.dev/` en `local.properties`.
+
+Más detalle (tests, móvil real, forzar el JobService, servidor) en [estado-del-proyecto.md §3](docs/estado-del-proyecto.md#3-cómo-arrancar-todo-en-local).
 
 ## Estructura
 
 | Carpeta | Contenido |
 |---|---|
 | `app/` | App Android (Java + XML) |
-| `backend/` | Backend Spring Boot + PostgreSQL (B01–B07 en local con Docker; despliegue B08 pendiente) |
+| `backend/` | Backend Spring Boot + PostgreSQL (B01–B07; en local con Docker y desplegado en el servidor, B08) |
 | `docs/` | Documentación viva del proyecto |
 | `.agents/skills/` | Skills para los agentes (copia en `.claude/skills/`) |
 | `.githooks/`, `scripts/` | Hooks de git compartidos y scripts de ayuda |

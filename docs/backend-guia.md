@@ -9,9 +9,9 @@ defender el código. No sustituye a la documentación del contrato
 > Estado (17/12/2026): cubre lo hecho hasta **B07**: registro con código por correo, login,
 > `GET /api/me` y `PUT /api/me`, logout (sin tabla de sesiones), categorías e imágenes, gastos,
 > grupos y unirse con código, liquidaciones y `GET /api/sync?since=`, todo con JWT validado por
-> Spring Security. **115 tests en verde**. El despliegue (B08) está **pendiente**: de momento el
-> backend solo corre en local con Docker en el PC de cada uno (ver
-> [`estado-del-proyecto.md`](estado-del-proyecto.md) §3).
+> Spring Security. **115 tests en verde**. Se arranca en local con Docker (ver
+> [`estado-del-proyecto.md`](estado-del-proyecto.md) §3) y está **desplegado** en
+> `https://api-clearaccounts.marcoszhou.dev` (B08, §9).
 >
 > El detalle de las rutas, el JSON y los errores de B03–B07 está en el contrato
 > [`modelo-datos-y-api.md`](modelo-datos-y-api.md) §5–§6; las secciones §1–§8 de esta guía
@@ -197,8 +197,9 @@ No hay tabla `sessions`: el JWT no se guarda en el servidor, se valida con su fi
 - Una pendiente **agotada** (5 fallos, código caducado o más de 3 reenvíos) no se borra:
   queda en la tabla, responde `CODE_EXPIRED` y conserva `last_sent_at`. Las pendientes
   abandonadas tampoco se limpian: se quedan en la tabla (aceptado en este proyecto).
-- Hasta el despliegue (B08) no se escribe código para filas antiguas: si una entidad
-  cambia de forma incompatible, se recrea la BD local con `docker compose down -v`.
+- Desde el despliegue (B08, 17/12/2026) **sí hay filas antiguas** en el servidor: las
+  columnas nuevas admiten `null` o llevan valor por defecto (ver §9.1). La BD local se
+  puede seguir recreando con `docker compose down -v`.
 
 ## 3. Flujos paso a paso
 
@@ -418,7 +419,8 @@ docker exec -it clearaccounts-postgres psql -U clearaccounts `
 
 Si cambia la forma de una entidad y la base de datos local se queja (`ddl-auto=update`
 solo añade, nunca borra ni cambia columnas), recrea la BD local: `docker compose down -v`
-y `docker compose up -d` (borra los datos de prueba).
+y `docker compose up -d` (borra los datos de prueba). **En el servidor no se puede hacer
+eso** (tiene datos reales): ver §9.1 antes de cambiar una entidad.
 
 Borrar un usuario de prueba:
 
@@ -552,6 +554,109 @@ ejecutar la versión vieja.
 El login con 72 «ñ» no necesitaba cambios: BCrypt no lanza error al **comparar** (devuelve
 «no coincide»), así que responde 401 `BAD_CREDENTIALS`.
 
+## 9. Despliegue en el servidor (B08)
+
+**Desplegado el 17/12/2026** con `backend/docker-compose.prod.yml`, pero **la app todavía NO
+apunta al servidor**: sigue en local (emulador/móvil contra el PC de cada uno). Para
+probarla contra el servidor: `clearaccounts.apiBaseUrl=https://api-clearaccounts.marcoszhou.dev/`
+en `local.properties`. Esta sección explica cómo está montado.
+
+**Arquitectura:**
+
+```text
+App Android → Cloudflare (CNAME con proxy, HTTPS) → Cloudflare Tunnel "homelab"
+           → Nginx en Docker (certificado wildcard *.marcoszhou.dev)
+           → contenedor clearaccounts-backend:8080 (red externa "proxy")
+```
+
+- **URL pública**: <https://api-clearaccounts.marcoszhou.dev>.
+- **Carpeta en el servidor**: `/home/marcos/apps/web/clearaccounts`.
+- **Red `proxy`**: es externa y la comparte con Nginx. El backend se conecta a ella y
+  **no publica** ningún puerto en el host (el 8080 del servidor está ocupado). Nginx le
+  llega por el nombre del contenedor `clearaccounts-backend:8080`.
+- **Datos**: PostgreSQL en el volumen `pgdata` y las imágenes subidas en el volumen
+  `uploads` montado en `/app/uploads` (`APP_UPLOAD_DIR=/app/uploads`).
+- **Correo**: SMTP de Gmail con autenticación (`MAIL_SMTP_AUTH=true`) y SSL en el puerto
+  465 (`MAIL_SMTP_SSL=true`). La contraseña es una **contraseña de aplicación** de
+  Google (ver `backend/.env.example`), no la de la cuenta; `MAIL_FROM` es la misma cuenta
+  de Gmail. En local se sigue usando Mailpit sin autenticación: las variables nuevas de
+  `application.yml` tienen por defecto `false`/vacío y no cambian nada.
+- **Swagger apagado**: el compose de producción fija `SWAGGER_ENABLED=false`, así que
+  `/swagger-ui.html` y `/v3/api-docs` responden 404.
+- **Secretos**: en el servidor van en el `.env` de `backend/` (permisos 600, no se sube a git).
+- **Configuración fuera del repo** (hecha el 17/12): `~/infra/web/nginx/conf.d/clearaccounts.conf`
+  (server block con el certificado wildcard, `client_max_body_size 8m` para las fotos y
+  `proxy_pass` al contenedor), regla `api-clearaccounts.marcoszhou.dev → https://nginx:443`
+  en el túnel, CNAME con proxy en Cloudflare y rewrite en AdGuard para la LAN.
+- **Probado**: `/api/health` → 200 desde un móvil con datos móviles (fuera de la LAN),
+  imágenes de categorías, Swagger → 404 y registro → 202 sin errores de SMTP. Falta
+  confirmar que el correo llega y probar la app completa contra el servidor.
+
+**Comandos en el servidor** (desde la carpeta del proyecto):
+
+```bash
+git pull
+cd backend
+docker compose -f docker-compose.prod.yml up -d --build
+docker compose -f docker-compose.prod.yml logs -f backend
+```
+
+`docker compose up -d --build` reconstruye la imagen del backend tras el `git pull` y
+arranca PostgreSQL y el backend con `restart: unless-stopped`; la primera vez tarda unos
+minutos y luego los contenedores se levantan solos si el servidor se reinicia.
+
+### 9.1 Cambiar el backend sin romper el servidor
+
+Cualquiera del equipo puede cambiar el backend y probarlo **en su ordenador**; el servidor
+solo cambia cuando Marcos despliega.
+
+**Los dos modos usan el mismo código; solo cambia la configuración:**
+
+| | Desarrollo (PC de cada uno) | Producción (servidor de Marcos) |
+|---|---|---|
+| Archivo | `docker-compose.yml` | `docker-compose.prod.yml` |
+| Arranque | `docker compose up -d --build` | `docker compose -f docker-compose.prod.yml up -d --build` |
+| URL | `http://localhost:8080` (emulador: `http://10.0.2.2:8080/`) | `https://api-clearaccounts.marcoszhou.dev` |
+| Correo | Mailpit (`http://localhost:8025`) | SMTP de Gmail (correo real) |
+| Swagger | Encendido (`/swagger-ui.html`) | Apagado (404) |
+| Imágenes subidas | Dentro del contenedor (se pierden al recrearlo) | Volumen `uploads` |
+| Base de datos | Desechable (`docker compose down -v`) | **Datos reales: no se borra** |
+
+**Flujo para cambiar el backend:**
+
+1. En tu rama: cambia el código y arranca el backend local, ya sea con
+   `docker compose up -d --build backend` o, para iterar más rápido, con
+   `docker compose up -d postgres mailpit` y `.\mvnw.cmd spring-boot:run`.
+2. Prueba con la app **sin tocar su URL**: el emulador ya apunta a `http://10.0.2.2:8080/`;
+   en un móvil por USB, `adb reverse tcp:8080 tcp:8080` y
+   `clearaccounts.apiBaseUrl=http://localhost:8080/` en tu `local.properties`.
+3. `.\mvnw.cmd test` en verde (la CI también lo ejecuta en cada PR).
+4. Actualiza el contrato (`docs/modelo-datos-y-api.md`) si cambias un endpoint o un JSON, y
+   abre el PR a `main`.
+5. **Marcos despliega** tras el merge: en el servidor, `git pull` y
+   `docker compose -f docker-compose.prod.yml up -d --build`. Nadie más tiene acceso por SSH.
+   El servidor sigue la rama `dev/marcos` hasta que se fusione el PR #7; después, `main`.
+
+**Reglas para no romper el servidor:**
+
+- **Columnas nuevas:** que admitan `null` (tipos objeto como `Long`, `Integer`, `Boolean` o
+  `String`, sin `nullable = false`; los primitivos `long`/`boolean` se crean NOT NULL) o que
+  tengan valor por defecto en la BD (`@Column(columnDefinition = "... default ...")`). Si
+  no, el `ALTER TABLE` falla en una tabla con filas: Hibernate solo deja un aviso en el log,
+  el backend arranca **sin esa columna** y fallan las peticiones que la usan. Tras desplegar,
+  revisa `docker compose -f docker-compose.prod.yml logs backend | grep -i warn`.
+- **No renombres, no borres ni cambies el tipo de columnas** en una entidad:
+  `ddl-auto=update` no lo aplica en el servidor (la columna vieja se queda y la nueva sale
+  vacía). Si de verdad hace falta, coméntalo con Marcos antes: requiere SQL a mano.
+- **Variables de entorno nuevas:** añádelas con valor por defecto en `application.yml`, en
+  `.env.example` y también en `docker-compose.prod.yml`; si solo están en el compose local,
+  en el servidor faltarán.
+- **No cambies la URL por defecto de la app** (`10.0.2.2`) ni `network_security_config.xml`
+  para apuntar al servidor sin decidirlo con Marcos.
+- Si quieres probar **la app contra el servidor** (no tu backend): pon
+  `clearaccounts.apiBaseUrl=https://api-clearaccounts.marcoszhou.dev/` en tu `local.properties` (no se sube a git).
+  Recuerda que ahí los correos son reales.
+
 ## Historial de cambios
 
 | Fecha | Cambio | Quién |
@@ -563,3 +668,5 @@ El login con 72 «ñ» no necesitaba cambios: BCrypt no lanza error al **compara
 | 2026-12-06 | «Arrancar el backend en otro ordenador»: el camino principal pasa a ser solo Docker Desktop + Git (`docker compose up -d --build`, sin Java); el arranque con `mvnw` pasa a «Para desarrollar el backend (Marcos)» | Marcos (con IA) |
 | 2026-12-06 | B02.6: sección «Arrancar el backend en otro ordenador»; login con BCrypt a mano (sin `AuthenticationManager` ni `UserDetailsService`) con `dummyHash`; handlers 401/403 como lambdas de `SecurityConfig`; `CurrentUser`/`Emails`; la pendiente agotada ya no se borra (bypass de los límites corregido); glosario ampliado | Marcos (con IA) |
 | 2026-12-17 | Estado hasta B07 (115 tests en verde; B03–B07 en el contrato); Swagger muestra todos los controladores; el arranque en local es ahora el camino normal para todo el equipo; despliegue B08 pendiente | Marcos (con IA) |
+| 2026-12-17 | §9 nueva «Despliegue en el servidor (B08)»: `docker-compose.prod.yml`, SMTP de Gmail con autenticación, red `proxy`, volúmenes `pgdata`/`uploads`, Swagger apagado; la app sigue apuntando a local | Marcos (con IA) |
+| 2026-12-17 | §9.1 nueva «Cambiar el backend sin romper el servidor»: desarrollo frente a producción, flujo de cambio y despliegue, reglas de columnas nuevas y variables de entorno; §2 y §5.4 al día con la regla de filas antiguas desde B08 | Marcos (con IA) |

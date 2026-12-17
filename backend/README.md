@@ -4,9 +4,10 @@ Servidor del proyecto: **Spring Boot + PostgreSQL**, en Java. La app Android hab
 por HTTP (JSON). Estado (17/12/2026): **B01–B07 hechos y probados**, con **115 tests en
 verde**: health, registro con código por correo, login, sesión con **JWT**, `GET/PUT /api/me`,
 logout, categorías e imágenes, gastos, grupos y unirse con código, liquidaciones y
-`GET /api/sync`. El **despliegue (B08) está pendiente**: de momento el backend **solo corre en
-local** con Docker en el PC de cada uno (por eso la app usa `http://10.0.2.2:8080/` en el
-emulador o `http://localhost:8080/` con `adb reverse` en un móvil real). El contrato completo
+`GET /api/sync`. Se arranca en **local** con Docker en el PC de cada uno (la app usa por defecto
+`http://10.0.2.2:8080/` en el emulador o `http://localhost:8080/` con `adb reverse` en un
+móvil real) y desde el 17/12 está **desplegado** en `https://api-clearaccounts.marcoszhou.dev`
+(B08, `docker-compose.prod.yml`), aunque la app aún no apunta ahí. El contrato completo
 está en [`docs/modelo-datos-y-api.md`](../docs/modelo-datos-y-api.md).
 
 ## Arrancarlo en local (Windows / PowerShell)
@@ -41,6 +42,7 @@ arrancarlo en otro ordenador y los problemas típicos están en
 
 - [`docs/backend-guia.md`](../docs/backend-guia.md): conceptos, flujos, orden para leer el
   código y cómo probarlo.
+- [`docs/backend-guia.md` §9 «Despliegue en el servidor (B08)»](../docs/backend-guia.md#9-despliegue-en-el-servidor-b08): `docker-compose.prod.yml`, Nginx/`proxy` y correo por Gmail.
 - [`docs/modelo-datos-y-api.md`](../docs/modelo-datos-y-api.md): el contrato (tablas, JSON,
   endpoints y errores).
 - Swagger UI (todos los controladores; el botón **Authorize** vale para el resto de
