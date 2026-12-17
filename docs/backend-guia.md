@@ -20,10 +20,12 @@ defender el código. No sustituye a la documentación del contrato
 
 ## Arrancar el backend en otro ordenador (equipo de Android)
 
-Esto es ahora el **camino normal para todo el equipo**: el backend solo corre en local (en el
-PC de cada uno), no hay servidor desplegado todavía.
+Es el **camino normal para desarrollar y probar cambios**: cada uno tiene su backend en su PC
+(con Mailpit y una BD que se puede borrar). El servidor de producción (§9) existe desde el
+17/12/2026, pero solo lo actualiza Marcos.
 
-Para que quien hace la app pueda probarla contra el backend real en su propio ordenador.
+Para que quien hace la app pueda probarla contra el backend real en su propio ordenador (con
+`clearaccounts.backend=local` en `local.properties`; por defecto la app usa el servidor).
 
 **Requisitos**: solo Git y Docker Desktop **abierto** (el icono de la ballena tiene que
 estar quieto, no arrancando). **No hace falta Java ni Maven**: Docker compila el backend
@@ -59,8 +61,9 @@ Copy-Item .env.example .env
    - <http://localhost:8080/swagger-ui.html> → probar la API desde el navegador (§6)
    - <http://localhost:8025> → Mailpit: aquí llegan los correos con el código de registro
 
-**Desde el emulador de Android** el ordenador se llama `10.0.2.2`, no `localhost`: la URL
-base de la app es `http://10.0.2.2:8080/`.
+**Desde el emulador de Android** el ordenador se llama `10.0.2.2`, no `localhost`: con
+`clearaccounts.backend=local` la URL base de la app es `http://10.0.2.2:8080/` (en un móvil
+por USB, `adb reverse tcp:8080 tcp:8080` y `clearaccounts.apiBaseUrl=http://localhost:8080/`).
 
 Comandos del día a día (siempre desde `backend/`):
 
@@ -588,8 +591,10 @@ App Android → Cloudflare (CNAME con proxy, HTTPS) → Cloudflare Tunnel "homel
   `proxy_pass` al contenedor), regla `api-clearaccounts.marcoszhou.dev → https://nginx:443`
   en el túnel, CNAME con proxy en Cloudflare y rewrite en AdGuard para la LAN.
 - **Probado**: `/api/health` → 200 desde un móvil con datos móviles (fuera de la LAN),
-  imágenes de categorías, Swagger → 404 y registro → 202 sin errores de SMTP. Falta
-  confirmar que el correo llega y probar la app completa contra el servidor.
+  imágenes de categorías, Swagger → 404 y registro → 202 sin errores de SMTP. La app
+  instalada en un móvil real ya sincroniza (`GET /api/sync` → 200) y se une a grupos
+  (`POST /api/groups/join` → 200) contra el servidor (logs de Nginx, 17/12). Falta confirmar
+  que el correo llega y probar la subida de fotos.
 
 **Comandos en el servidor** (desde la carpeta del proyecto):
 
@@ -670,3 +675,4 @@ El servidor sigue la rama `main`.
 | 2026-12-17 | §9 nueva «Despliegue en el servidor (B08)»: `docker-compose.prod.yml`, SMTP de Gmail con autenticación, red `proxy`, volúmenes `pgdata`/`uploads`, Swagger apagado; la app sigue apuntando a local | Marcos (con IA) |
 | 2026-12-17 | §9.1 nueva «Cambiar el backend sin romper el servidor»: desarrollo frente a producción, flujo de cambio y despliegue, reglas de columnas nuevas y variables de entorno; §2 y §5.4 al día con la regla de filas antiguas desde B08 | Marcos (con IA) |
 | 2026-12-17 | §9/§9.1: la app apunta al servidor por defecto (`clearaccounts.backend=prod`; `local` para el backend del PC); el servidor sigue la rama `main` | Marcos (con IA) |
+| 2026-12-17 | «Arrancar el backend en otro ordenador» ya no dice que no haya servidor (el local es para desarrollar; la app necesita `clearaccounts.backend=local`); §9: la app en un móvil real ya sincroniza y se une a grupos contra el servidor | Marcos (con IA) |

@@ -316,7 +316,7 @@ Para forzar el JobService sin esperar 15 min: `adb shell cmd jobscheduler run -f
 - **Borrar una liquidación desde la app** (el backend ya tiene `DELETE /api/settlements/{id}`).
 - Probar en dispositivo lo marcado como «hecho sin probar» en [`estado-del-proyecto.md` §5](estado-del-proyecto.md#5-hecho-pero-no-probado-probar-antes-de-la-demo).
 - **¿El ZIP debe incluir `build.gradle.kts` y `libs.versions.toml`?** Las dependencias están fuera de `app/src/main`: preguntar al profesor en el foro.
-- Fusionar `dev/marcos` en `main`, que chrysler e ivan traigan `main`, preparar el ZIP + la presentación y ensayar la defensa (18/12/2026, 12:15, Hemiciclo 1003, ≤ 10 min).
+- Que chrysler e ivan traigan `main` a sus ramas (`dev/marcos` ya está fusionada), preparar el ZIP + la presentación y ensayar la defensa (18/12/2026, 12:15, Hemiciclo 1003, ≤ 10 min).
 
 ## 12. Origen
 Versión mejorada del PDF «Clear Balance — Plan de desarrollo» (la app se llama ahora ClearAccounts), contrastada con la página de requisitos y las sesiones del curso en Moodle el 5/12/2026.
@@ -331,3 +331,4 @@ Versión mejorada del PDF «Clear Balance — Plan de desarrollo» (la app se ll
 | 2026-12-15 | Mapa de funcionalidades (§8): B03, B04 y B05 asignados a ivan | ivan (con IA) |
 | 2026-12-17 | §8 mapa al día (responsables, estado por funcionalidad y enlace a `estado-del-proyecto.md`); cabecera con defensa (18/12 12:15, Hemiciclo 1003) y nota (80/20, mínimo 5); §6.8 enlace limitado a `clearaccounts://join/…`; §11 pendientes reales | Marcos (con IA) |
 | 2026-12-17 | B08 hecho (backend desplegado); la app sigue en local | Marcos (con IA) |
+| 2026-12-17 | B08 y §11: la app apunta al servidor por defecto; `dev/marcos` ya está en `main` | Marcos (con IA) |

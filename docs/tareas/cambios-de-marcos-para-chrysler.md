@@ -78,7 +78,7 @@ Rutas relativas a `app/src/main/java/es/upm/clearaccounts/`:
 
 ```powershell
 git fetch origin
-# Cuando el PR de dev/marcos a main esté fusionado:
+# dev/marcos ya está fusionada en main (PR #6, #7 y #8, 17/12):
 git switch dev/chrysler
 git merge origin/main
 ```
@@ -139,9 +139,10 @@ el grupo. Antes de la entrega (17/12 a las 23:59) es mejor **probar y reportar**
 - La **release v1.0** de GitHub trae el APK listo para instalar (build debug con la URL de
   producción).
 - El registro allí manda el código por **correo real** (Gmail), no por Mailpit.
-  servidor), `application.yml` (variables SMTP con autenticación; en local no cambia nada) y
+- Archivos del despliegue: `backend/docker-compose.prod.yml` (compose del servidor),
+  `application.yml` (variables SMTP con autenticación; en local no cambia nada) y
   `backend/.env.example` (sección «Producción»). Detalle en `docs/backend-guia.md` §9.
-- No hay cambios en `app/` en este PR.
+- En la app solo cambió `app/build.gradle.kts` (selector `clearaccounts.backend`, PR #8).
 
 ## 6.2 Si quieres cambiar o probar el backend
 
@@ -176,3 +177,4 @@ Todo explicado con una tabla de desarrollo frente a producción en `docs/backend
 | 2026-12-17 | §6.1: backend desplegado en el servidor (B08); la app sigue en local | Marcos (con IA) |
 | 2026-12-17 | §6.2: cómo cambiar y probar el backend en local (desarrollo frente a producción) y reglas para no romper el servidor | Marcos (con IA) |
 | 2026-12-17 | §3/§6.1/§6.2: la app apunta por defecto al servidor (`clearaccounts.backend=prod`; `local` para el backend del PC) y release v1.0 con APK | Marcos (con IA) |
+| 2026-12-17 | §4: `dev/marcos` ya está en `main`; §6.1: arreglado un párrafo que se había roto (archivos del despliegue) | Marcos (con IA) |

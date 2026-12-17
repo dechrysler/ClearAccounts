@@ -24,9 +24,9 @@ powershell -ExecutionPolicy Bypass -File scripts/setup-dev.ps1 -Branch dev/<tu-n
 
 En macOS o Linux, el último paso es `sh scripts/setup-dev.sh dev/<tu-nombre>`.
 
-El script activa los hooks del equipo (`core.hooksPath = .githooks`) y apunta cuál es tu rama (`clearaccounts.mybranch`). Después, en `local.properties` (no se sube) añade la URL del backend: `clearaccounts.apiBaseUrl=http://10.0.2.2:8080/` (es el valor por defecto si no se pone nada).
+El script activa los hooks del equipo (`core.hooksPath = .githooks`) y apunta cuál es tu rama (`clearaccounts.mybranch`). Después elige en `local.properties` (no se sube) a qué backend se conecta la app: sin poner nada (o `clearaccounts.backend=prod`) usa el servidor `https://api-clearaccounts.marcoszhou.dev/`; con `clearaccounts.backend=local` usa el backend de tu PC (`http://10.0.2.2:8080/` en el emulador).
 
-**El backend en local** (de momento solo corre así; ver [`estado-del-proyecto.md`](estado-del-proyecto.md)): con Docker Desktop abierto,
+**El backend en local** (para desarrollar y probar cambios sin tocar el servidor; ver [`estado-del-proyecto.md`](estado-del-proyecto.md)): con Docker Desktop abierto,
 
 ```powershell
 cd backend
@@ -34,7 +34,7 @@ Copy-Item .env.example .env      # solo la primera vez: rellena DB_PASSWORD y JW
 docker compose up -d --build     # PostgreSQL + Mailpit + backend en http://localhost:8080
 ```
 
-El código del registro llega a Mailpit (<http://localhost:8025>). Si el puerto 5432 está ocupado, `DB_HOST_PORT=5433` en `backend/.env`. Si pruebas en un **móvil real por USB**, en `local.properties` pon `clearaccounts.apiBaseUrl=http://localhost:8080/` y ejecuta `adb reverse tcp:8080 tcp:8080` (hay que repetirlo si se desconecta el cable). En Android 17 hay que aceptar el permiso de red local («dispositivos cercanos»). Más detalle en [`estado-del-proyecto.md` §3](estado-del-proyecto.md#3-cómo-arrancar-todo-en-local).
+El código del registro llega a Mailpit (<http://localhost:8025>). Si el puerto 5432 está ocupado, `DB_HOST_PORT=5433` en `backend/.env`. Si pruebas tu backend en un **móvil real por USB**, en `local.properties` pon `clearaccounts.backend=local` y `clearaccounts.apiBaseUrl=http://localhost:8080/` y ejecuta `adb reverse tcp:8080 tcp:8080` (hay que repetirlo si se desconecta el cable). En Android 17 hay que aceptar el permiso de red local («dispositivos cercanos»). Más detalle en [`estado-del-proyecto.md` §3](estado-del-proyecto.md#3-cómo-arrancar-todo-en-local).
 
 ## 3. Flujo de trabajo
 
@@ -143,3 +143,4 @@ Compress-Archive -Path app\src\main\* -DestinationPath ClearAccounts-Grupo08.zip
 |---|---|---|
 | 2026-12-05 | Primera versión | Marcos (con IA) |
 | 2026-12-17 | §2 arranque del backend en local (Docker) y móvil real con `adb reverse`; §6 los agentes no usan `/init`; §8 mobile-mcp (telemetría desactivada y toques por coordenadas en `ListView`) | Marcos (con IA) |
+| 2026-12-17 | §2: entorno de la app en `local.properties` (`prod` por defecto, `local` para el backend del PC); el backend local es para desarrollar, el servidor ya existe | Marcos (con IA) |
