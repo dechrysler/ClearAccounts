@@ -156,12 +156,19 @@ backend/
 7. Si afecta a la sincronización, `SyncService` actualizado.
 8. Aviso al equipo si cambia algo que use la app.
 
-## Despliegue (servidor de Marcos) — PENDIENTE (B08)
+## Despliegue (servidor de Marcos) - HECHO (B08, 17/12/2026)
 
-> **Decisión (17/12/2026):** por ahora el backend **solo corre en local** con Docker en el PC de cada uno (la app apunta a `10.0.2.2:8080` en el emulador o a `localhost:8080` con `adb reverse` en un móvil USB). El despliegue queda aplazado.
+> **Estado (17/12/2026):** el backend corre en local con Docker en el PC de cada uno y está
+> desplegado en `https://api-clearaccounts.marcoszhou.dev` (`backend/docker-compose.prod.yml`, `docs/backend-guia.md` §9).
+> La app apunta al servidor por defecto (`clearaccounts.backend=prod` en `local.properties`);
+> para el backend local, `clearaccounts.backend=local`. El servidor solo lo actualiza Marcos
+> tras fusionar en `main`, y ya tiene datos reales: columnas nuevas con `null` o valor por
+> defecto, sin renombrar ni borrar columnas, y variables nuevas también en
+> `docker-compose.prod.yml` (§9.1).
 
-Cuando se retome:
+Lo que hay que saber si se toca el despliegue:
 - Compilar con `./mvnw -B package`.
 - Ejecutar el jar con las variables de entorno, detrás de un proxy inverso con HTTPS (Caddy o Nginx); `SWAGGER_ENABLED=false`.
 - SMTP real en lugar de Mailpit y un volumen para `APP_UPLOAD_DIR` (las imágenes subidas).
+- Los secretos van en el `.env` del servidor (600, fuera de git); el backend no publica puertos y se une a la red externa `proxy`.
 - No hace falta CORS: el cliente es una app móvil, no un navegador.

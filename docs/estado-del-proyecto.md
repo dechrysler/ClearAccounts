@@ -25,12 +25,12 @@
   grupo e imagen de grupo, cambiar nombre/foto de perfil, notificación de liquidación,
   filtros y búsqueda de gastos, navegación de meses en Inicio, deslizar para sincronizar,
   cerrar sesión, girar la pantalla en formularios y móvil real por USB. Lista completa en §5.
-- **Qué falta:** que la app apunte al servidor (de momento no, por decisión), enlace `https` de invitación (F19), borrar
-  liquidación desde la app, salir de un grupo, y la entrega en Moodle (ZIP + presentación).
+- **Qué falta:** probar la app contra el servidor (ya apunta a él por defecto), enlace `https`
+  de invitación (F19), borrar liquidación desde la app, salir de un grupo, y la entrega en
+  Moodle (ZIP + presentación).
 - **Backend (17/12):** corre en local con Docker en el PC de cada uno **y** está desplegado
-  en el servidor de Marcos (B08, §3.5). **La app sigue apuntando al backend local** por
-  defecto (`10.0.2.2` en el emulador o `localhost` con `adb reverse`); para usar el servidor
-  basta cambiar `clearaccounts.apiBaseUrl` en `local.properties`.
+  en el servidor de Marcos (B08, §3.5). **La app apunta por defecto al servidor**; para
+  usar el backend local se pone `clearaccounts.backend=local` en `local.properties` (§3.2).
 
 ## 2. Moodle: requisitos, entrega y defensa
 
@@ -117,9 +117,12 @@ vuelve a ejecutar `docker compose up -d`. Comandos del día a día:
 1. En `local.properties` (en la raíz del repo, no se sube a git; `sdk.dir` lo pone Android
    Studio):
    ```properties
-   clearaccounts.apiBaseUrl=http://10.0.2.2:8080/
+   clearaccounts.backend=local
    ```
-   (`http://10.0.2.2:8080/` es ya el valor por defecto si no se pone nada.)
+   `prod` (el servidor, `https://api-clearaccounts.marcoszhou.dev/`) es el valor por defecto
+   si no se pone nada. `local` usa `http://10.0.2.2:8080/` en el emulador; para una IP
+   concreta de la wifi: `clearaccounts.apiBaseUrl=http://192.168.1.50:8080/` (tiene
+   prioridad).
 2. Compila e instala:
    ```powershell
    .\gradlew.bat assembleDebug
@@ -137,7 +140,7 @@ vuelve a ejecutar `docker compose up -d`. Comandos del día a día:
 
 ### 3.3 App Android en un móvil real por USB
 
-1. En `local.properties`: `clearaccounts.apiBaseUrl=http://localhost:8080/`.
+1. En `local.properties`: `clearaccounts.backend=local` y `clearaccounts.apiBaseUrl=http://localhost:8080/`.
 2. Recompila e instala en el móvil (Android Studio o `adb install -r`).
 3. Redirige el puerto del móvil al PC:
    ```powershell
@@ -186,11 +189,26 @@ desde Internet en **https://api-clearaccounts.marcoszhou.dev** (comprobar con
   `POST /api/auth/register` → 202 sin errores de SMTP en el log.
 - **No probado:** que el correo con el código llegue de verdad; la app completa contra el
   servidor (registro, sync, subida de fotos a través de Nginx con `client_max_body_size 8m`).
-- **La app NO apunta aquí todavía.** Para probarlo en un móvil:
-  `clearaccounts.apiBaseUrl=https://api-clearaccounts.marcoszhou.dev/` en `local.properties`
-  y recompilar. Al ser HTTPS no hay que tocar `network_security_config.xml`.
+- **La app apunta aquí por defecto** (`clearaccounts.backend=prod`). Al ser HTTPS no hace
+  falta tocar `network_security_config.xml`. Hay una **release v1.0** con el APK en
+  <https://github.com/dechrysler/ClearAccounts/releases>.
 - **Pendiente de seguridad (Marcos):** rotar la contraseña de aplicación de Gmail y
   actualizarla en el `backend/.env` del servidor y en la configuración de `mailform`.
+
+### 3.6 APK para instalar sin compilar (release de GitHub)
+
+En <https://github.com/dechrysler/ClearAccounts/releases> está la **v1.0** con el APK
+adjunto (`ClearAccounts-1.0.apk`, descarga directa:
+<https://github.com/dechrysler/ClearAccounts/releases/latest/download/ClearAccounts-1.0.apk>). Es la build **debug** con la URL de producción, la misma que se instala con
+`adb install`; sirve para enseñársela a alguien sin Android Studio. En el móvil hay que
+permitir instalar apps de fuentes desconocidas (en Xiaomi, además, dar permiso a «Shell»
+o instalar desde el explorador de archivos).
+
+**Publicar una versión nueva:** compilar con el entorno que se quiera publicar (normalmente
+`prod`), y en GitHub → *Releases* → *Draft a new release*, elegir la etiqueta (`v1.0`,
+`v1.1`…), subir el APK y describir los cambios. Los archivos van adjuntos a la release, no
+en el repo.
+
 
 ## 4. Funcionalidades y estado
 
@@ -207,7 +225,7 @@ Estados: **Hecho y probado** (en el emulador contra el backend local o con tests
 | B05 | Backend: grupos y unirse con código | ivan | Hecho y probado |
 | B06 | Backend: liquidaciones | Marcos | Hecho y probado (backend; borrar desde la app pendiente, §6) |
 | B07 | Backend: `GET /api/sync?since=` y `PUT /api/me` | Marcos | Hecho y probado |
-| B08 | Backend: despliegue en servidor con HTTPS | Marcos | Hecho (17/12): `https://api-clearaccounts.marcoszhou.dev`, probado `/api/health` desde un móvil con datos móviles; la app aún no apunta ahí (§3.5) |
+| B08 | Backend: despliegue en servidor con HTTPS | Marcos | Hecho (17/12): `https://api-clearaccounts.marcoszhou.dev`, probado `/api/health` desde un móvil con datos móviles; la app apunta ahí por defecto (§3.5) |
 | F01 | Base común (proyecto, modelos, SQLite, Retrofit, imágenes, navegación, tema) | ivan (F01.1–F01.5) y chrysler (F01.6–F01.7) | Hecho y probado (F01.8 opcional no hecho) |
 | F02 | Login, registro con código y sesión persistente | chrysler (pantallas) + Marcos (integración 16/12) | Hecho y probado (registro, código, «Mantener sesión»); cerrar sesión sin probar |
 | F03 | Sincronización manual a SQLite | Marcos | Hecho y probado (al abrir, deslizar y «Sincronizar ahora») |
@@ -259,9 +277,9 @@ Backend: **115 tests en verde** (`.\mvnw.cmd test`). App: tests JUnit en verde (
 
 ## 6. No hecho / pendientes conocidos
 
-- **App contra el servidor:** la app no apunta todavía a `https://api-clearaccounts.marcoszhou.dev`
-  (decisión de Marcos); falta probar el flujo completo de la app contra el servidor y
-  confirmar que el correo de registro llega por Gmail.
+- **App contra el servidor:** la app ya apunta por defecto a `https://api-clearaccounts.marcoszhou.dev`;
+  falta probar el flujo completo (registro, sync, subida de fotos) y confirmar que el correo de
+  registro llega por Gmail.
 - **Borrar liquidación desde la app:** el backend lo tiene (`DELETE /api/settlements/{id}`,
   `GroupRepository.createSettlement` sí existe pero no hay borrado en la interfaz).
 - **Salir de un grupo / borrar un grupo:** fuera de alcance.
@@ -356,3 +374,4 @@ siguiente paso ya probado y explicarlo con el código abierto.
 | 2026-12-17 | Primera versión: estado del proyecto a 17/12/2026 (estado por funcionalidad, arranque en local, hecho/no probado, rúbrica → clases, guion de demo y checklist de entrega) | Marcos (con IA) |
 | 2026-12-17 | B08 hecho: nueva §3.5 (backend en `https://api-clearaccounts.marcoszhou.dev`, qué está probado y qué no); resumen, tabla de estado, pendientes y próximos pasos actualizados; la app sigue en local | Marcos (con IA) |
 | 2026-12-17 | §3.5: enlace a las reglas de desarrollo frente a producción (`backend-guia.md` §9.1) | Marcos (con IA) |
+| 2026-12-17 | §3.2/§3.3/§3.5/§3.6: entorno de la app en `local.properties` (`prod` por defecto, `local` para el backend del PC) y release v1.0 con el APK; resumen y pendientes al día | Marcos (con IA) |

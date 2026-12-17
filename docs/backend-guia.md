@@ -556,10 +556,9 @@ El login con 72 «ñ» no necesitaba cambios: BCrypt no lanza error al **compara
 
 ## 9. Despliegue en el servidor (B08)
 
-**Desplegado el 17/12/2026** con `backend/docker-compose.prod.yml`, pero **la app todavía NO
-apunta al servidor**: sigue en local (emulador/móvil contra el PC de cada uno). Para
-probarla contra el servidor: `clearaccounts.apiBaseUrl=https://api-clearaccounts.marcoszhou.dev/`
-en `local.properties`. Esta sección explica cómo está montado.
+**Desplegado el 17/12/2026** con `backend/docker-compose.prod.yml`. **La app apunta al
+servidor por defecto** (`clearaccounts.backend=prod` en `local.properties`); para usar el
+backend local, `clearaccounts.backend=local`. Esta sección explica cómo está montado.
 
 **Arquitectura:**
 
@@ -616,7 +615,7 @@ solo cambia cuando Marcos despliega.
 |---|---|---|
 | Archivo | `docker-compose.yml` | `docker-compose.prod.yml` |
 | Arranque | `docker compose up -d --build` | `docker compose -f docker-compose.prod.yml up -d --build` |
-| URL | `http://localhost:8080` (emulador: `http://10.0.2.2:8080/`) | `https://api-clearaccounts.marcoszhou.dev` |
+| URL | `http://localhost:8080` (emulador: `http://10.0.2.2:8080/`), con `clearaccounts.backend=local` | `https://api-clearaccounts.marcoszhou.dev` (por defecto, `clearaccounts.backend=prod`) |
 | Correo | Mailpit (`http://localhost:8025`) | SMTP de Gmail (correo real) |
 | Swagger | Encendido (`/swagger-ui.html`) | Apagado (404) |
 | Imágenes subidas | Dentro del contenedor (se pierden al recrearlo) | Volumen `uploads` |
@@ -627,15 +626,15 @@ solo cambia cuando Marcos despliega.
 1. En tu rama: cambia el código y arranca el backend local, ya sea con
    `docker compose up -d --build backend` o, para iterar más rápido, con
    `docker compose up -d postgres mailpit` y `.\mvnw.cmd spring-boot:run`.
-2. Prueba con la app **sin tocar su URL**: el emulador ya apunta a `http://10.0.2.2:8080/`;
-   en un móvil por USB, `adb reverse tcp:8080 tcp:8080` y
-   `clearaccounts.apiBaseUrl=http://localhost:8080/` en tu `local.properties`.
+2. Pon la app en modo local: `clearaccounts.backend=local` en `local.properties` (el
+   emulador usa `http://10.0.2.2:8080/`; en un móvil por USB, `adb reverse tcp:8080 tcp:8080`
+   y `clearaccounts.apiBaseUrl=http://localhost:8080/`) y recompila.
 3. `.\mvnw.cmd test` en verde (la CI también lo ejecuta en cada PR).
 4. Actualiza el contrato (`docs/modelo-datos-y-api.md`) si cambias un endpoint o un JSON, y
    abre el PR a `main`.
 5. **Marcos despliega** tras el merge: en el servidor, `git pull` y
    `docker compose -f docker-compose.prod.yml up -d --build`. Nadie más tiene acceso por SSH.
-   El servidor sigue la rama `dev/marcos` hasta que se fusione el PR #7; después, `main`.
+El servidor sigue la rama `main`.
 
 **Reglas para no romper el servidor:**
 
@@ -651,10 +650,10 @@ solo cambia cuando Marcos despliega.
 - **Variables de entorno nuevas:** añádelas con valor por defecto en `application.yml`, en
   `.env.example` y también en `docker-compose.prod.yml`; si solo están en el compose local,
   en el servidor faltarán.
-- **No cambies la URL por defecto de la app** (`10.0.2.2`) ni `network_security_config.xml`
-  para apuntar al servidor sin decidirlo con Marcos.
-- Si quieres probar **la app contra el servidor** (no tu backend): pon
-  `clearaccounts.apiBaseUrl=https://api-clearaccounts.marcoszhou.dev/` en tu `local.properties` (no se sube a git).
+- **No cambies el entorno por defecto de la app** (`prod` en `app/build.gradle.kts`) ni
+  `network_security_config.xml` sin decidirlo con Marcos.
+- Si quieres probar **la app contra el servidor** (no tu backend): deja
+  `clearaccounts.backend=prod` (o no pongas nada) en tu `local.properties` y recompila.
   Recuerda que ahí los correos son reales.
 
 ## Historial de cambios
@@ -670,3 +669,4 @@ solo cambia cuando Marcos despliega.
 | 2026-12-17 | Estado hasta B07 (115 tests en verde; B03–B07 en el contrato); Swagger muestra todos los controladores; el arranque en local es ahora el camino normal para todo el equipo; despliegue B08 pendiente | Marcos (con IA) |
 | 2026-12-17 | §9 nueva «Despliegue en el servidor (B08)»: `docker-compose.prod.yml`, SMTP de Gmail con autenticación, red `proxy`, volúmenes `pgdata`/`uploads`, Swagger apagado; la app sigue apuntando a local | Marcos (con IA) |
 | 2026-12-17 | §9.1 nueva «Cambiar el backend sin romper el servidor»: desarrollo frente a producción, flujo de cambio y despliegue, reglas de columnas nuevas y variables de entorno; §2 y §5.4 al día con la regla de filas antiguas desde B08 | Marcos (con IA) |
+| 2026-12-17 | §9/§9.1: la app apunta al servidor por defecto (`clearaccounts.backend=prod`; `local` para el backend del PC); el servidor sigue la rama `main` | Marcos (con IA) |

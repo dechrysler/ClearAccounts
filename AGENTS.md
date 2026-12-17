@@ -8,7 +8,7 @@
 - Proyecto de la asignatura *Programming for Mobile Devices* (UPM, curso 2026-27, Grupo 08). **Entrega: 17/12/2026 a las 23:59**, con un ZIP del contenido de `app/src/main` y la presentación. **Defensa: viernes 18/12/2026 a las 12:15** (Hemiciclo 1003; ≤ 10 min con demo). Estado general, probado/no probado y guion en [`docs/estado-del-proyecto.md`](docs/estado-del-proyecto.md).
 - Equipo y ramas: Marcos → `dev/marcos` (backend) · chrysler → `dev/chrysler` (base común, F01) · ivan → `dev/ivan` (base común F01.1–F01.5, backend B03–B05).
 - No es un producto final: prioriza código **sencillo, correcto y explicable**.
-- **Backend (17/12/2026):** cada uno lo arranca en local con Docker y **también está desplegado** en `https://api-clearaccounts.marcoszhou.dev` (B08, ver [`docs/backend-guia.md` §9](docs/backend-guia.md#9-despliegue-en-el-servidor-b08)). **La app sigue apuntando al backend local**: no cambies la URL por defecto sin que Marcos lo decida.
+- **Backend (17/12/2026):** cada uno lo arranca en local con Docker y **también está desplegado** en `https://api-clearaccounts.marcoszhou.dev` (B08, ver [`docs/backend-guia.md` §9](docs/backend-guia.md#9-despliegue-en-el-servidor-b08)). **La app apunta por defecto al servidor** (`clearaccounts.backend=prod` en `local.properties`); para el backend local, `clearaccounts.backend=local`. No cambies el entorno por defecto sin que Marcos lo decida.
 
 Antes de trabajar, lee lo que corresponda:
 
@@ -67,7 +67,7 @@ Antes de trabajar, lee lo que corresponda:
   - Red o base de datos en el hilo principal, y descargar imágenes dentro de `getView()`.
   - `double` o `float` para dinero: usa céntimos en `long`.
   - Textos de la interfaz escritos en el código Java o en el XML: van en `strings.xml`.
-  - HTTP sin cifrar salvo `10.0.2.2` (emulador) y `localhost` (móvil USB con `adb reverse tcp:8080 tcp:8080`); guardar contraseñas o tokens en texto claro (la sesión cifrada va con Android Keystore).
+  - HTTP sin cifrar salvo `10.0.2.2` y `localhost` (solo con `clearaccounts.backend=local`; el entorno por defecto, `prod`, usa HTTPS); guardar contraseñas o tokens en texto claro (la sesión cifrada va con Android Keystore).
   - WorkManager (la rúbrica exige JobService), RecyclerView en las listas de la rúbrica, Room y AsyncTask.
 - **Backend (desde B08):** se desarrolla y prueba en local (`docker compose up -d --build` en `backend/`); el servidor solo lo actualiza Marcos. Columnas nuevas con `null` o valor por defecto, sin renombrar ni borrar columnas, y toda variable de entorno nueva también en `.env.example` y `docker-compose.prod.yml`. Detalle en [`docs/backend-guia.md` §9.1](docs/backend-guia.md#91-cambiar-el-backend-sin-romper-el-servidor).
 - Tests JUnit obligatorios para la lógica de `domain/` (repartos, saldos, dinero).
@@ -90,7 +90,7 @@ Antes de trabajar, lee lo que corresponda:
 | Backend: base de datos (solo desarrollo con Maven) | `docker compose up -d postgres mailpit` (en `backend/`) | igual |
 | Backend: arrancar con Maven / tests | `.\mvnw.cmd spring-boot:run` / `.\mvnw.cmd test` | `./mvnw spring-boot:run` / `./mvnw test` |
 | Forzar el JobService (demo) | `adb shell cmd jobscheduler run -f es.upm.clearaccounts 1001` | igual |
-| Móvil real por USB | `adb reverse tcp:8080 tcp:8080` (y `clearaccounts.apiBaseUrl=http://localhost:8080/` en `local.properties`) | igual |
+| Móvil real por USB | `adb reverse tcp:8080 tcp:8080` (con `clearaccounts.backend=local` y `clearaccounts.apiBaseUrl=http://localhost:8080/` en `local.properties`) | igual |
 
 El arranque detallado del backend en local (`.env`, Swagger, Mailpit, visión en el emulador y móvil real) está en [`docs/estado-del-proyecto.md` §3](docs/estado-del-proyecto.md#3-cómo-arrancar-todo-en-local).
 
@@ -134,3 +134,4 @@ Ninguna es obligatoria. Si crees que una ayudaría (p. ej. Context7 para consult
 | 2026-12-17 | Fecha de defensa (18/12 12:15), enlace a `docs/estado-del-proyecto.md`, reparto real de F01/B03–B05, decisión de backend solo en local (B08 pendiente), comandos de Docker en local y `adb reverse` para móvil USB | Marcos (con IA) |
 | 2026-12-17 | B08 desplegado en `https://api-clearaccounts.marcoszhou.dev`; la app sigue en local | Marcos (con IA) |
 | 2026-12-17 | §4: reglas para cambiar el backend desde B08 (desarrollo local, despliegue solo por Marcos, columnas y variables) | Marcos (con IA) |
+| 2026-12-17 | La app apunta por defecto al servidor (`clearaccounts.backend=prod`; `local` para el backend del PC); release v1.0 con APK | Marcos (con IA) |
