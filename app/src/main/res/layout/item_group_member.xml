@@ -5,6 +5,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="?attr/selectableItemBackground"
     android:gravity="center_vertical"
     android:minHeight="56dp"
     android:orientation="horizontal">
@@ -33,6 +34,16 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="@string/group_info_creator"
+        android:textColor="@color/login_secondary"
+        android:textSize="13sp"
+        android:visibility="gone" />
+
+    <!-- F29: marca «Copropietario» (como máximo una por grupo). -->
+    <TextView
+        android:id="@+id/tvMemberCoOwner"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/group_info_co_owner"
         android:textColor="@color/login_secondary"
         android:textSize="13sp"
         android:visibility="gone" />

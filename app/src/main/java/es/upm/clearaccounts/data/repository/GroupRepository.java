@@ -34,6 +34,7 @@ import es.upm.clearaccounts.data.model.Settlement;
 import es.upm.clearaccounts.data.model.User;
 import es.upm.clearaccounts.data.remote.ApiErrors;
 import es.upm.clearaccounts.data.remote.RetrofitClient;
+import es.upm.clearaccounts.data.remote.dto.CoOwnerRequest;
 import es.upm.clearaccounts.data.remote.dto.GroupRequest;
 import es.upm.clearaccounts.data.remote.dto.JoinGroupRequest;
 import es.upm.clearaccounts.data.remote.dto.SettlementRequest;
@@ -154,7 +155,8 @@ public final class GroupRepository {
         }
         Long myBalance = balances.get(me);
         return new GroupDetail(group, members, rows, debts, total,
-                myBalance == null ? 0L : myBalance, group.getCreatedBy() == me);
+                myBalance == null ? 0L : myBalance, group.getCreatedBy() == me,
+                group.getCoOwnerId() != null && group.getCoOwnerId() == me);
     }
 
     /**
@@ -546,6 +548,33 @@ public final class GroupRepository {
                 deliverGroup(response, callback);
             } catch (IOException e) {
                 Log.w(TAG, "Sin conexión al guardar el grupo", e);
+                deliverError(appContext.getString(R.string.needs_connection), callback);
+            }
+        });
+    }
+
+    /**
+     * Nombra, cambia o quita (userId = null) al copropietario de un grupo (F29). Solo lo
+     * puede hacer el creador: el servidor responde 403 si no lo es, 400 si el usuario no es
+     * miembro o es el propio creador y 404 si el grupo no existe; en esos casos se entrega su
+     * mensaje. Necesita conexión. Si va bien se guarda el grupo devuelto en SQLite, así que
+     * la pantalla puede recargar y ver el cambio sin esperar a la próxima sincronización.
+     */
+    public void setCoOwner(long groupId, @Nullable Long userId,
+            RepositoryCallback<Group> callback) {
+        executors.io().execute(() -> {
+            try {
+                Response<Group> response = RetrofitClient.API
+                        .setCoOwner(groupId, new CoOwnerRequest(userId)).execute();
+                Group saved = response.body();
+                if (response.isSuccessful() && saved != null) {
+                    groupDao.upsert(saved);
+                    executors.main(() -> callback.onSuccess(saved));
+                } else {
+                    deliverError(errorMessage(response), callback);
+                }
+            } catch (IOException e) {
+                Log.w(TAG, "Sin conexión al cambiar el copropietario", e);
                 deliverError(appContext.getString(R.string.needs_connection), callback);
             }
         });

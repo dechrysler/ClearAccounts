@@ -96,7 +96,7 @@ public class SQLiteDaosInstrumentedTest {
     @Test
     public void groupDeleteAlsoRemovesMembers() {
         Group group = new Group(10L, "Viaje a Sevilla", GroupType.TRIP, null,
-                "482913", 1L, 1000L, 1000L, false);
+                "482913", 1L, 2L, 1000L, 1000L, false);
         groupDao.upsert(group);
         groupDao.upsertMember(new GroupMember(10L, 1L, 1000L, 1000L));
         groupDao.upsertMember(new GroupMember(10L, 2L, 1100L, 1100L));
@@ -104,6 +104,7 @@ public class SQLiteDaosInstrumentedTest {
         Group loaded = groupDao.getById(10L);
         assertNotNull(loaded);
         assertEquals(GroupType.TRIP, loaded.getType());
+        assertEquals(Long.valueOf(2L), loaded.getCoOwnerId());
         assertEquals(2, groupDao.getMembers(10L).size());
 
         groupDao.delete(10L);

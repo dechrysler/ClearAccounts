@@ -10,6 +10,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -28,6 +29,7 @@ import es.upm.clearaccounts.data.repository.GroupDetail;
 import es.upm.clearaccounts.data.repository.GroupRepository;
 import es.upm.clearaccounts.data.repository.RepositoryCallback;
 import es.upm.clearaccounts.domain.Money;
+import es.upm.clearaccounts.session.SessionManager;
 import es.upm.clearaccounts.util.InviteCodes;
 import es.upm.clearaccounts.util.Labels;
 import es.upm.clearaccounts.util.NetworkUtils;
@@ -35,8 +37,9 @@ import es.upm.clearaccounts.util.ShareUtils;
 
 /**
  * Información de un grupo (F22): imagen, nombre, tipo, resumen y la lista de miembros con
- * su foto de perfil (y la marca «Creador» en quien lo creó). Desde aquí se invita (código,
- * QR y enlace), se comparte el resumen como texto y, si soy el creador, se edita el grupo.
+ * su foto de perfil (y las marcas «Creador» y «Copropietario»). Desde aquí se invita (código,
+ * QR y enlace), se comparte el resumen como texto, se edita el grupo si soy el creador o el
+ * copropietario y, si soy el creador, se nombra o quita al copropietario (F29).
  *
  * Todo sale de SQLite a través de {@link GroupRepository#getDetail}, así que se ve también
  * sin conexión; invitar, compartir y editar no necesitan conexión para abrirse (editar pide
@@ -139,17 +142,23 @@ public class GroupInfoActivity extends AppCompatActivity {
         ((TextView) findViewById(R.id.tvGroupInfoCode)).setText(
                 getString(R.string.group_invite_code, group.getInviteCode()));
 
-        // Solo el creador puede editar el grupo.
-        btnEdit.setVisibility(detail.isCreatedByMe() ? View.VISIBLE : View.GONE);
+        // Pueden editar el grupo el creador y el copropietario (F29).
+        btnEdit.setVisibility(detail.canEdit() ? View.VISIBLE : View.GONE);
 
         showMembers();
     }
 
-    /** Una fila por miembro: foto de perfil redonda, nombre y marca «Creador». */
+    /**
+     * Una fila por miembro: foto de perfil redonda, nombre y marcas «Creador» y
+     * «Copropietario». Si soy el creador, pulsar la fila de otro miembro permite nombrarlo
+     * o quitarlo como copropietario.
+     */
     private void showMembers() {
         LinearLayout container = findViewById(R.id.layoutGroupMembers);
         container.removeAllViews();
         long creatorId = detail.getGroup().getCreatedBy();
+        Long coOwnerId = detail.getCoOwnerId();
+        long me = SessionManager.getInstance().getUserId();
         for (GroupDetail.Member member : detail.getMembers()) {
             View row = getLayoutInflater().inflate(R.layout.item_group_member, container, false);
             // El ImageLoader busca primero en memoria y disco y, si no está, la descarga en
@@ -159,8 +168,81 @@ public class GroupInfoActivity extends AppCompatActivity {
             ((TextView) row.findViewById(R.id.tvMemberName)).setText(member.getName());
             row.findViewById(R.id.tvMemberCreator).setVisibility(
                     member.getUserId() == creatorId ? View.VISIBLE : View.GONE);
+            boolean isCoOwner = coOwnerId != null && member.getUserId() == coOwnerId;
+            row.findViewById(R.id.tvMemberCoOwner).setVisibility(
+                    isCoOwner ? View.VISIBLE : View.GONE);
+            // Solo el creador gestiona al copropietario, y nunca sobre su propia fila.
+            if (detail.isCreatedByMe() && member.getUserId() != me) {
+                row.setOnClickListener(v -> showCoOwnerDialog(member, isCoOwner));
+            }
             container.addView(row);
         }
+    }
+
+    // ------------------------------------------------------------------ copropietario
+
+    /**
+     * Pregunta si se nombra (o se quita) a este miembro como copropietario. Si ya hay otro
+     * copropietario, el mensaje avisa de que nombrar a uno nuevo lo sustituye (como mucho
+     * hay uno por grupo).
+     */
+    private void showCoOwnerDialog(GroupDetail.Member member, boolean isCoOwner) {
+        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
+                .setTitle(member.getName())
+                .setNegativeButton(android.R.string.cancel, null);
+        if (isCoOwner) {
+            builder.setPositiveButton(R.string.group_co_owner_remove,
+                    (dialog, which) -> changeCoOwner(null));
+        } else {
+            Long currentId = detail.getCoOwnerId();
+            if (currentId != null) {
+                builder.setMessage(getString(R.string.group_co_owner_replace,
+                        nameOf(currentId)));
+            }
+            builder.setPositiveButton(R.string.group_co_owner_set,
+                    (dialog, which) -> changeCoOwner(member.getUserId()));
+        }
+        builder.show();
+    }
+
+    /** Nombre del miembro con ese id tal y como se muestra en la lista. */
+    private String nameOf(long userId) {
+        for (GroupDetail.Member member : detail.getMembers()) {
+            if (member.getUserId() == userId) {
+                return member.getName();
+            }
+        }
+        return getString(R.string.unknown_user);
+    }
+
+    /**
+     * Pide al servidor nombrar (userId) o quitar (null) al copropietario. Necesita conexión;
+     * el repositorio guarda el grupo en SQLite y aquí solo se recarga la pantalla.
+     */
+    private void changeCoOwner(@Nullable Long userId) {
+        if (!requireOnline()) {
+            return;
+        }
+        GroupRepository.getInstance(this).setCoOwner(groupId, userId, new RepositoryCallback<Group>() {
+            @Override
+            public void onSuccess(Group result) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                Toast.makeText(GroupInfoActivity.this, userId != null
+                        ? R.string.group_co_owner_saved : R.string.group_co_owner_removed,
+                        Toast.LENGTH_SHORT).show();
+                loadDetail();
+            }
+
+            @Override
+            public void onError(String message) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                Toast.makeText(GroupInfoActivity.this, message, Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
     private boolean requireOnline() {

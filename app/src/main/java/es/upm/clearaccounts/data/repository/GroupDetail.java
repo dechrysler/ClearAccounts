@@ -82,9 +82,11 @@ public final class GroupDetail {
     private final long totalCents;
     private final long myBalanceCents;
     private final boolean createdByMe;
+    private final boolean coOwnerMe;
 
     public GroupDetail(Group group, List<Member> members, List<ExpenseRow> expenses,
-            List<Debt> debts, long totalCents, long myBalanceCents, boolean createdByMe) {
+            List<Debt> debts, long totalCents, long myBalanceCents, boolean createdByMe,
+            boolean coOwnerMe) {
         this.group = group;
         this.members = members;
         this.expenses = expenses;
@@ -92,6 +94,7 @@ public final class GroupDetail {
         this.totalCents = totalCents;
         this.myBalanceCents = myBalanceCents;
         this.createdByMe = createdByMe;
+        this.coOwnerMe = coOwnerMe;
     }
 
     public Group getGroup() {
@@ -121,8 +124,24 @@ public final class GroupDetail {
         return myBalanceCents;
     }
 
-    /** Solo el creador puede editar el grupo. */
+    /** Soy el creador del grupo (único que puede nombrar o quitar al copropietario). */
     public boolean isCreatedByMe() {
         return createdByMe;
+    }
+
+    /** Id del copropietario del grupo o null si no tiene. */
+    @Nullable
+    public Long getCoOwnerId() {
+        return group.getCoOwnerId();
+    }
+
+    /** Soy el copropietario del grupo. */
+    public boolean isCoOwnerMe() {
+        return coOwnerMe;
+    }
+
+    /** Puedo editar el grupo (nombre, tipo e imagen): soy el creador o el copropietario. */
+    public boolean canEdit() {
+        return createdByMe || coOwnerMe;
     }
 }

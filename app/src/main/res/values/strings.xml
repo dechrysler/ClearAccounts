@@ -314,6 +314,14 @@
     <string name="group_save_changes">Guardar cambios</string>
     <string name="group_photo_remove">Quitar foto</string>
 
+    <!-- F29: copropietario del grupo -->
+    <string name="group_info_co_owner">Copropietario</string>
+    <string name="group_co_owner_set">Nombrar copropietario</string>
+    <string name="group_co_owner_remove">Quitar como copropietario</string>
+    <string name="group_co_owner_replace">Sustituirá a %1$s</string>
+    <string name="group_co_owner_saved">Copropietario nombrado</string>
+    <string name="group_co_owner_removed">Copropietario quitado</string>
+
     <!-- F27: foto de perfil opcional en el registro -->
     <string name="register_photo_dialog_title">Foto de perfil</string>
     <string name="register_photo_gallery">Elegir de la galería</string>
