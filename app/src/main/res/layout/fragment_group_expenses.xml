@@ -1,29 +1,84 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- F22: pestaña «Gastos» del detalle de grupo. Lista personalizada con los gastos del grupo
-     y un texto para cuando todavía no hay ninguno (ListView.setEmptyView). -->
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+     y un texto para cuando todavía no hay ninguno (ListView.setEmptyView).
+     F23: arriba, búsqueda por concepto y filtros de mes, categoría y pagador. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/white">
+    android:background="@color/white"
+    android:orientation="vertical">
 
-    <ListView
-        android:id="@+id/listGroupExpenses"
+    <!-- Búsqueda por concepto (F23). -->
+    <EditText
+        android:id="@+id/etGroupExpenseSearch"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:divider="@color/login_field_border"
-        android:dividerHeight="1dp"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp" />
+        android:layout_height="48dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="16dp"
+        android:background="@drawable/bg_login_field"
+        android:hint="@string/expenses_search_hint"
+        android:importantForAutofill="no"
+        android:inputType="text"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:textColor="@color/text_body"
+        android:textColorHint="@color/login_secondary" />
 
-    <!-- Se muestra cuando la lista está vacía. -->
-    <TextView
-        android:id="@+id/tvGroupExpensesEmpty"
-        android:layout_width="wrap_content"
+    <!-- Filtros (F23): mes y categoría en una fila (así la etiqueta del mes no se corta) y
+         pagador en otra. -->
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:gravity="center"
-        android:padding="32dp"
-        android:text="@string/group_expenses_empty"
-        android:textColor="@color/login_secondary"
-        android:textSize="16sp" />
-</FrameLayout>
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="16dp"
+        android:orientation="horizontal">
+
+        <Spinner
+            android:id="@+id/spGroupFilterMonth"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1" />
+
+        <Spinner
+            android:id="@+id/spGroupFilterCategory"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1" />
+    </LinearLayout>
+
+    <Spinner
+        android:id="@+id/spGroupFilterPayer"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <ListView
+            android:id="@+id/listGroupExpenses"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:divider="@color/login_field_border"
+            android:dividerHeight="1dp"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp" />
+
+        <!-- Se muestra cuando la lista está vacía. -->
+        <TextView
+            android:id="@+id/tvGroupExpensesEmpty"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:padding="32dp"
+            android:text="@string/group_expenses_empty"
+            android:textColor="@color/login_secondary"
+            android:textSize="16sp" />
+    </FrameLayout>
+</LinearLayout>

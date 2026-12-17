@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import es.upm.clearaccounts.R;
@@ -134,21 +135,12 @@ public final class GroupRepository {
         }
 
         // Filas de gastos del grupo (misma fila que la lista de Gastos).
-        Map<Long, Category> categories = new HashMap<>();
-        for (Category category : categoryDao.getAll()) {
-            categories.put(category.getId(), category);
-        }
+        Map<Long, Category> categories = categoriesById();
         List<ExpenseRow> rows = new ArrayList<>();
         long total = 0;
         for (Expense expense : expenseDao.getByGroup(groupId)) {
             total += expense.getAmountCents();
-            Category category = categories.get(expense.getCategoryId());
-            String payer = nameOrUnknown(names, expense.getPayerId());
-            String image = expense.getReceiptUrl() != null ? expense.getReceiptUrl()
-                    : (category != null ? category.getIconUrl() : null);
-            rows.add(new ExpenseRow(expense.getId(), expense.getConcept(), expense.getDate(),
-                    appContext.getString(R.string.group_paid_by, payer),
-                    expense.getAmountCents(), expense.getAmountCents(), false, image));
+            rows.add(expenseRow(expense, names, categories));
         }
 
         Map<Long, Long> balances = balances(groupId, memberRows);
@@ -161,6 +153,69 @@ public final class GroupRepository {
         Long myBalance = balances.get(me);
         return new GroupDetail(group, members, rows, debts, total,
                 myBalance == null ? 0L : myBalance, group.getCreatedBy() == me);
+    }
+
+    /**
+     * Gastos de un grupo preparados como filas de la lista (F23), filtrados en memoria por
+     * texto (concepto, sin distinguir mayúsculas), mes yyyy-MM, categoría (si es > 0) y
+     * pagador (si payerId > 0). El tipo del filtro se ignora porque en un grupo todos los
+     * gastos son compartidos. Lee de SQLite en segundo plano y entrega las filas en el hilo
+     * principal, así que los filtros funcionan también sin conexión.
+     */
+    public void getExpenseRows(long groupId, ExpenseFilter filter, long payerId,
+            RepositoryCallback<List<ExpenseRow>> callback) {
+        executors.io().execute(() -> {
+            // Nombres de los miembros para el subtítulo «Pagado por X».
+            Map<Long, String> names = new HashMap<>();
+            for (GroupDetail.Member member : membersOf(groupId)) {
+                names.put(member.getUserId(), member.getName());
+            }
+            Map<Long, Category> categories = categoriesById();
+            String text = filter.getText() == null
+                    ? null : filter.getText().trim().toLowerCase(Locale.ROOT);
+
+            List<ExpenseRow> rows = new ArrayList<>();
+            for (Expense expense : expenseDao.getByGroup(groupId)) {
+                if (payerId > 0 && expense.getPayerId() != payerId) {
+                    continue;
+                }
+                if (filter.getCategoryId() > 0
+                        && expense.getCategoryId() != filter.getCategoryId()) {
+                    continue;
+                }
+                if (filter.getYearMonth() != null
+                        && !expense.getDate().startsWith(filter.getYearMonth())) {
+                    continue;
+                }
+                if (text != null && !text.isEmpty()
+                        && !expense.getConcept().toLowerCase(Locale.ROOT).contains(text)) {
+                    continue;
+                }
+                rows.add(expenseRow(expense, names, categories));
+            }
+            executors.main(() -> callback.onSuccess(rows));
+        });
+    }
+
+    /** Fila de la lista para un gasto de grupo: «Pagado por X» e imagen de ticket o categoría. */
+    private ExpenseRow expenseRow(Expense expense, Map<Long, String> names,
+            Map<Long, Category> categories) {
+        Category category = categories.get(expense.getCategoryId());
+        String payer = nameOrUnknown(names, expense.getPayerId());
+        String image = expense.getReceiptUrl() != null ? expense.getReceiptUrl()
+                : (category != null ? category.getIconUrl() : null);
+        return new ExpenseRow(expense.getId(), expense.getConcept(), expense.getDate(),
+                appContext.getString(R.string.group_paid_by, payer),
+                expense.getAmountCents(), expense.getAmountCents(), false, image);
+    }
+
+    /** Categorías por id para resolver el icono de los gastos sin foto de ticket. */
+    private Map<Long, Category> categoriesById() {
+        Map<Long, Category> categories = new HashMap<>();
+        for (Category category : categoryDao.getAll()) {
+            categories.put(category.getId(), category);
+        }
+        return categories;
     }
 
     /** Saldos de un grupo a partir de sus gastos y liquidaciones guardados en SQLite. */

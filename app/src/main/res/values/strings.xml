@@ -350,4 +350,7 @@
     <string name="settlement_delete_confirm">¿Borrar este pago? Los saldos se recalcularán</string>
     <string name="settlement_deleted">Pago borrado</string>
     <string name="settlement_delete_not_mine">Solo puede borrarlo quien lo registró</string>
+
+    <!-- F23: filtros en los gastos del grupo -->
+    <string name="group_expenses_no_match">Ningún gasto coincide con los filtros</string>
 </resources>
