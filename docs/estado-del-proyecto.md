@@ -245,7 +245,7 @@ Estados: **Hecho y probado** (en el emulador contra el backend local o con tests
 | F10 | Detalle de grupo, deudas simplificadas y compartir resumen | Marcos | Hecho y probado (detalle, saldos, deudas, liquidación desde la deuda); compartir resumen con defecto menor de texto (§7) |
 | F11 | JobService periódico, «Sincronizar ahora» y notificaciones | Marcos | Notificación de gasto compartido al forzar el job: probada. **Notificación de liquidación y deslizar para sincronizar sin probar** |
 | F12 | Navegación offline completa | Marcos | Hecho y probado (modo avión + reiniciar: listas, Inicio, detalles e imágenes) |
-| F13 | Liquidaciones | Marcos | Registrar pago desde la deuda: probado («Estás al día»). Borrar liquidación desde la app: hecho en **F25** (pulsación larga), sin probar en el dispositivo |
+| F13 | Liquidaciones | Marcos | Registrar pago desde la deuda: probado («Estás al día»). Borrar liquidación desde la app: hecho y probado en **F25** (pulsación larga; desaparece también en el otro móvil) |
 | F14 | Foto del ticket: cámara o galería + subida | Marcos | **Hecho sin probar** |
 | F15 | Compartir la foto del ticket | Marcos | **Hecho sin probar** |
 | F16 | Inicio: resumen del mes + gráfico | Marcos | Hecho y probado (total, gráfico, últimos); **navegación de meses sin probar** |
@@ -253,16 +253,16 @@ Estados: **Hecho y probado** (en el emulador contra el backend local o con tests
 | F18 | Invitación por QR | Marcos | Mostrar el QR en el diálogo de invitar: probado. **Escanear QR con la cámara sin probar** |
 | F19 | Invitación por enlace | Marcos | Parcial: esquema propio `clearaccounts://join/123456` implementado **sin probar**; App Links `https` pendientes (necesitan despliegue) |
 | F21 | Pulido, pruebas y demo | Todos | En curso: falta ensayar la defensa y cerrar la entrega |
-| F22 | Detalle de grupo con pestañas (Gastos · Saldos · Pagos) e información del grupo con fotos de los miembros | Marcos (DeepSeek) | **Hecho** en `dev/marcos`; sin probar en el dispositivo |
-| F23 | Filtros en los gastos del grupo | Marcos (DeepSeek) | **Hecho** en `dev/marcos`; sin probar en el dispositivo |
-| F24 | Saldos por persona (saldo entre dos) e historial entre dos | Marcos (DeepSeek) | **Hecho** en `dev/marcos`; sin probar en el dispositivo |
-| F25 | Historial de pagos del grupo y borrar un pago propio (cierra F13) | Marcos (DeepSeek) | **Hecho** en `dev/marcos`; sin probar en el dispositivo |
-| F26 | Inicio: deudas por persona y grupo, y últimos pagos | Marcos (DeepSeek) | **Hecho** en `dev/marcos`; sin probar en el dispositivo (programada por Opus: se agotó el límite gratuito de DeepSeek) |
+| F22 | Detalle de grupo con pestañas (Gastos · Saldos · Pagos) e información del grupo con fotos de los miembros | Marcos (DeepSeek) | **Hecho y probado** (17/12, dos móviles reales contra el servidor) |
+| F23 | Filtros en los gastos del grupo | Marcos (DeepSeek) | **Hecho y probado** (17/12, dos móviles reales contra el servidor) |
+| F24 | Saldos por persona (saldo entre dos) e historial entre dos | Marcos (DeepSeek) | **Hecho y probado** (17/12, dos móviles reales contra el servidor) |
+| F25 | Historial de pagos del grupo y borrar un pago propio (cierra F13) | Marcos (DeepSeek) | **Hecho y probado** (17/12, dos móviles reales contra el servidor) |
+| F26 | Inicio: deudas por persona y grupo, y últimos pagos | Marcos (DeepSeek) | **Hecho y probado** (17/12, dos móviles reales contra el servidor) |
 | F27 | Foto de perfil opcional al crear la cuenta (se sube tras confirmar el código) | Marcos (DeepSeek) | **Hecho y probado** en `dev/marcos` (17/12, móvil real contra el servidor: registro con foto → `verify` 201, `POST /api/images` 201, `PUT /api/me` 200) |
 
-| F28 | Editar grupo con sus propios textos y quitar la foto del grupo | Marcos (Sonnet) | **Pendiente** (al editar, el botón decía «Crear grupo») |
-| B09 | Backend: copropietario del grupo (`co_owner_id` nullable, `PUT /api/groups/{id}/co-owner`) | Marcos (Sonnet) | **Pendiente**; hay que desplegarlo en el servidor antes de publicar F29 |
-| F29 | App: nombrar o quitar copropietario, que pueda editar el grupo, y arreglo del `since` al migrar SQLite | Marcos (Sonnet) | **Pendiente** |
+| F28 | Editar grupo con sus propios textos y quitar la foto del grupo | Marcos (Sonnet) | **Hecho**; probados los textos de edición; falta poner y quitar la foto del grupo en un móvil |
+| B09 | Backend: copropietario del grupo (`co_owner_id` nullable, `PUT /api/groups/{id}/co-owner`) | Marcos (Sonnet) | **Hecho** (127 tests en verde); se despliega con el PR de F22–F29 |
+| F29 | App: nombrar o quitar copropietario, que pueda editar el grupo, y arreglo del `since` al migrar SQLite | Marcos (Sonnet) | **Hecho**; probada la migración de SQLite a la versión 2 en dos móviles (sin pérdida de datos); falta probar el copropietario con B09 desplegado |
 
 **F28, B09 y F29** (17/12/2026): pedidos por Marcos tras probar F22. Orden F28 → B09 → F29;
 encargo en [`tareas/F28-B09-F29-editar-grupo-y-copropietario.md`](tareas/F28-B09-F29-editar-grupo-y-copropietario.md).
@@ -294,7 +294,7 @@ Backend: **115 tests en verde** (`.\mvnw.cmd test`). App: tests JUnit en verde (
 7. Enlace `clearaccounts://join/123456` (`JoinLinkActivity`).
 8. Editar un grupo y subir su imagen (`GroupFormActivity`).
 9. Cambiar nombre y foto de perfil (`ProfileFragment` → `UserRepository.updateMe`).
-10. Notificación de liquidación recibida (`ChangeNotifier`, canal `settlements`).
+10. ~~Notificación de liquidación recibida~~: **probada** el 17/12 (dos móviles, servidor de producción).
 11. Filtros y búsqueda en Gastos (`ExpensesFragment`, `ExpenseFilter`).
 12. Navegación de meses en Inicio (`HomeFragment`).
 13. Deslizar para sincronizar (`SwipeRefreshLayout`).
@@ -336,6 +336,12 @@ Backend: **115 tests en verde** (`.\mvnw.cmd test`). App: tests JUnit en verde (
 - El texto compartido del resumen de grupo dice «Tú paga X a Y» (gramática; revisar
   `strings.xml` / `ShareUtils`).
 - La etiqueta del filtro de mes se corta («Todos lo…») en Gastos.
+- **Pantalla de grupo en horizontal (F22):** la cabecera fija, los botones y las pestañas ocupan toda la
+  altura y no se ve la lista de la pestaña. Encontrado en las pruebas del 17/12.
+- **La pantalla abierta no se refresca tras la sincronización del JobService** (los datos sí llegan a
+  SQLite; se ven al volver a la pantalla o al deslizar). Ya pasaba antes de F22.
+- «Pagado por **Tú**» en la lista de gastos del grupo (debería ser «Pagado por ti»).
+- El subtítulo del historial entre dos se corta («Pagó Mark · tu…»).
 - Las pantallas están en el paquete raíz `es.upm.clearaccounts` y no en `ui/` (decisión
   tomada: se quedan así; [arquitectura §4](arquitectura.md#4-paquetes-y-clases) refleja el
   árbol real).
@@ -424,3 +430,4 @@ siguiente paso ya probado y explicarlo con el código abierto.
 | 2026-12-17 | §3.5, §4 y §6: F27 probado en un móvil real; contra el servidor ya están probados el correo de registro, la subida de fotos por Nginx, crear gasto y registrar pago | Marcos (con IA) |
 | 2026-12-17 | §4, §5 y §6: F22–F26 hechas en `dev/marcos` (sin probar en el dispositivo; F26 la programó Opus al agotarse el límite gratuito de DeepSeek); F13 borrar pago hecho en F25; §5 puntos 18–23 para probarlas | Marcos (con IA) |
 | 2026-12-17 | §4: F28, B09 y F29 decididos (editar grupo con sus textos, quitar la foto, copropietario); B09 es el primer cambio del backend desde el despliegue | Marcos (con IA) |
+| 2026-12-17 | §4, §5 y §7: F22–F26 probadas con dos móviles reales contra el servidor (Marcos y Mark), F28 textos y F29 migración probados, B09 hecho; notificación de pago probada; defectos encontrados (horizontal, refresco tras el JobService, «Pagado por Tú», subtítulo cortado) | Marcos (con IA) |

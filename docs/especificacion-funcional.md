@@ -307,7 +307,7 @@ Una funcionalidad = una petición al agente = un Pull Request. Usad el ID en las
 | F10 | Detalle de grupo, deudas simplificadas y compartir resumen | Marcos | Hecho y probado (resumen con defecto de redacción) | F09 | Imprescindible | Tests de `BalanceCalculator` en verde |
 | F11 | JobService periódico, «Sincronizar ahora» y notificaciones | Marcos | Hecho; notificación de gasto compartido probada; liquidación y deslizar sin probar | F03 | Imprescindible | Gasto creado en el móvil A → notificación en el B |
 | F12 | Navegación offline completa | Marcos | Hecho y probado | F03, F04 | Alta | Prueba del modo avión (6.9) |
-| F13 | Liquidaciones | Marcos | Hecho; borrar desde la app hecho en F25 (sin probar en el dispositivo) | F10, B06 | Alta | Los saldos se actualizan |
+| F13 | Liquidaciones | Marcos | Hecho; borrar desde la app hecho y probado en F25 | F10, B06 | Alta | Los saldos se actualizan |
 | F14 | Foto del ticket: cámara o galería + subida | Marcos | Hecho sin probar | F06, B03 | Alta | Se ve en el detalle y en la lista |
 | F15 | Compartir la foto del ticket | Marcos | Hecho sin probar | F14 | Alta | Se comparte la imagen por WhatsApp |
 | F16 | Inicio: resumen del mes + gráfico | Marcos | Hecho; navegación de meses sin probar | F04 | Alta | — |
@@ -315,14 +315,14 @@ Una funcionalidad = una petición al agente = un Pull Request. Usad el ID en las
 | F18 | Invitación por QR | Marcos | Hecho; escanear sin probar | F07 | Media | Un móvil escanea el QR del otro y se une |
 | F19 | Invitación por enlace | Marcos | Parcial: esquema propio sin probar; App Links `https` pendientes (necesitan B08) | F18, B08 | Baja | — |
 | ~~F20~~ | ~~Presupuesto + aviso~~ (descartado, ver 6.12) | — | — | — | — | — |
-| F22 | Detalle de grupo con pestañas (Gastos · Saldos · Pagos) e información del grupo (miembros, invitar, compartir resumen, editar) | Marcos (DeepSeek) | Hecho en `dev/marcos`; sin probar en el dispositivo | F10 | Alta | Tres pestañas con `replace`; el icono «i» abre GroupInfoActivity; Editar solo desde ahí |
-| F23 | Filtros en los gastos del grupo (búsqueda, mes, categoría, pagador) | Marcos (DeepSeek) | Hecho en `dev/marcos`; sin probar en el dispositivo | F22 | Media | Cada filtro y su combinación muestran lo esperado |
-| F24 | Saldos por persona (saldo entre dos, 6.5) e historial entre dos | Marcos (DeepSeek) | Hecho en `dev/marcos`; sin probar en el dispositivo | F22 | Alta | Tests de `BalanceCalculator.pairwise` en verde; la suma de los saldos por persona es mi saldo |
-| F25 | Historial de pagos del grupo y borrar un pago propio | Marcos (DeepSeek) | Hecho en `dev/marcos`; sin probar en el dispositivo | F22, F24, B06 | Alta | Se ven todos los pagos con filtro por persona; borrar uno propio recalcula los saldos |
-| F26 | Inicio: deudas por persona y grupo, y últimos pagos | Marcos (Opus) | Hecho en `dev/marcos`; sin probar en el dispositivo | F24, F25 | Media | Cada persona con su grupo e importe; pulsar abre el historial entre dos |
-| F28 | Editar grupo con sus propios textos y quitar la foto del grupo ([encargo](tareas/F28-B09-F29-editar-grupo-y-copropietario.md)) | Marcos (Sonnet) | Pendiente | F08 | Alta | En edición: «Editar grupo» y «Guardar cambios»; la foto se puede quitar |
-| B09 | Backend: copropietario del grupo (`co_owner_id`, `PUT /api/groups/{id}/co-owner`) | Marcos (Sonnet) | Pendiente | B05 | Alta | Tests en verde; el copropietario puede editar el grupo; desplegado |
-| F29 | App: nombrar o quitar copropietario y que pueda editar el grupo (+ arreglo del `since` al migrar SQLite) | Marcos (Sonnet) | Pendiente | F22, B09 | Alta | El creador lo nombra en la información del grupo; el copropietario edita; no se pierden datos al actualizar |
+| F22 | Detalle de grupo con pestañas (Gastos · Saldos · Pagos) e información del grupo (miembros, invitar, compartir resumen, editar) | Marcos (DeepSeek) | Hecho y probado (dos móviles contra el servidor) | F10 | Alta | Tres pestañas con `replace`; el icono «i» abre GroupInfoActivity; Editar solo desde ahí |
+| F23 | Filtros en los gastos del grupo (búsqueda, mes, categoría, pagador) | Marcos (DeepSeek) | Hecho y probado (dos móviles contra el servidor) | F22 | Media | Cada filtro y su combinación muestran lo esperado |
+| F24 | Saldos por persona (saldo entre dos, 6.5) e historial entre dos | Marcos (DeepSeek) | Hecho y probado (dos móviles contra el servidor) | F22 | Alta | Tests de `BalanceCalculator.pairwise` en verde; la suma de los saldos por persona es mi saldo |
+| F25 | Historial de pagos del grupo y borrar un pago propio | Marcos (DeepSeek) | Hecho y probado (dos móviles contra el servidor) | F22, F24, B06 | Alta | Se ven todos los pagos con filtro por persona; borrar uno propio recalcula los saldos |
+| F26 | Inicio: deudas por persona y grupo, y últimos pagos | Marcos (Opus) | Hecho y probado (dos móviles contra el servidor) | F24, F25 | Media | Cada persona con su grupo e importe; pulsar abre el historial entre dos |
+| F28 | Editar grupo con sus propios textos y quitar la foto del grupo ([encargo](tareas/F28-B09-F29-editar-grupo-y-copropietario.md)) | Marcos (Sonnet) | Hecho; falta probar poner y quitar la foto | F08 | Alta | En edición: «Editar grupo» y «Guardar cambios»; la foto se puede quitar |
+| B09 | Backend: copropietario del grupo (`co_owner_id`, `PUT /api/groups/{id}/co-owner`) | Marcos (Sonnet) | Hecho (127 tests) | B05 | Alta | Tests en verde; el copropietario puede editar el grupo; desplegado |
+| F29 | App: nombrar o quitar copropietario y que pueda editar el grupo (+ arreglo del `since` al migrar SQLite) | Marcos (Sonnet) | Hecho; migración probada; copropietario pendiente de probar | F22, B09 | Alta | El creador lo nombra en la información del grupo; el copropietario edita; no se pierden datos al actualizar |
 | F27 | Foto de perfil opcional al crear la cuenta ([encargo](tareas/F27-foto-en-registro.md)) | Marcos (DeepSeek) | Hecho y probado en un móvil real (`dev/marcos`) | F02, F17 | Alta | Registrarse con foto (cámara o galería) la deja en el perfil; sin foto, igual que antes |
 | F21 | Pulido, pruebas y demo | Todos | En curso | Todo | Final | Guion de la demo ensayado |
 
@@ -379,3 +379,4 @@ Versión mejorada del PDF «Clear Balance — Plan de desarrollo» (la app se ll
 | 2026-12-17 | §4.2 y §8: F27, la foto de perfil opcional del registro se sube tras confirmar el código (ya estaba pedida pero no programada) | Marcos (con IA) |
 | 2026-12-17 | §4.10 y §8: F22–F26 hechas en `dev/marcos` (sin probar en el dispositivo; F26 la programó Opus), F27 probada en un móvil real, F13 borrar pago hecho en F25; §11 al día | Marcos (con IA) |
 | 2026-12-17 | §4.9, §4.10.1, §6.7, §8 y §11: F28 (textos de editar grupo y quitar la foto), B09 y F29 (copropietario: puede editar el grupo; solo el creador lo nombra o lo quita) | Marcos (con IA) |
+| 2026-12-17 | §8: estado de F22–F29 y B09 tras las pruebas con dos móviles contra el servidor | Marcos (con IA) |
