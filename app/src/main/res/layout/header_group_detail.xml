@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- F10: cabecera del detalle de grupo. -->
+<!-- F22: cabecera compacta del detalle de grupo. El nombre del grupo va en la barra; aquí
+     quedan la imagen, «N miembros · X € en total», mi saldo y las dos acciones principales.
+     Las deudas, Invitar, Compartir resumen y Editar se han movido a GroupInfoActivity. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:paddingTop="16dp">
+    android:paddingStart="16dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="16dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -31,50 +35,26 @@
             android:orientation="vertical">
 
             <TextView
-                android:id="@+id/tvGroupDetailName"
-                style="@style/Widget.ClearAccounts.ScreenTitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
-
-            <TextView
                 android:id="@+id/tvGroupDetailSummary"
                 style="@style/Widget.ClearAccounts.List.Subtitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
+
+            <!-- Mi saldo en el grupo, destacado. -->
+            <TextView
+                android:id="@+id/tvGroupDetailBalance"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textSize="20sp"
+                android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Mi saldo en el grupo, destacado. -->
-    <TextView
-        android:id="@+id/tvGroupDetailBalance"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:background="@color/register_photo_background"
-        android:padding="16dp"
-        android:textSize="22sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:text="@string/group_debts_title"
-        android:textColor="@color/login_text"
-        android:textSize="17sp"
-        android:textStyle="bold" />
-
-    <!-- Pagos sugeridos (uno por fila); se rellena desde el código. -->
-    <LinearLayout
-        android:id="@+id/layoutDebts"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical" />
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
+        android:layout_marginTop="8dp"
         android:orientation="horizontal">
 
         <com.google.android.material.button.MaterialButton
@@ -98,54 +78,4 @@
             android:textColor="@color/login_primary"
             android:textSize="15sp" />
     </LinearLayout>
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:orientation="horizontal">
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnGroupInvite"
-            style="@style/Widget.ClearAccounts.Button.Text"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/group_invite" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnGroupShareSummary"
-            style="@style/Widget.ClearAccounts.Button.Text"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/group_share_summary" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnGroupEdit"
-            style="@style/Widget.ClearAccounts.Button.Text"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/group_edit" />
-    </LinearLayout>
-
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:text="@string/group_expenses_title"
-        android:textColor="@color/login_text"
-        android:textSize="17sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/tvGroupExpensesEmpty"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingTop="16dp"
-        android:paddingBottom="16dp"
-        android:text="@string/group_expenses_empty"
-        android:textColor="@color/login_secondary"
-        android:visibility="gone" />
 </LinearLayout>

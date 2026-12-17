@@ -4,10 +4,11 @@ Servidor del proyecto: **Spring Boot + PostgreSQL**, en Java. La app Android hab
 por HTTP (JSON). Estado (17/12/2026): **B01–B07 hechos y probados**, con **115 tests en
 verde**: health, registro con código por correo, login, sesión con **JWT**, `GET/PUT /api/me`,
 logout, categorías e imágenes, gastos, grupos y unirse con código, liquidaciones y
-`GET /api/sync`. Se arranca en **local** con Docker en el PC de cada uno (la app usa por defecto
-`http://10.0.2.2:8080/` en el emulador o `http://localhost:8080/` con `adb reverse` en un
-móvil real) y desde el 17/12 está **desplegado** en `https://api-clearaccounts.marcoszhou.dev`
-(B08, `docker-compose.prod.yml`), aunque la app aún no apunta ahí. El contrato completo
+`GET /api/sync`. Desde el 17/12 está **desplegado** en `https://api-clearaccounts.marcoszhou.dev`
+(B08, `docker-compose.prod.yml`) y la app apunta ahí por defecto. Para desarrollar se arranca
+en **local** con Docker en el PC de cada uno, y la app se conecta a él con
+`clearaccounts.backend=local` en `local.properties` (`http://10.0.2.2:8080/` en el emulador o
+`http://localhost:8080/` con `adb reverse` en un móvil real). El contrato completo
 está en [`docs/modelo-datos-y-api.md`](../docs/modelo-datos-y-api.md).
 
 ## Arrancarlo en local (Windows / PowerShell)

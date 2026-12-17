@@ -9,6 +9,7 @@ import es.upm.clearaccounts.data.model.Settlement;
 import es.upm.clearaccounts.data.model.User;
 import es.upm.clearaccounts.data.remote.dto.AuthResponse;
 import es.upm.clearaccounts.data.remote.dto.ExpenseRequest;
+import es.upm.clearaccounts.data.remote.dto.CoOwnerRequest;
 import es.upm.clearaccounts.data.remote.dto.GroupRequest;
 import es.upm.clearaccounts.data.remote.dto.HealthResponse;
 import es.upm.clearaccounts.data.remote.dto.ImageUploadResponse;
@@ -101,6 +102,10 @@ public interface ApiService {
     /** Edita un grupo existente (solo puede hacerlo el creador). */
     @PUT("api/groups/{id}")
     Call<Group> updateGroup(@Path("id") long id, @Body GroupRequest body);
+
+    /** Nombra, cambia o quita (userId = null) al copropietario del grupo (solo el creador). */
+    @PUT("api/groups/{id}/co-owner")
+    Call<Group> setCoOwner(@Path("id") long id, @Body CoOwnerRequest body);
 
     /** Une al usuario autenticado a un grupo mediante su código de 6 dígitos. */
     @POST("api/groups/join")

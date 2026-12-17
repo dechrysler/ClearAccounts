@@ -57,6 +57,7 @@ public final class ClearAccountsContract {
         public static final String COLUMN_IMAGE_URL = "image_url";
         public static final String COLUMN_INVITE_CODE = "invite_code";
         public static final String COLUMN_CREATED_BY = "created_by";
+        public static final String COLUMN_CO_OWNER_ID = "co_owner_id";
         public static final String COLUMN_CREATED_AT = "created_at";
         public static final String COLUMN_UPDATED_AT = "updated_at";
 
@@ -67,6 +68,7 @@ public final class ClearAccountsContract {
                 + COLUMN_IMAGE_URL + " TEXT, "
                 + COLUMN_INVITE_CODE + " TEXT NOT NULL, "
                 + COLUMN_CREATED_BY + " INTEGER NOT NULL, "
+                + COLUMN_CO_OWNER_ID + " INTEGER, "
                 + COLUMN_CREATED_AT + " INTEGER NOT NULL, "
                 + COLUMN_UPDATED_AT + " INTEGER NOT NULL)";
 

@@ -78,7 +78,7 @@ Rutas relativas a `app/src/main/java/es/upm/clearaccounts/`:
 
 ```powershell
 git fetch origin
-# Cuando el PR de dev/marcos a main esté fusionado:
+# dev/marcos ya está fusionada en main (PR #6, #7 y #8, 17/12):
 git switch dev/chrysler
 git merge origin/main
 ```
@@ -139,9 +139,10 @@ el grupo. Antes de la entrega (17/12 a las 23:59) es mejor **probar y reportar**
 - La **release v1.0** de GitHub trae el APK listo para instalar (build debug con la URL de
   producción).
 - El registro allí manda el código por **correo real** (Gmail), no por Mailpit.
-  servidor), `application.yml` (variables SMTP con autenticación; en local no cambia nada) y
+- Archivos del despliegue: `backend/docker-compose.prod.yml` (compose del servidor),
+  `application.yml` (variables SMTP con autenticación; en local no cambia nada) y
   `backend/.env.example` (sección «Producción»). Detalle en `docs/backend-guia.md` §9.
-- No hay cambios en `app/` en este PR.
+- En la app solo cambió `app/build.gradle.kts` (selector `clearaccounts.backend`, PR #8).
 
 ## 6.2 Si quieres cambiar o probar el backend
 
@@ -168,6 +169,35 @@ Reglas para que el servidor no se rompa al desplegar tu cambio (ya tiene datos r
 
 Todo explicado con una tabla de desarrollo frente a producción en `docs/backend-guia.md` §9.1.
 
+## 6.3 Cambios en la pantalla de grupo e Inicio (F22–F26)
+
+Marcos ha cambiado en `dev/marcos` (17/12; pendiente de probar y del PR a `main`) la pantalla de
+un grupo y una parte de Inicio:
+
+- `GroupDetailActivity` pasa a tener **pestañas** (Gastos · Saldos · Pagos) y un icono «i»
+  que abre `GroupInfoActivity` (miembros con su foto, invitar, compartir resumen y editar).
+- Saldos **por persona** (lo que debes o te debe cada uno) con historial entre los dos,
+  historial de pagos del grupo y borrar un pago propio.
+- Inicio muestra con quién tienes deudas y los últimos pagos.
+
+**No toques** `GroupDetailActivity`, `header_group_detail.xml`, `activity_group_detail.xml`,
+`HomeFragment`/`fragment_home.xml` ni `BalanceCalculator` hasta que se fusione, para no tener
+conflictos. Sin cambios en el backend. Detalle en
+[`F22-F26-grupo-saldos-pagos.md`](F22-F26-grupo-saldos-pagos.md).
+
+**F27 (tu pantalla de registro):** el círculo «+» de la foto de `activity_register.xml` por
+fin funciona: se elige con cámara o galería, se ve en el círculo y se sube después de
+confirmar el código (antes no había sesión para subirla). Se conserva tu diseño; no toques
+`RegisterActivity` ni `activity_register.xml` hasta que se fusione. Detalle en
+[`F27-foto-en-registro.md`](F27-foto-en-registro.md).
+
+**F28, B09 y F29 (tu formulario de grupo y el backend):** `GroupFormActivity` en modo edición
+tendrá sus propios textos («Editar grupo», «Guardar cambios») y se podrá quitar la foto del
+grupo. Además, el creador podrá nombrar un **copropietario** que también edita el grupo: eso
+toca el backend (`ExpenseGroup`, `GroupService`, endpoint nuevo), el modelo `Group`, SQLite
+(versión 2) y `GroupInfoActivity`. No toques esos archivos hasta que se fusione. Detalle en
+[`F28-B09-F29-editar-grupo-y-copropietario.md`](F28-B09-F29-editar-grupo-y-copropietario.md).
+
 ## 7. Historial de cambios
 
 | Fecha | Cambio | Quién |
@@ -176,3 +206,8 @@ Todo explicado con una tabla de desarrollo frente a producción en `docs/backend
 | 2026-12-17 | §6.1: backend desplegado en el servidor (B08); la app sigue en local | Marcos (con IA) |
 | 2026-12-17 | §6.2: cómo cambiar y probar el backend en local (desarrollo frente a producción) y reglas para no romper el servidor | Marcos (con IA) |
 | 2026-12-17 | §3/§6.1/§6.2: la app apunta por defecto al servidor (`clearaccounts.backend=prod`; `local` para el backend del PC) y release v1.0 con APK | Marcos (con IA) |
+| 2026-12-17 | §4: `dev/marcos` ya está en `main`; §6.1: arreglado un párrafo que se había roto (archivos del despliegue) | Marcos (con IA) |
+| 2026-12-17 | §6.3: aviso de F22–F26 (pestañas del grupo, saldos por persona, historial de pagos, Inicio) y archivos que no hay que tocar | Marcos (con IA) |
+| 2026-12-17 | §6.3: F27, la foto del registro se sube tras confirmar el código | Marcos (con IA) |
+| 2026-12-17 | §6.3: F22–F26 ya están hechas en `dev/marcos` | Marcos (con IA) |
+| 2026-12-17 | §6.3: aviso de F28, B09 y F29 (formulario de grupo, copropietario) y archivos que no hay que tocar | Marcos (con IA) |

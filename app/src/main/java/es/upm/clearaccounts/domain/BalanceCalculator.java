@@ -98,6 +98,64 @@ public final class BalanceCalculator {
     }
 
     /**
+     * Saldo directo entre {@code me} y cada otro miembro (especificación 6.5, «Saldo entre dos
+     * personas»): partes del otro en gastos que pagué yo, menos mi parte en gastos que pagó
+     * él, más los pagos míos a él y menos los pagos suyos a mí. Los gastos pagados por un
+     * tercero no cuentan.
+     *
+     * Positivo: el otro me debe; negativo: le debo. La suma de todos los valores coincide con
+     * mi saldo en {@link #balances(Collection, List, List)}.
+     *
+     * @param me id del usuario desde el que se calcula
+     * @param memberIds todos los miembros del grupo (uno de ellos es me)
+     * @param expenses gastos del grupo
+     * @param settlements liquidaciones del grupo
+     * @return saldo en céntimos por cada miembro distinto de me, ordenado por id
+     */
+    public static Map<Long, Long> pairwise(long me, Collection<Long> memberIds,
+            List<ExpenseData> expenses, List<SettlementData> settlements) {
+        Map<Long, Long> pairwise = new TreeMap<>();
+        // Una entrada por cada otro miembro, aunque no tenga movimientos conmigo.
+        for (long id : memberIds) {
+            if (id != me) {
+                pairwise.put(id, 0L);
+            }
+        }
+        for (ExpenseData expense : expenses) {
+            if (expense.payerId == me) {
+                // He pagado yo: cada otro participante me debe su parte.
+                for (Map.Entry<Long, Long> share : expense.sharesByUser.entrySet()) {
+                    addIfMember(pairwise, share.getKey(), share.getValue());
+                }
+            } else {
+                // Ha pagado otro miembro: yo le debo mi parte (solo con ese pagador).
+                Long myShare = expense.sharesByUser.get(me);
+                if (myShare != null) {
+                    addIfMember(pairwise, expense.payerId, -myShare);
+                }
+            }
+        }
+        for (SettlementData settlement : settlements) {
+            if (settlement.fromUserId == me) {
+                // Un pago mío a él reduce lo que le debo: cuenta como positivo.
+                addIfMember(pairwise, settlement.toUserId, settlement.amountCents);
+            } else if (settlement.toUserId == me) {
+                // Un pago suyo a mí reduce lo que me debe: cuenta como negativo.
+                addIfMember(pairwise, settlement.fromUserId, -settlement.amountCents);
+            }
+        }
+        return pairwise;
+    }
+
+    /** Suma un importe al miembro indicado solo si es otro miembro del grupo. */
+    private static void addIfMember(Map<Long, Long> pairwise, long userId, long delta) {
+        Long current = pairwise.get(userId);
+        if (current != null) {
+            pairwise.put(userId, current + delta);
+        }
+    }
+
+    /**
      * Deudas simplificadas: mientras queden saldos distintos de 0, quien más debe le paga
      * min(deuda, crédito) a quien más le deben (si empatan, id menor primero). Salen como
      * mucho n − 1 pagos.

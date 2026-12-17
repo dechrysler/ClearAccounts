@@ -47,8 +47,10 @@ import retrofit2.Response;
 public final class SyncRepository {
 
     private static final String TAG = "SyncRepository";
-    private static final String PREFS_NAME = "sync_prefs";
-    private static final String KEY_LAST_SERVER_TIME = "last_server_time";
+    /** Nombre del fichero de SharedPreferences donde se guarda el «since» (público: lo usa el DbHelper). */
+    public static final String PREFS_NAME = "sync_prefs";
+    /** Clave del «since»: hora del servidor (ms) de la última sincronización correcta. */
+    public static final String KEY_LAST_SERVER_TIME = "last_server_time";
     private static final String KEY_LAST_SYNC_AT = "last_sync_at";
 
     private static SyncRepository instance;
@@ -231,6 +233,23 @@ public final class SyncRepository {
         for (User user : body.getUsers()) {
             imageLoader.prefetch(user.getAvatarUrl());
         }
+    }
+
+    /**
+     * Olvida el «since» guardado, de modo que la próxima sincronización sea completa
+     * ({@code since = 0}). Lo llama el {@link ClearAccountsDbHelper} al migrar la base de
+     * datos: las tablas se recrean vacías y, si el «since» se conservara, el servidor solo
+     * devolvería lo cambiado desde la última vez y los datos antiguos no volverían al móvil.
+     *
+     * Es estático porque el helper puede abrirse antes de que exista el repositorio.
+     * Android comparte el mismo objeto SharedPreferences para un mismo nombre, así que la
+     * instancia de este repositorio ve el cambio.
+     */
+    public static void resetSince(Context context) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .remove(KEY_LAST_SERVER_TIME)
+                .apply();
     }
 
     /** Hora (ms) de la última sincronización correcta, o 0 si nunca se ha sincronizado. */

@@ -10,6 +10,7 @@ public record GroupDto(
         String imageUrl,
         String inviteCode,
         Long createdBy,
+        Long coOwnerId,
         long createdAt,
         long updatedAt,
         boolean deleted) {
@@ -28,6 +29,7 @@ public record GroupDto(
                 group.getImageUrl(),
                 group.getInviteCode(),
                 group.getCreatedBy(),
+                group.getCoOwnerId(),
                 group.getCreatedAt(),
                 group.getUpdatedAt(),
                 group.isDeleted());

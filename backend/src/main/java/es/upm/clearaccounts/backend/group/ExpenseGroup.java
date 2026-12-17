@@ -40,9 +40,16 @@ public class ExpenseGroup {
     @Column(name = "invite_code", nullable = false, unique = true, length = 6)
     private String inviteCode;
 
-    /** Usuario que creó el grupo (único que puede editarlo). */
+    /** Usuario que creó el grupo (el único que nombra al copropietario). */
     @Column(name = "created_by", nullable = false)
     private Long createdBy;
+
+    /**
+     * Copropietario del grupo (puede editarlo) o {@code null} si no hay. Nullable y de tipo
+     * objeto para que {@code ddl-auto=update} pueda añadir la columna con filas antiguas.
+     */
+    @Column(name = "co_owner_id")
+    private Long coOwnerId;
 
     @Column(name = "created_at", nullable = false)
     private long createdAt;
@@ -93,6 +100,17 @@ public class ExpenseGroup {
         this.updatedAt = System.currentTimeMillis();
     }
 
+    /**
+     * Nombra, cambia o quita (con {@code null}) al copropietario y refresca {@code updatedAt}
+     * para que la sincronización lleve el cambio a los demás móviles.
+     *
+     * @param userId id del nuevo copropietario o {@code null}.
+     */
+    public void setCoOwner(Long userId) {
+        this.coOwnerId = userId;
+        this.updatedAt = System.currentTimeMillis();
+    }
+
     /** @return id generado por la base de datos. */
     public Long getId() {
         return id;
@@ -121,6 +139,11 @@ public class ExpenseGroup {
     /** @return id del creador del grupo. */
     public Long getCreatedBy() {
         return createdBy;
+    }
+
+    /** @return id del copropietario o {@code null} si no hay. */
+    public Long getCoOwnerId() {
+        return coOwnerId;
     }
 
     /** @return milisegundos de creación. */

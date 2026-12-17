@@ -71,6 +71,22 @@ public class ModelJsonTest {
     }
 
     @Test
+    public void deserializesGroupCoOwnerWithValueNullAndMissing() {
+        String prefix = "{\"id\":3,\"name\":\"Casa\",\"type\":\"HOME\",\"imageUrl\":null,"
+                + "\"inviteCode\":\"482913\",\"createdBy\":7,";
+        String suffix = "\"createdAt\":1765000000000,\"updatedAt\":1765000000000,\"deleted\":false}";
+
+        Group withCoOwner = gson.fromJson(prefix + "\"coOwnerId\":9," + suffix, Group.class);
+        Group nullCoOwner = gson.fromJson(prefix + "\"coOwnerId\":null," + suffix, Group.class);
+        // Un servidor antiguo no envía el campo: debe quedar en null, no en 0.
+        Group missingCoOwner = gson.fromJson(prefix + suffix, Group.class);
+
+        assertEquals(Long.valueOf(9L), withCoOwner.getCoOwnerId());
+        assertNull(nullCoOwner.getCoOwnerId());
+        assertNull(missingCoOwner.getCoOwnerId());
+    }
+
+    @Test
     public void deserializesSharedExpense() {
         String json = "{\"id\":41,\"groupId\":3,\"createdBy\":7,\"payerId\":7,\"categoryId\":2,"
                 + "\"concept\":\"Cena\",\"description\":null,\"amountCents\":12000,"

@@ -2,7 +2,8 @@
 
 > **Léeme primero si acabas de llegar.** Explica en qué punto está el proyecto, cómo
 > arrancarlo en local, qué está probado y qué no, y qué falta para entregar y defender.
-> Fecha de los datos: **17/12/2026**, rama `dev/marcos`, entrega el mismo día a las 23:59.
+> Fecha de los datos: **17/12/2026**, rama `main` (PR #1–#8 fusionados), entrega el mismo
+> día a las 23:59.
 > Documentos relacionados: [especificación funcional](especificacion-funcional.md) ·
 > [arquitectura](arquitectura.md) · [modelo de datos y API](modelo-datos-y-api.md) ·
 > [guía del backend](backend-guia.md) · [aviso para chrysler](tareas/cambios-de-marcos-para-chrysler.md).
@@ -25,8 +26,9 @@
   grupo e imagen de grupo, cambiar nombre/foto de perfil, notificación de liquidación,
   filtros y búsqueda de gastos, navegación de meses en Inicio, deslizar para sincronizar,
   cerrar sesión, girar la pantalla en formularios y móvil real por USB. Lista completa en §5.
-- **Qué falta:** probar la app contra el servidor (ya apunta a él por defecto), enlace `https`
-  de invitación (F19), borrar liquidación desde la app, salir de un grupo, y la entrega en
+- **Qué falta:** terminar de probar la app contra el servidor (ya apunta a él por defecto;
+  sincronizar y unirse a un grupo funcionan desde un móvil real), enlace `https` de
+  invitación (F19), borrar liquidación desde la app, salir de un grupo, y la entrega en
   Moodle (ZIP + presentación).
 - **Backend (17/12):** corre en local con Docker en el PC de cada uno **y** está desplegado
   en el servidor de Marcos (B08, §3.5). **La app apunta por defecto al servidor**; para
@@ -133,8 +135,10 @@ vuelve a ejecutar `docker compose up -d`. Comandos del día a día:
      .\gradlew.bat assembleDebug "-Porg.gradle.java.installations.auto-detect=false" "-Porg.gradle.java.installations.paths=$env:JAVA_HOME"
      ```
      La CI de GitHub no tiene este problema.
-3. La app habla con `10.0.2.2:8080` (el PC visto desde el emulador). `network_security_config.xml`
-   solo permite HTTP sin cifrar para `10.0.2.2` y `localhost`.
+3. Con `local`, la app habla con `10.0.2.2:8080` (el PC visto desde el emulador).
+   `network_security_config.xml` solo permite HTTP sin cifrar para `10.0.2.2` y `localhost`.
+   Sin esa línea (o con `prod`) habla con el servidor por HTTPS y no hace falta el backend
+   local.
 4. En **Android 17**, al primer login/registro la app pide `ACCESS_LOCAL_NETWORK` (el diálogo
    lo llama «dispositivos cercanos»): **aceptarlo**.
 
@@ -174,8 +178,7 @@ desde Internet en **https://api-clearaccounts.marcoszhou.dev** (comprobar con
   Swagger apagado (`SWAGGER_ENABLED=false`) y sin Mailpit.
 - **Correo:** SMTP de Gmail con autenticación (`MAIL_USERNAME`, `MAIL_PASSWORD` = contraseña
   de aplicación, SSL en el puerto 465). En local no cambia nada: sigue Mailpit.
-- **En el servidor:** código en `/home/marcos/apps/web/clearaccounts` (rama `dev/marcos`;
-  pasar a `main` cuando se fusione), secretos solo en `backend/.env` del servidor (permisos
+- **En el servidor:** código en `/home/marcos/apps/web/clearaccounts` (rama `main`), secretos solo en `backend/.env` del servidor (permisos
   600, excluido de git), Nginx en `~/infra/web/nginx/conf.d/clearaccounts.conf`, rewrite
   de AdGuard para que en la LAN resuelva directo al servidor.
 - **Desarrollo frente a producción:** cada uno sigue desarrollando y probando el backend en
@@ -187,8 +190,12 @@ desde Internet en **https://api-clearaccounts.marcoszhou.dev** (comprobar con
 - **Probado (17/12):** `/api/health` → 200 desde este PC y desde un móvil real **con datos
   móviles** (fuera de la red de casa); imágenes de categorías servidas; Swagger → 404;
   `POST /api/auth/register` → 202 sin errores de SMTP en el log.
-- **No probado:** que el correo con el código llegue de verdad; la app completa contra el
-  servidor (registro, sync, subida de fotos a través de Nginx con `client_max_body_size 8m`).
+- **Probado con la app (17/12):** la release instalada en un móvil real sincroniza
+  (`GET /api/sync` → 200) y se une a un grupo (`POST /api/groups/join` → 200); se ve en los
+  logs de Nginx del servidor.
+- **Probado (17/12, tarde):** registro desde la app en un móvil real con el **código recibido
+  por Gmail**, y **subida de la foto de perfil a través de Nginx** (`POST /api/images` 201,
+  `PUT /api/me` 200); también crear un gasto y registrar un pago contra el servidor.
 - **La app apunta aquí por defecto** (`clearaccounts.backend=prod`). Al ser HTTPS no hace
   falta tocar `network_security_config.xml`. Hay una **release v1.0** con el APK en
   <https://github.com/dechrysler/ClearAccounts/releases>.
@@ -238,7 +245,7 @@ Estados: **Hecho y probado** (en el emulador contra el backend local o con tests
 | F10 | Detalle de grupo, deudas simplificadas y compartir resumen | Marcos | Hecho y probado (detalle, saldos, deudas, liquidación desde la deuda); compartir resumen con defecto menor de texto (§7) |
 | F11 | JobService periódico, «Sincronizar ahora» y notificaciones | Marcos | Notificación de gasto compartido al forzar el job: probada. **Notificación de liquidación y deslizar para sincronizar sin probar** |
 | F12 | Navegación offline completa | Marcos | Hecho y probado (modo avión + reiniciar: listas, Inicio, detalles e imágenes) |
-| F13 | Liquidaciones | Marcos | Registrar pago desde la deuda: probado («Estás al día»). **Borrar liquidación desde la app: pendiente** (§6) |
+| F13 | Liquidaciones | Marcos | Registrar pago desde la deuda: probado («Estás al día»). Borrar liquidación desde la app: hecho y probado en **F25** (pulsación larga; desaparece también en el otro móvil) |
 | F14 | Foto del ticket: cámara o galería + subida | Marcos | **Hecho sin probar** |
 | F15 | Compartir la foto del ticket | Marcos | **Hecho sin probar** |
 | F16 | Inicio: resumen del mes + gráfico | Marcos | Hecho y probado (total, gráfico, últimos); **navegación de meses sin probar** |
@@ -246,6 +253,29 @@ Estados: **Hecho y probado** (en el emulador contra el backend local o con tests
 | F18 | Invitación por QR | Marcos | Mostrar el QR en el diálogo de invitar: probado. **Escanear QR con la cámara sin probar** |
 | F19 | Invitación por enlace | Marcos | Parcial: esquema propio `clearaccounts://join/123456` implementado **sin probar**; App Links `https` pendientes (necesitan despliegue) |
 | F21 | Pulido, pruebas y demo | Todos | En curso: falta ensayar la defensa y cerrar la entrega |
+| F22 | Detalle de grupo con pestañas (Gastos · Saldos · Pagos) e información del grupo con fotos de los miembros | Marcos (DeepSeek) | **Hecho y probado** (17/12, dos móviles reales contra el servidor) |
+| F23 | Filtros en los gastos del grupo | Marcos (DeepSeek) | **Hecho y probado** (17/12, dos móviles reales contra el servidor) |
+| F24 | Saldos por persona (saldo entre dos) e historial entre dos | Marcos (DeepSeek) | **Hecho y probado** (17/12, dos móviles reales contra el servidor) |
+| F25 | Historial de pagos del grupo y borrar un pago propio (cierra F13) | Marcos (DeepSeek) | **Hecho y probado** (17/12, dos móviles reales contra el servidor) |
+| F26 | Inicio: deudas por persona y grupo, y últimos pagos | Marcos (DeepSeek) | **Hecho y probado** (17/12, dos móviles reales contra el servidor) |
+| F27 | Foto de perfil opcional al crear la cuenta (se sube tras confirmar el código) | Marcos (DeepSeek) | **Hecho y probado** en `dev/marcos` (17/12, móvil real contra el servidor: registro con foto → `verify` 201, `POST /api/images` 201, `PUT /api/me` 200) |
+
+| F28 | Editar grupo con sus propios textos y quitar la foto del grupo | Marcos (Sonnet) | **Hecho**; probados los textos de edición; falta poner y quitar la foto del grupo en un móvil |
+| B09 | Backend: copropietario del grupo (`co_owner_id` nullable, `PUT /api/groups/{id}/co-owner`) | Marcos (Sonnet) | **Hecho** (127 tests en verde); se despliega con el PR de F22–F29 |
+| F29 | App: nombrar o quitar copropietario, que pueda editar el grupo, y arreglo del `since` al migrar SQLite | Marcos (Sonnet) | **Hecho**; probada la migración de SQLite a la versión 2 en dos móviles (sin pérdida de datos); falta probar el copropietario con B09 desplegado |
+
+**F28, B09 y F29** (17/12/2026): pedidos por Marcos tras probar F22. Orden F28 → B09 → F29;
+encargo en [`tareas/F28-B09-F29-editar-grupo-y-copropietario.md`](tareas/F28-B09-F29-editar-grupo-y-copropietario.md).
+B09 es el primer cambio del backend desde el despliegue: columna nueva con `null` (regla de
+[`backend-guia.md` §9.1](backend-guia.md#91-cambiar-el-backend-sin-romper-el-servidor)).
+
+**F22–F27** (17/12/2026): mejoras de la pantalla de grupo, Inicio y registro pedidas por Marcos,
+**ya programadas en `dev/marcos`** (F22–F25 y F23 con DeepSeek revisado por Opus; F26 por Opus;
+F27 probada en un móvil real). Falta probar F22–F26 en el dispositivo (§5, puntos 18–23). Solo
+app (sin cambios en el backend ni en el esquema de SQLite). Se programan en `dev/marcos` en
+el orden F22 → F27 → F24 → F25 → F23 → F26 (F27: [encargo](tareas/F27-foto-en-registro.md)) y **solo se fusionan en `main` cuando estén probadas**:
+si no da tiempo antes de la entrega, el ZIP sale del `main` actual. Encargo:
+[`tareas/F22-F26-grupo-saldos-pagos.md`](tareas/F22-F26-grupo-saldos-pagos.md).
 
 Backend: **115 tests en verde** (`.\mvnw.cmd test`). App: tests JUnit en verde (`MoneyTest`,
 `SplitCalculatorTest`, `BalanceCalculatorTest`, `ModelJsonTest`, `ApiDtoJsonTest`,
@@ -264,7 +294,7 @@ Backend: **115 tests en verde** (`.\mvnw.cmd test`). App: tests JUnit en verde (
 7. Enlace `clearaccounts://join/123456` (`JoinLinkActivity`).
 8. Editar un grupo y subir su imagen (`GroupFormActivity`).
 9. Cambiar nombre y foto de perfil (`ProfileFragment` → `UserRepository.updateMe`).
-10. Notificación de liquidación recibida (`ChangeNotifier`, canal `settlements`).
+10. ~~Notificación de liquidación recibida~~: **probada** el 17/12 (dos móviles, servidor de producción).
 11. Filtros y búsqueda en Gastos (`ExpensesFragment`, `ExpenseFilter`).
 12. Navegación de meses en Inicio (`HomeFragment`).
 13. Deslizar para sincronizar (`SwipeRefreshLayout`).
@@ -274,20 +304,31 @@ Backend: **115 tests en verde** (`.\mvnw.cmd test`). App: tests JUnit en verde (
 16. Móvil real por USB con `adb reverse tcp:8080 tcp:8080`.
 17. Crear un gasto compartido desde la interfaz marcando «Compartido» (se probó el flujo con
     el gasto creado por API).
+18. **F22:** pestañas Gastos · Saldos · Pagos del grupo, girar la pantalla, y la información del
+    grupo (icono «i») con la foto de cada miembro, Invitar, Compartir resumen y Editar.
+19. **F23:** filtros de los gastos del grupo (búsqueda, mes, categoría, pagado por) y sus mensajes
+    de lista vacía.
+20. **F24:** pestaña Saldos (cada persona con su foto e importe, filtro) y que la suma cuadre con
+    «mi saldo»; historial entre dos y «Registrar pago» relleno que deja el saldo a 0.
+21. **F25:** pestaña Pagos con filtro por persona; borrar un pago propio con pulsación larga (y el
+    aviso con uno ajeno o sin conexión).
+22. **F26:** Inicio con «Con quién» y «Últimos pagos»; pulsar abre el historial o la pestaña Pagos.
+23. Con dos móviles: borrar un pago en uno y comprobar que desaparece en el otro al sincronizar.
 
 ## 6. No hecho / pendientes conocidos
 
-- **App contra el servidor:** la app ya apunta por defecto a `https://api-clearaccounts.marcoszhou.dev`;
-  falta probar el flujo completo (registro, sync, subida de fotos) y confirmar que el correo de
-  registro llega por Gmail.
-- **Borrar liquidación desde la app:** el backend lo tiene (`DELETE /api/settlements/{id}`,
-  `GroupRepository.createSettlement` sí existe pero no hay borrado en la interfaz).
+- **App contra el servidor:** probado desde un móvil real: registro con código por Gmail,
+  subida de fotos, sincronizar, unirse a un grupo, crear un gasto y registrar un pago.
+- **Borrar liquidación desde la app:** hecho en **F25** (pulsación larga en la pestaña Pagos o en el
+  historial entre dos); falta probarlo en el dispositivo.
+- **F22–F26** (pestañas del grupo, saldos por persona, historial de pagos e Inicio): hechas en
+  `dev/marcos`, falta probarlas en el dispositivo y fusionarlas en `main` (§4, §5).
 - **Salir de un grupo / borrar un grupo:** fuera de alcance.
 - **App Links `https`** para el enlace de invitación (F19): necesitan el dominio desplegado.
   Mientras tanto, el enlace es `clearaccounts://join/123456` (WhatsApp no lo hace pulsable).
 - **F01.8** (datos de prueba en debug): opcional, no hecho.
-- **Entrega:** fusionar `dev/marcos` en `main` (PR), que chrysler e ivan traigan `main` a sus
-  ramas, ZIP de `app/src/main` + presentación, ensayo de la defensa.
+- **Entrega:** que chrysler e ivan traigan `main` a sus ramas (`dev/marcos` ya está
+  fusionada: PR #6–#8), ZIP de `app/src/main` + presentación, ensayo de la defensa.
 - **Por confirmar:** si el ZIP debe incluir `app/build.gradle.kts` y `gradle/libs.versions.toml`.
 
 ## 7. Defectos conocidos
@@ -295,6 +336,12 @@ Backend: **115 tests en verde** (`.\mvnw.cmd test`). App: tests JUnit en verde (
 - El texto compartido del resumen de grupo dice «Tú paga X a Y» (gramática; revisar
   `strings.xml` / `ShareUtils`).
 - La etiqueta del filtro de mes se corta («Todos lo…») en Gastos.
+- **Pantalla de grupo en horizontal (F22):** la cabecera fija, los botones y las pestañas ocupan toda la
+  altura y no se ve la lista de la pestaña. Encontrado en las pruebas del 17/12.
+- **La pantalla abierta no se refresca tras la sincronización del JobService** (los datos sí llegan a
+  SQLite; se ven al volver a la pantalla o al deslizar). Ya pasaba antes de F22.
+- «Pagado por **Tú**» en la lista de gastos del grupo (debería ser «Pagado por ti»).
+- El subtítulo del historial entre dos se corta («Pagó Mark · tu…»).
 - Las pantallas están en el paquete raíz `es.upm.clearaccounts` y no en `ui/` (decisión
   tomada: se quedan así; [arquitectura §4](arquitectura.md#4-paquetes-y-clases) refleja el
   árbol real).
@@ -321,18 +368,20 @@ Rutas relativas a `app/src/main/java/es/upm/clearaccounts/` salvo que se indique
 | Compartir multimedia | `ExpenseDetailActivity` («Compartir foto del ticket» → `ShareUtils.shareImage`) + `FileProvider` (`res/xml/file_paths.xml`) |
 | Sensor adicional | Cámara: `util/PhotoPicker` (`TakePicture`) y escáner QR de ZXing |
 | Edición e inserción de datos | `ExpenseFormActivity`, `GroupFormActivity`, liquidaciones (en `GroupDetailActivity`), perfil (`ProfileFragment`) |
-| Uso de fragments | `MainActivity` con 4 fragments: `HomeFragment`, `ExpensesFragment`, `GroupsFragment`, `ProfileFragment` |
+| Uso de fragments | `MainActivity` con 4 fragments: `HomeFragment`, `ExpensesFragment`, `GroupsFragment`, `ProfileFragment` (con F22, también las 3 pestañas de `GroupDetailActivity`: `GroupExpensesFragment`, `GroupBalancesFragment`, `GroupPaymentsFragment`) |
 
 ## 9. Guion de la demo (≤ 10 minutos, hablan todos)
 
-Preparación: backend local arrancado, emulador con la app instalada (o móvil por USB),
-`adb reverse` si es móvil. Dos usuarios de prueba (uno en el emulador; el otro puede crearse
-desde el navegador con Swagger o directamente en la app).
+Preparación: la app instalada (por defecto usa el servidor, así que basta con datos o wifi;
+el código de registro llega por correo real). Alternativa sin Internet: backend local
+arrancado, `clearaccounts.backend=local` y `adb reverse` si es móvil (el código llega a
+Mailpit). Dos usuarios de prueba (uno en cada móvil o emulador; con el backend local el
+segundo puede crearse desde Swagger).
 
 | Tiempo | Quién | Qué |
 |---|---|---|
 | 0:00–1:30 | Miembro A | Qué es ClearAccounts, requisitos de la rúbrica que cubre y arquitectura en 1 minuto (Activities/Fragments → repositorios → Retrofit → backend Spring Boot/PostgreSQL; SQLite como caché local). |
-| 1:30–3:30 | Miembro B | Demo en vivo: registro con código (Mailpit) → «Mantener sesión» → cerrar y reabrir la app (entra solo) → crear gasto personal con categoría → lista con imagen → detalle → **Compartir texto** → foto del ticket y «Compartir foto». |
+| 1:30–3:30 | Miembro B | Demo en vivo: registro con código (correo, o Mailpit en local) → «Mantener sesión» → cerrar y reabrir la app (entra solo) → crear gasto personal con categoría → lista con imagen → detalle → **Compartir texto** → foto del ticket y «Compartir foto». |
 | 3:30–6:30 | Miembro C | Grupo: crear grupo → Invitar (código y QR) → segundo usuario se une con el código (o por API si el tiempo aprieta) → añade un gasto compartido → en el otro móvil **forzar el JobService**: `adb shell cmd jobscheduler run -f es.upm.clearaccounts 1001` → llega la **notificación** → abrir el detalle. Ver deudas simplificadas y registrar un pago («Estás al día»). |
 | 6:30–8:00 | Miembro A | **Modo avión** → cerrar del todo la app → reabrir → Inicio (total, gráfico), Gastos, Grupos, detalle e imágenes siguen ahí; aviso «Sin conexión». Explicar SQLite como caché y que las escrituras piden conexión. |
 | 8:00–9:30 | Miembro B / C | Cierre: mapeo rápido de cada requisito a su clase (§8) y defensa de decisiones (JobService frente a WorkManager, ListView frente a RecyclerView, céntimos en `long`, JWT HS256, Keystore). |
@@ -342,8 +391,8 @@ siguiente paso ya probado y explicarlo con el código abierto.
 
 ## 10. Checklist de entrega (17/12/2026 antes de las 23:59)
 
-- [ ] Todo lo probado está en `main` (fusionar PR de `dev/marcos`; que chrysler e ivan traigan
-      `main` a sus ramas y fusionen lo suyo).
+- [x] Lo de `dev/marcos` está en `main` (PR #6, #7 y #8, 17/12). Falta que chrysler e ivan
+      traigan `main` a sus ramas antes de fusionar nada suyo.
 - [ ] `.\gradlew.bat assembleDebug testDebugUnitTest` en verde en `main`.
 - [ ] `cd backend; .\mvnw.cmd test` en verde.
 - [ ] Probar en el emulador la lista de §5 que dé tiempo (prioridad: foto del ticket, editar y
@@ -362,10 +411,10 @@ siguiente paso ya probado y explicarlo con el código abierto.
 
 ## 11. Próximos pasos
 
-1. **Inmediato (antes de la entrega):** probar §5 y corregir lo que falle; fusionar a `main`.
-2. **Después de la entrega (si se retoma):** apuntar la app al servidor (B08 ya desplegado,
-   §3.5) y quitar la excepción de HTTP sin cifrar, App Links `https` (F19), borrar
-   liquidación desde la app, corregir los defectos menores de §7.
+1. **Inmediato (antes de la entrega):** probar §5 (ya se puede hacer contra el servidor) y
+   corregir lo que falle, siempre con PR a `main`.
+2. **Después de la entrega (si se retoma):** App Links `https` (F19, el dominio ya existe),
+   borrar liquidación desde la app y corregir los defectos menores de §7.
 
 ## 12. Historial de cambios
 
@@ -375,3 +424,10 @@ siguiente paso ya probado y explicarlo con el código abierto.
 | 2026-12-17 | B08 hecho: nueva §3.5 (backend en `https://api-clearaccounts.marcoszhou.dev`, qué está probado y qué no); resumen, tabla de estado, pendientes y próximos pasos actualizados; la app sigue en local | Marcos (con IA) |
 | 2026-12-17 | §3.5: enlace a las reglas de desarrollo frente a producción (`backend-guia.md` §9.1) | Marcos (con IA) |
 | 2026-12-17 | §3.2/§3.3/§3.5/§3.6: entorno de la app en `local.properties` (`prod` por defecto, `local` para el backend del PC) y release v1.0 con el APK; resumen y pendientes al día | Marcos (con IA) |
+| 2026-12-17 | Cabecera en `main`; §3.2 aclara `local` frente a `prod`; §3.5 servidor en `main` y app probada contra el servidor (sync y unirse a grupo); §6, §10 y §11 sin el «fusionar en `main`» ni «apuntar la app al servidor» (hecho); §9 preparación de la demo con el servidor (o local como alternativa) | Marcos (con IA) |
+| 2026-12-17 | §4, §6 y §8: F22–F26 decididas (pestañas del grupo, saldos por persona, historial de pagos, Inicio), pendientes de programar en `dev/marcos` | Marcos (con IA) |
+| 2026-12-17 | §4: F27 (foto de perfil opcional en el registro) y orden F22 → F27 → F24 → F25 → F23 → F26 | Marcos (con IA) |
+| 2026-12-17 | §3.5, §4 y §6: F27 probado en un móvil real; contra el servidor ya están probados el correo de registro, la subida de fotos por Nginx, crear gasto y registrar pago | Marcos (con IA) |
+| 2026-12-17 | §4, §5 y §6: F22–F26 hechas en `dev/marcos` (sin probar en el dispositivo; F26 la programó Opus al agotarse el límite gratuito de DeepSeek); F13 borrar pago hecho en F25; §5 puntos 18–23 para probarlas | Marcos (con IA) |
+| 2026-12-17 | §4: F28, B09 y F29 decididos (editar grupo con sus textos, quitar la foto, copropietario); B09 es el primer cambio del backend desde el despliegue | Marcos (con IA) |
+| 2026-12-17 | §4, §5 y §7: F22–F26 probadas con dos móviles reales contra el servidor (Marcos y Mark), F28 textos y F29 migración probados, B09 hecho; notificación de pago probada; defectos encontrados (horizontal, refresco tras el JobService, «Pagado por Tú», subtítulo cortado) | Marcos (con IA) |

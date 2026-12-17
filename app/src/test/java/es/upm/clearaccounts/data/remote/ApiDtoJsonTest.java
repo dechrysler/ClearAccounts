@@ -15,6 +15,7 @@ import es.upm.clearaccounts.data.model.ExpenseSplit;
 import es.upm.clearaccounts.data.model.PaymentMethod;
 import es.upm.clearaccounts.data.model.SplitType;
 import es.upm.clearaccounts.data.remote.dto.AuthResponse;
+import es.upm.clearaccounts.data.remote.dto.CoOwnerRequest;
 import es.upm.clearaccounts.data.remote.dto.ExpenseRequest;
 import es.upm.clearaccounts.data.remote.dto.ImageUploadResponse;
 import es.upm.clearaccounts.data.remote.dto.SyncResponse;
@@ -76,6 +77,14 @@ public class ApiDtoJsonTest {
     }
 
     @Test
+    public void serializesCoOwnerRequest() {
+        assertEquals("{\"userId\":9}", gson.toJson(new CoOwnerRequest(9L)));
+        // Quitar al copropietario: Gson omite el nulo y el backend (record Java) lo lee como
+        // userId = null igualmente, así que {} equivale a {"userId":null}.
+        assertEquals("{}", gson.toJson(new CoOwnerRequest(null)));
+    }
+
+    @Test
     public void apiErrorsReadsErrorJson() {
         ResponseBody errorBody = ResponseBody.create(
                 "{\"error\":\"SPLIT_MISMATCH\",\"message\":\"Las partes no suman el importe\"}",
@@ -106,5 +115,6 @@ public class ApiDtoJsonTest {
         assertNotNull(RetrofitClient.API.sync(0L));
         assertNotNull(RetrofitClient.API.deleteExpense(1L));
         assertNotNull(RetrofitClient.API.deleteSettlement(1L));
+        assertNotNull(RetrofitClient.API.setCoOwner(1L, new CoOwnerRequest(null)));
     }
 }

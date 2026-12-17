@@ -173,6 +173,26 @@ class SyncServiceTest {
                 .isTrue();
     }
 
+    /** {@code coOwnerId} viaja en los grupos de la sincronización (y es {@code null} si no hay). */
+    @Test
+    void syncReturnsCoOwnerIdOfGroups() {
+        GroupMember myMembership = member(3L, 7L, 100L, 100L);
+        ExpenseGroup withCoOwner = group(3L, 9L, 100L, false);
+        withCoOwner.setCoOwner(7L);
+        ExpenseGroup withoutCoOwner = group(4L, 9L, 100L, false);
+        when(memberRepository.findByIdUserId(7L)).thenReturn(List.of(myMembership, member(4L, 7L, 100L, 100L)));
+        when(memberRepository.findByIdGroupIdIn(anyCollection())).thenReturn(List.of(myMembership));
+        when(groupRepository.findByIdIn(anyCollection())).thenReturn(List.of(withCoOwner, withoutCoOwner));
+        when(expenseRepository.findByGroupIdIsNullAndCreatedBy(7L)).thenReturn(List.of());
+        when(expenseRepository.findByGroupIdIn(anyCollection())).thenReturn(List.of());
+        when(settlementRepository.findByGroupIdIn(anyCollection())).thenReturn(List.of());
+
+        SyncResponse response = service.sync(7L, 0L);
+
+        assertThat(response.groups()).extracting(g -> g.id() + ":" + g.coOwnerId())
+                .containsExactlyInAnyOrder("3:7", "4:null");
+    }
+
     private static GroupMember member(Long groupId, Long userId, long joinedAt, long updatedAt) {
         GroupMember member = new GroupMember(groupId, userId);
         ReflectionTestUtils.setField(member, "joinedAt", joinedAt);

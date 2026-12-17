@@ -1,18 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- F10: detalle de un grupo. La cabecera (resumen, deudas, acciones) se añade a la
-     ListView con addHeaderView para que todo se desplace junto. -->
+<!-- F22: detalle de grupo. Barra con el nombre y el acceso a la información del grupo,
+     cabecera compacta (imagen, resumen, mi saldo y las dos acciones principales), las tres
+     pestañas (Gastos · Saldos · Pagos) y el contenedor del fragment de la pestaña elegida. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/white">
 
-    <ListView
-        android:id="@+id/listGroupExpenses"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:divider="@color/login_field_border"
-        android:dividerHeight="1dp"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp" />
+        android:orientation="vertical">
+
+        <!-- El tema es NoActionBar: esta barra se configura a mano en la Activity. -->
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/toolbarGroupDetail"
+            android:layout_width="match_parent"
+            android:layout_height="?attr/actionBarSize"
+            android:background="@color/white"
+            app:navigationIcon="?attr/homeAsUpIndicator"
+            app:titleTextColor="@color/text_body" />
+
+        <include
+            android:id="@+id/headerGroupDetail"
+            layout="@layout/header_group_detail" />
+
+        <com.google.android.material.tabs.TabLayout
+            android:id="@+id/tabsGroupDetail"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:tabIndicatorColor="@color/login_primary"
+            app:tabSelectedTextColor="@color/login_primary"
+            app:tabTextColor="@color/login_secondary" />
+
+        <!-- Aquí se hace replace del fragment de la pestaña seleccionada. -->
+        <androidx.fragment.app.FragmentContainerView
+            android:id="@+id/groupTabContainer"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+    </LinearLayout>
 </FrameLayout>

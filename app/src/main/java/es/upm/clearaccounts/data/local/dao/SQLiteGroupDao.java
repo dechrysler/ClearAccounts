@@ -47,6 +47,11 @@ public class SQLiteGroupDao implements GroupDao {
         }
         values.put(GroupEntry.COLUMN_INVITE_CODE, group.getInviteCode());
         values.put(GroupEntry.COLUMN_CREATED_BY, group.getCreatedBy());
+        if (group.getCoOwnerId() != null) {
+            values.put(GroupEntry.COLUMN_CO_OWNER_ID, group.getCoOwnerId());
+        } else {
+            values.putNull(GroupEntry.COLUMN_CO_OWNER_ID);
+        }
         values.put(GroupEntry.COLUMN_CREATED_AT, group.getCreatedAt());
         values.put(GroupEntry.COLUMN_UPDATED_AT, group.getUpdatedAt());
 
@@ -144,10 +149,13 @@ public class SQLiteGroupDao implements GroupDao {
         String imageUrl = cursor.isNull(imageIdx) ? null : cursor.getString(imageIdx);
         String inviteCode = cursor.getString(cursor.getColumnIndexOrThrow(GroupEntry.COLUMN_INVITE_CODE));
         long createdBy = cursor.getLong(cursor.getColumnIndexOrThrow(GroupEntry.COLUMN_CREATED_BY));
+        int coOwnerIdx = cursor.getColumnIndexOrThrow(GroupEntry.COLUMN_CO_OWNER_ID);
+        Long coOwnerId = cursor.isNull(coOwnerIdx) ? null : cursor.getLong(coOwnerIdx);
         long createdAt = cursor.getLong(cursor.getColumnIndexOrThrow(GroupEntry.COLUMN_CREATED_AT));
         long updatedAt = cursor.getLong(cursor.getColumnIndexOrThrow(GroupEntry.COLUMN_UPDATED_AT));
 
-        return new Group(id, name, type, imageUrl, inviteCode, createdBy, createdAt, updatedAt, false);
+        return new Group(id, name, type, imageUrl, inviteCode, createdBy, coOwnerId,
+                createdAt, updatedAt, false);
     }
 
     private GroupMember memberFromCursor(Cursor cursor) {

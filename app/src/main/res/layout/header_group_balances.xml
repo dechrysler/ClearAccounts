@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- F24: cabecera de la pestaña Saldos con los pagos sugeridos (se añade con addHeaderView). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingBottom="8dp">
+
+    <TextView
+        style="@style/Widget.ClearAccounts.SectionTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/group_suggested_title" />
+
+    <!-- Un pago sugerido por fila (item_detail_row); se rellena desde el código. -->
+    <LinearLayout
+        android:id="@+id/layoutSuggestedPayments"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+</LinearLayout>

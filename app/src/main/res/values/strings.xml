@@ -274,6 +274,17 @@
     <string name="cd_group_image">Imagen del grupo</string>
     <string name="cd_qr">Código QR del grupo</string>
 
+    <!-- F22: detalle de grupo con pestañas e información del grupo -->
+    <string name="group_tab_expenses">Gastos</string>
+    <string name="group_tab_balances">Saldos</string>
+    <string name="group_tab_payments">Pagos</string>
+    <string name="group_suggested_title">Pagos sugeridos</string>
+    <string name="group_payments_empty">Aún no hay pagos registrados</string>
+    <string name="group_info_title">Información del grupo</string>
+    <string name="group_info_members">Miembros</string>
+    <string name="group_info_creator">Creador</string>
+    <string name="cd_group_member_avatar">Foto de perfil del miembro</string>
+
     <!-- F08: Formulario de grupo -->
     <string name="group_name_hint">Nombre del grupo</string>
     <string name="group_type_label">Tipo de grupo</string>
@@ -298,4 +309,66 @@
     <string name="group_camera_permission_denied">No se ha concedido el permiso de cámara</string>
     <string name="group_camera_rationale">Necesitamos permiso para hacer una foto del grupo. También puedes elegir una imagen de la galería.</string>
     <string name="group_camera_error">No se ha podido abrir la cámara</string>
+
+    <!-- F28: editar grupo con sus propios textos y quitar la foto -->
+    <string name="group_save_changes">Guardar cambios</string>
+    <string name="group_photo_remove">Quitar foto</string>
+
+    <!-- F29: copropietario del grupo -->
+    <string name="group_info_co_owner">Copropietario</string>
+    <string name="group_co_owner_set">Nombrar copropietario</string>
+    <string name="group_co_owner_remove">Quitar como copropietario</string>
+    <string name="group_co_owner_replace">Sustituirá a %1$s</string>
+    <string name="group_co_owner_saved">Copropietario nombrado</string>
+    <string name="group_co_owner_removed">Copropietario quitado</string>
+
+    <!-- F27: foto de perfil opcional en el registro -->
+    <string name="register_photo_dialog_title">Foto de perfil</string>
+    <string name="register_photo_gallery">Elegir de la galería</string>
+    <string name="register_photo_camera">Hacer foto</string>
+    <string name="register_photo_remove">Quitar foto</string>
+    <string name="register_photo_uploading">Subiendo la foto de perfil…</string>
+    <string name="register_photo_failed">No se pudo subir la foto. Puedes ponerla desde Perfil</string>
+
+    <!-- F24: saldos por persona e historial entre dos -->
+    <string name="group_balance_filter_all">Todos</string>
+    <string name="group_balance_filter_owed">Te deben</string>
+    <string name="group_balance_filter_owe">Debes</string>
+    <string name="group_balance_filter_even">En paz</string>
+    <string-array name="group_balance_filter_options">
+        <item>@string/group_balance_filter_all</item>
+        <item>@string/group_balance_filter_owed</item>
+        <item>@string/group_balance_filter_owe</item>
+        <item>@string/group_balance_filter_even</item>
+    </string-array>
+    <string name="person_balance_positive">Te debe %1$s</string>
+    <string name="person_balance_negative">Le debes %1$s</string>
+    <string name="person_balance_zero">Estáis en paz</string>
+    <string name="pair_title">Tú y %1$s</string>
+    <string name="pair_balance_positive">%1$s te debe %2$s</string>
+    <string name="pair_balance_negative">Le debes a %1$s %2$s</string>
+    <string name="pair_history_empty">No tenéis gastos ni pagos en común</string>
+    <string name="pair_subtitle_me_paid">Pagaste tú · su parte %1$s</string>
+    <string name="pair_subtitle_other_paid">Pagó %1$s · tu parte %2$s</string>
+    <string name="pair_item_paid_you">Le pagaste</string>
+    <string name="pair_item_paid_me">Te pagó</string>
+    <string name="pair_amount_positive" translatable="false">+%1$s</string>
+    <string name="pair_amount_negative" translatable="false">-%1$s</string>
+    <string name="cd_pair_item_image">Imagen del movimiento</string>
+
+    <!-- F25: historial de pagos del grupo y borrar un pago propio -->
+    <string name="settlement_row_title">%1$s → %2$s</string>
+    <string name="settlement_filter_with">Con %1$s</string>
+    <string name="settlement_delete_confirm">¿Borrar este pago? Los saldos se recalcularán</string>
+    <string name="settlement_deleted">Pago borrado</string>
+    <string name="settlement_delete_not_mine">Solo puede borrarlo quien lo registró</string>
+
+    <!-- F23: filtros en los gastos del grupo -->
+    <string name="group_expenses_no_match">Ningún gasto coincide con los filtros</string>
+
+    <!-- F26: Inicio con deudas por persona y últimos pagos -->
+    <string name="home_people_title">Con quién</string>
+    <string name="home_people_none">Estás al día con todos</string>
+    <string name="home_payments_title">Últimos pagos</string>
+    <string name="home_payments_none">Aún no hay pagos</string>
 </resources>

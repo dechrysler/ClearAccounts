@@ -113,6 +113,27 @@ es.upm.clearaccounts
 └── view                        DonutChartView (gráfico circular con Canvas)
 ```
 
+**Clases nuevas de F22–F26** (programadas el 17/12/2026 en `dev/marcos`; encargo en
+[`tareas/F22-F26-grupo-saldos-pagos.md`](tareas/F22-F26-grupo-saldos-pagos.md)):
+
+```text
+es.upm.clearaccounts
+├── GroupExpensesFragment, GroupBalancesFragment, GroupPaymentsFragment
+│                                pestañas de GroupDetailActivity (TabLayout + replace en un FragmentContainerView)
+├── GroupInfoActivity            miembros, código, invitar, compartir resumen y editar (F22)
+├── PairHistoryActivity          saldo e historial (gastos y pagos) entre dos personas (F24)
+├── SettlementDialogs            diálogo «Registrar pago» reutilizable (sale de GroupDetailActivity)
+├── adapter                      + PersonBalanceAdapter, PairHistoryAdapter, SettlementAdapter
+└── data/repository              + PersonBalance, PairHistory, SettlementRow, HomeDebts
+                                 (GroupRepository: getPersonBalances, getPairHistory, getPayments,
+                                 deleteSettlement, getExpenseRows y getHomeDebts)
+```
+
+`BalanceCalculator` gana `pairwise(me, memberIds, expenses, settlements)` (saldo entre dos,
+[especificación 6.5](especificacion-funcional.md#65-saldos-y-deudas-simplificadas-f10)) y
+`SettlementDao` gana `getBetween(groupId, userA, userB)`. Sin cambios en el backend ni en el
+esquema de SQLite.
+
 ## 5. Capas y flujo de datos
 
 Patrón de la sesión 8b ampliado con red: **Modelo → Contract → DbHelper → DAO → Repositorio → UI**.
@@ -144,7 +165,7 @@ Patrón de la sesión 8b ampliado con red: **Modelo → Contract → DbHelper �
 - Los DAOs usan `ContentValues`, `insertWithOnConflict(…, CONFLICT_REPLACE)` para guardar lo que llega del servidor, `query` con selección y argumentos (`"_id = ?"`), `Cursor` en try-with-resources y `getColumnIndexOrThrow`.
 - Si del servidor llega algo con `deleted: true`, se borra la fila local.
 - Al sincronizar, todo se guarda en una transacción (`beginTransaction` / `setTransactionSuccessful` / `endTransaction`).
-- **Migraciones**: como SQLite es solo una caché del servidor, al subir `DATABASE_VERSION` se borran y recrean las tablas y se fuerza una sincronización completa (no se pierde nada). Es una diferencia consciente con la sesión 8b (allí se usa `ALTER TABLE` porque los datos solo existen en el móvil) y hay que saber explicarla.
+- **Migraciones**: como SQLite es solo una caché del servidor, al subir `DATABASE_VERSION` se borran y recrean las tablas y se fuerza una sincronización completa (no se pierde nada). **Ojo (17/12/2026):** hasta F29, `onUpgrade` recreaba las tablas pero no reiniciaba `lastServerTime`, así que la sincronización siguiente solo habría traído lo cambiado y los datos antiguos se habrían perdido en el móvil. F29 sube la versión a 2 (columna `co_owner_id` en grupos) y arregla esto: `onUpgrade` también borra `lastServerTime` de `sync_prefs`. Es una diferencia consciente con la sesión 8b (allí se usa `ALTER TABLE` porque los datos solo existen en el móvil) y hay que saber explicarla.
 - `SharedPreferences` (sesión 8a, siempre con `apply()`):
   - `session_prefs`: token cifrado (`encrypted_token`) e id de usuario; solo se escribe si se marcó «Mantener sesión iniciada». Está excluido de la copia de seguridad automática (`backup_rules.xml`).
   - `sync_prefs`: `lastServerTime` y hora de la última sincronización.
@@ -209,8 +230,8 @@ Carpeta `backend/` de este repo (no entra en el ZIP de la entrega). Lo decide y 
 - Esquema: **`ddl-auto=update`** (decidido por Marcos): Hibernate crea las tablas a partir de las clases `@Entity`. Sin Flyway.
 - Correo en desarrollo: **Mailpit** en Docker (SMTP `1025`, bandeja web `http://localhost:8025`). En el servidor (B08) se usa el SMTP de Gmail con autenticación (`MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SMTP_SSL`), con valores por defecto que dejan el local igual.
 - El backend también se levanta en Docker (**Dockerfile multi-etapa** + servicio `backend` en `docker-compose.yml`) para que el equipo de Android no necesite Java ni Maven: basta `docker compose up -d --build` en `backend/`. Dentro de Docker el backend usa `postgres` y `mailpit` como host (variables `DB_URL` y `MAIL_HOST` del compose). Para desarrollar con `mvnw` se levantan solo `postgres` y `mailpit`.
-- **Estado (17/12/2026)**: hechos y probados **B01–B07**: health, registro con código + login JWT + `GET /api/me` + logout, categorías e imágenes, gastos, grupos y unirse con código, liquidaciones, `GET /api/sync` y `PUT /api/me`. **115 tests en verde** (`.\mvnw.cmd test`). Swagger muestra todos los controladores. **La base de datos no tiene datos que conservar** todavía: hasta el despliegue no se escribe código para filas antiguas.
-- **Despliegue (B08): hecho el 17/12/2026** en `https://api-clearaccounts.marcoszhou.dev`. Cadena: Cloudflare (CNAME con proxy) → Cloudflare Tunnel → Nginx en Docker (certificado wildcard) → contenedor `clearaccounts-backend:8080` por la red Docker `proxy`. `backend/docker-compose.prod.yml`: sin puertos publicados, volúmenes `pgdata` y `uploads`, `SWAGGER_ENABLED=false`, SMTP de Gmail. En local sigue igual (`cd backend; Copy-Item .env.example .env; docker compose up -d --build`). **La app aún apunta al backend local**; al pasarla al servidor se puede quitar la excepción de HTTP sin cifrar de `network_security_config.xml`. Detalle en [`backend-guia.md` §9](backend-guia.md#9-despliegue-en-el-servidor-b08). El servidor no hace falta CORS: el cliente es una app móvil.
+- **Estado (17/12/2026)**: hechos y probados **B01–B07**: health, registro con código + login JWT + `GET /api/me` + logout, categorías e imágenes, gastos, grupos y unirse con código, liquidaciones, `GET /api/sync` y `PUT /api/me`. **115 tests en verde** (`.\mvnw.cmd test`). Swagger muestra todos los controladores. Desde el despliegue (B08) **la BD del servidor tiene datos reales**: se aplica la regla de filas antiguas de más arriba.
+- **Despliegue (B08): hecho el 17/12/2026** en `https://api-clearaccounts.marcoszhou.dev`. Cadena: Cloudflare (CNAME con proxy) → Cloudflare Tunnel → Nginx en Docker (certificado wildcard) → contenedor `clearaccounts-backend:8080` por la red Docker `proxy`. `backend/docker-compose.prod.yml`: sin puertos publicados, volúmenes `pgdata` y `uploads`, `SWAGGER_ENABLED=false`, SMTP de Gmail. En local sigue igual (`cd backend; Copy-Item .env.example .env; docker compose up -d --build`). **La app apunta al servidor por defecto** (`clearaccounts.backend=prod`, ver §12); la excepción de HTTP sin cifrar de `network_security_config.xml` se mantiene solo para `10.0.2.2` y `localhost`, que se usan con `clearaccounts.backend=local`. Detalle en [`backend-guia.md` §9](backend-guia.md#9-despliegue-en-el-servidor-b08). No hace falta CORS: el cliente es una app móvil.
 
 ## 14. Decisiones y alternativas
 
@@ -231,6 +252,9 @@ Carpeta `backend/` de este repo (no entra en el ZIP de la entrega). Lo decide y 
 | Importes en céntimos (`long`) | `double` | Sin errores de redondeo |
 | Cargador de imágenes propio | Glide | Igual que la sesión 7 y necesario para el modo offline |
 | Rutas de imagen relativas | URLs absolutas | Funcionan igual con el backend local y el desplegado |
+| Pestañas del grupo con `TabLayout` + `replace` de Fragments (F22) | `ViewPager2` con deslizamiento | Es el patrón de fragments del curso y no añade dependencias; el deslizamiento no aporta nada a la rúbrica |
+| Saldo entre dos personas (`pairwise`) en la pestaña Saldos e Inicio, y las deudas simplificadas como «pagos sugeridos» (F24) | Solo deudas simplificadas | La simplificación puede mandarte pagar a alguien con quien no compartiste nada y no explica de dónde sale la deuda; el saldo entre dos sí, y su suma cuadra con el saldo total |
+| Saldos e historiales calculados en la app con SQLite (F24–F26) | Endpoints nuevos en el backend | `/api/sync` ya trae gastos, partes y pagos; así funciona sin conexión y no se toca el servidor, que ya tiene datos |
 
 ## 15. Historial de cambios
 
@@ -251,3 +275,7 @@ Carpeta `backend/` de este repo (no entra en el ZIP de la entrega). Lo decide y 
 | 2026-12-17 | §13: B08 desplegado (cadena Cloudflare Tunnel → Nginx → contenedor, compose de producción, SMTP de Gmail) | Marcos (con IA) |
 | 2026-12-17 | §13/§14: regla de filas antiguas desde B08 (columnas nuevas con `null` o valor por defecto, sin renombrar ni borrar) | Marcos (con IA) |
 | 2026-12-17 | §5: entorno de la app en `local.properties` (`prod` por defecto, `local` para el backend del PC) | Marcos (con IA) |
+| 2026-12-17 | §13: la BD del servidor ya tiene datos reales y la app apunta al servidor por defecto (quitadas las frases de «aún en local») | Marcos (con IA) |
+| 2026-12-17 | §4: clases nuevas de F22–F26 (pestañas del grupo, GroupInfoActivity, PairHistoryActivity, adaptadores y `BalanceCalculator.pairwise`); §14: decisiones de pestañas con `replace`, saldo entre dos y cálculo en la app | Marcos (con IA) |
+| 2026-12-17 | §4: las clases de F22–F26 ya están programadas (y los métodos nuevos de `GroupRepository`) | Marcos (con IA) |
+| 2026-12-17 | §8: la migración de SQLite debe reiniciar `lastServerTime` (no lo hacía); F29 lo arregla al pasar a la versión 2 por el copropietario | Marcos (con IA) |

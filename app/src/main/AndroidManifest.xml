@@ -68,6 +68,18 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- F22: información del grupo (miembros, código de invitación, compartir y editar). -->
+        <activity
+            android:name=".GroupInfoActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- F24: historial de gastos y pagos entre dos miembros de un grupo. -->
+        <activity
+            android:name=".PairHistoryActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
         <!-- F11: sincronización automática. Solo el sistema (JobScheduler) puede lanzarlo. -->
         <service
             android:name=".sync.SyncJobService"

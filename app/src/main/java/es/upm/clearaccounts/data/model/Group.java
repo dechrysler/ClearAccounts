@@ -28,6 +28,11 @@ public final class Group {
     @SerializedName("createdBy")
     private final long createdBy;
 
+    /** Id del copropietario (puede editar el grupo) o null si el grupo no tiene. */
+    @SerializedName("coOwnerId")
+    @Nullable
+    private final Long coOwnerId;
+
     @SerializedName("createdAt")
     private final long createdAt;
 
@@ -46,18 +51,21 @@ public final class Group {
      * @param imageUrl ruta relativa de la imagen del grupo o null
      * @param inviteCode código único de 6 dígitos para invitar a otros miembros
      * @param createdBy id del usuario que creó el grupo
+     * @param coOwnerId id del copropietario del grupo o null si no tiene
      * @param createdAt fecha de creación en milisegundos UTC
      * @param updatedAt última modificación en milisegundos UTC
      * @param deleted indica si el grupo fue borrado lógicamente en el servidor
      */
     public Group(long id, String name, GroupType type, @Nullable String imageUrl,
-            String inviteCode, long createdBy, long createdAt, long updatedAt, boolean deleted) {
+            String inviteCode, long createdBy, @Nullable Long coOwnerId, long createdAt,
+            long updatedAt, boolean deleted) {
         this.id = id;
         this.name = name;
         this.type = type;
         this.imageUrl = imageUrl;
         this.inviteCode = inviteCode;
         this.createdBy = createdBy;
+        this.coOwnerId = coOwnerId;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
         this.deleted = deleted;
@@ -92,6 +100,12 @@ public final class Group {
     /** Devuelve el id del usuario creador del grupo. */
     public long getCreatedBy() {
         return createdBy;
+    }
+
+    /** Devuelve el id del copropietario del grupo o null si no tiene. */
+    @Nullable
+    public Long getCoOwnerId() {
+        return coOwnerId;
     }
 
     /** Devuelve la fecha de creación en milisegundos UTC. */

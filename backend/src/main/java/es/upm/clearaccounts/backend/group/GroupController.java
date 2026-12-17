@@ -46,7 +46,7 @@ public class GroupController {
     }
 
     /**
-     * Edita un grupo existente (200). Solo el creador puede modificarlo.
+     * Edita un grupo existente (200). Pueden modificarlo el creador y el copropietario.
      *
      * @param jwt     token del usuario autenticado.
      * @param id      id del grupo.
@@ -58,6 +58,21 @@ public class GroupController {
     public GroupDto update(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id,
             @Valid @RequestBody GroupRequest request) {
         return groupService.update(CurrentUser.id(jwt), id, request);
+    }
+
+    /**
+     * Nombra, cambia o quita al copropietario del grupo (200). Solo lo hace el creador.
+     *
+     * @param jwt     token del usuario autenticado.
+     * @param id      id del grupo.
+     * @param request id del copropietario o {@code null} para quitarlo.
+     * @return grupo actualizado.
+     */
+    @Operation(summary = "Nombrar o quitar al copropietario de un grupo")
+    @PutMapping("/{id}/co-owner")
+    public GroupDto setCoOwner(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id,
+            @RequestBody CoOwnerRequest request) {
+        return groupService.setCoOwner(CurrentUser.id(jwt), id, request);
     }
 
     /**

@@ -95,6 +95,36 @@ public class SQLiteSettlementDao implements SettlementDao {
         return settlements;
     }
 
+    @Override
+    public List<Settlement> getBetween(long groupId, long userA, long userB) {
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+        List<Settlement> settlements = new ArrayList<>();
+        // Los pagos pueden ir en cualquiera de los dos sentidos entre userA y userB.
+        String selection = SettlementEntry.COLUMN_GROUP_ID + " = ? AND (("
+                + SettlementEntry.COLUMN_FROM_USER_ID + " = ? AND "
+                + SettlementEntry.COLUMN_TO_USER_ID + " = ?) OR ("
+                + SettlementEntry.COLUMN_FROM_USER_ID + " = ? AND "
+                + SettlementEntry.COLUMN_TO_USER_ID + " = ?))";
+        String[] args = new String[]{
+                String.valueOf(groupId),
+                String.valueOf(userA), String.valueOf(userB),
+                String.valueOf(userB), String.valueOf(userA)};
+        try (Cursor cursor = db.query(
+                SettlementEntry.TABLE_NAME,
+                null,
+                selection,
+                args,
+                null,
+                null,
+                SettlementEntry.COLUMN_DATE + " DESC, " + SettlementEntry._ID + " DESC")) {
+            while (cursor.moveToNext()) {
+                settlements.add(fromCursor(cursor));
+            }
+        }
+
+        return settlements;
+    }
+
     private Settlement fromCursor(Cursor cursor) {
         long id = cursor.getLong(cursor.getColumnIndexOrThrow(SettlementEntry._ID));
         long groupId = cursor.getLong(cursor.getColumnIndexOrThrow(SettlementEntry.COLUMN_GROUP_ID));

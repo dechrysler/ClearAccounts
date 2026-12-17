@@ -70,6 +70,7 @@ Un registro pendiente «agotado» (5 fallos, código caducado o más de 3 reenv�
 | image_url | varchar(300) | ruta relativa o null |
 | invite_code | char(6) | único, 6 dígitos |
 | created_by | bigint FK → users | |
+| co_owner_id | bigint FK → users, **null** | copropietario (B09, 17/12/2026): un miembro que también puede editar el grupo; null = sin copropietario. Columna nueva con `null` para no romper las filas que ya hay en el servidor |
 | created_at, updated_at | bigint | |
 | deleted | boolean | por defecto false |
 
@@ -141,7 +142,7 @@ No hay tabla de presupuestos: se descartaron (especificación, 6.12).
 
 // Group
 { "id": 3, "name": "Viaje a Sevilla", "type": "TRIP", "imageUrl": null, "inviteCode": "482913",
-  "createdBy": 7, "createdAt": 1765000000000, "updatedAt": 1765000000000, "deleted": false }
+  "createdBy": 7, "coOwnerId": null, "createdAt": 1765000000000, "updatedAt": 1765000000000, "deleted": false }
 
 // GroupMember
 { "groupId": 3, "userId": 9, "joinedAt": 1765000000000, "updatedAt": 1765000000000 }
@@ -177,6 +178,7 @@ Mismas tablas y columnas que el servidor, con estas diferencias (todas **intenci
 - Booleanos como `INTEGER` 0/1; fechas como `TEXT` `yyyy-MM-dd`; marcas de tiempo como `INTEGER` (ms).
 - Las imágenes no van en la BD: se guardan como archivos (ver [arquitectura, §9](arquitectura.md#9-imágenes)).
 - `lastServerTime` (el `since` de la siguiente sincronización) va en `SharedPreferences` (`sync_prefs`).
+- **Versión 2 (F29):** la tabla local de grupos gana `co_owner_id` (INTEGER, nullable). Al pasar de la versión 1 a la 2 se recrean las tablas **y se reinicia `lastServerTime`**, para que la siguiente sincronización sea completa y no se pierdan los datos antiguos.
 
 ## 5. Endpoints
 
@@ -201,7 +203,8 @@ Base: `BuildConfig.API_BASE_URL` (por defecto `https://api-clearaccounts.marcosz
 | PUT | `/api/expenses/{id}` | Sí | `ExpenseRequest` | `200 Expense` | 400 `VALIDATION_ERROR` o `SPLIT_MISMATCH`, 403 `NOT_CREATOR`, 403 `NOT_MEMBER`, 404 `NOT_FOUND` |
 | DELETE | `/api/expenses/{id}` | Sí | — | `204` | 403 `NOT_CREATOR`, 404 `NOT_FOUND` |
 | POST | `/api/groups` | Sí | `{name, type, imageUrl}` | `201 Group` | 400 `VALIDATION_ERROR` |
-| PUT | `/api/groups/{id}` | Sí | `{name, type, imageUrl}` | `200 Group` | 400 `VALIDATION_ERROR`, 403 `NOT_CREATOR`, 404 `NOT_FOUND` |
+| PUT | `/api/groups/{id}` | Sí | `{name, type, imageUrl}` (`imageUrl: null` quita la imagen) | `200 Group` | 400 `VALIDATION_ERROR`, 403 `NOT_CREATOR` (no es el creador **ni el copropietario**, desde B09), 404 `NOT_FOUND` |
+| PUT | `/api/groups/{id}/co-owner` | Sí | `{userId}` (id de un miembro, o `null` para quitarlo) | `200 Group` (con `coOwnerId`) | 400 `VALIDATION_ERROR` (`userId` no es miembro o es el creador), 403 `NOT_CREATOR` (solo el creador; tampoco el copropietario), 404 `NOT_FOUND` (B09) |
 | POST | `/api/groups/join` | Sí | `{code}` | `200 Group` (también si ya era miembro) | 400 `VALIDATION_ERROR`, 404 `INVALID_CODE` |
 | POST | `/api/groups/{id}/settlements` | Sí | `{fromUserId, toUserId, amountCents, date, note}` | `201 Settlement` | 400 `VALIDATION_ERROR`, 403 `NOT_MEMBER`, 404 `NOT_FOUND` (grupo inexistente o borrado) |
 | DELETE | `/api/settlements/{id}` | Sí | — | `204` | 403 `NOT_CREATOR`, 404 `NOT_FOUND` (también si ya estaba borrada) |
@@ -210,7 +213,7 @@ Base: `BuildConfig.API_BASE_URL` (por defecto `https://api-clearaccounts.marcosz
 
 Todo endpoint con Auth «Sí» responde 401 `UNAUTHORIZED` si falta el token, no es válido o ha caducado.
 
-**No hay `GET` de listas de gastos ni de grupos**: la app obtiene todo lo que muestra con `GET /api/sync` (el servidor es la fuente de verdad y SQLite la caché).
+**No hay `GET` de listas de gastos ni de grupos**: la app obtiene todo lo que muestra con `GET /api/sync` (el servidor es la fuente de verdad y SQLite la caché). Por eso **F22–F26** (saldos por persona, historial entre dos, historial de pagos e Inicio) **no cambian este contrato ni el esquema de SQLite**: se calculan en la app con lo que ya trae `/api/sync`, y borrar un pago usa el `DELETE /api/settlements/{id}` que ya existe.
 
 Las imágenes de `/images/…` no piden token para que el `ImageLoader` sea sencillo: tienen nombres aleatorios (UUID) y solo las ve quien conoce la ruta. Es aceptable para el proyecto.
 
@@ -311,3 +314,5 @@ curl "http://localhost:8080/api/sync?since=0" -H "Authorization: Bearer <token>"
 | 2026-12-06 | B02.5: `/register/verify` pide también `password` (400 `REGISTRATION_MISMATCH` si no es la del registro); 60 s entre correos (429 `TOO_MANY_REQUESTS`) y máx. 3 reenvíos, que no reinician los intentos; columnas `last_sent_at` y `resend_count`; error 415 `UNSUPPORTED_MEDIA_TYPE` | Marcos (con IA) |
 | 2026-12-06 | B02.6: `pending_registrations` sin `created_at` y con `last_sent_at`/`resend_count` no nulos; el registro pendiente ya no se borra al agotarse (queda «agotado» con `CODE_EXPIRED` y un `register` inmediato da 429); errores `VALIDATION_ERROR` en login/verify/resend, 405 `METHOD_NOT_ALLOWED` y 409 `CONFLICT` | Marcos (con IA) |
 | 2026-12-17 | Contrato al día con B01–B07: §4 SQLite sin `deleted` ni `users.created_at`; §5 errores reales de `PUT /api/me` (400 `VALIDATION_ERROR`), `GET /api/categories` (401), `PUT /api/expenses/{id}` (400/403/404), `PUT /api/groups/{id}` (400/404), `POST /api/groups/join` (400), liquidaciones (400/403/404) y borrar liquidación (404 también si ya estaba borrada); nota de que no hay `GET` de listas (se usa `/api/sync`); §5.1 `users` y `categories` se devuelven siempre completos | Marcos (con IA) |
+| 2026-12-17 | §5: nota de que F22–F26 no cambian el contrato ni SQLite (todo sale de `/api/sync`) | Marcos (con IA) |
+| 2026-12-17 | B09/F29: `expense_groups.co_owner_id` (nullable), `coOwnerId` en el JSON de `Group`, `PUT /api/groups/{id}/co-owner`, `PUT /api/groups/{id}` también para el copropietario e `imageUrl: null` para quitar la imagen; §4 SQLite versión 2 con reinicio de `lastServerTime` | Marcos (con IA) |

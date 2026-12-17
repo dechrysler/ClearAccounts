@@ -1,6 +1,7 @@
 package es.upm.clearaccounts.domain;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -83,5 +84,105 @@ public class BalanceCalculatorTest {
         Map<Long, Long> balances = BalanceCalculator.balances(Arrays.asList(1L, 2L),
                 Collections.emptyList(), Collections.emptyList());
         assertTrue(BalanceCalculator.simplify(balances).isEmpty());
+    }
+
+    // ----------------------------------------------------- F24: saldo entre dos personas
+
+    /** Gastos del ejemplo de 6.5: A paga 90 € entre A, B y C; B paga 30 € entre B y C. */
+    private static List<BalanceCalculator.ExpenseData> exampleExpenses() {
+        return Arrays.asList(
+                new BalanceCalculator.ExpenseData(1, 9000, shares(1, 3000, 2, 3000, 3, 3000)),
+                new BalanceCalculator.ExpenseData(2, 3000, shares(2, 1500, 3, 1500)));
+    }
+
+    @Test
+    public void saldoEntreDosEnElEjemploDeLaEspecificacion() {
+        List<BalanceCalculator.ExpenseData> expenses = exampleExpenses();
+        List<Long> members = Arrays.asList(1L, 2L, 3L);
+        List<BalanceCalculator.SettlementData> none = Collections.emptyList();
+
+        // Desde A (1): B le debe 30 € y C le debe 30 €.
+        Map<Long, Long> fromA = BalanceCalculator.pairwise(1, members, expenses, none);
+        assertEquals(2, fromA.size());
+        assertFalse(fromA.containsKey(1L));
+        assertEquals(Long.valueOf(3000), fromA.get(2L));
+        assertEquals(Long.valueOf(3000), fromA.get(3L));
+
+        // Desde B (2): le debe 30 € a A y C le debe 15 €.
+        Map<Long, Long> fromB = BalanceCalculator.pairwise(2, members, expenses, none);
+        assertEquals(2, fromB.size());
+        assertEquals(Long.valueOf(-3000), fromB.get(1L));
+        assertEquals(Long.valueOf(1500), fromB.get(3L));
+
+        // Desde C (3): le debe 30 € a A y 15 € a B.
+        Map<Long, Long> fromC = BalanceCalculator.pairwise(3, members, expenses, none);
+        assertEquals(2, fromC.size());
+        assertEquals(Long.valueOf(-3000), fromC.get(1L));
+        assertEquals(Long.valueOf(-1500), fromC.get(2L));
+    }
+
+    @Test
+    public void unPagoAjustaElSaldoEntreDos() {
+        List<BalanceCalculator.ExpenseData> expenses = exampleExpenses();
+        List<Long> members = Arrays.asList(1L, 2L, 3L);
+        // C (3) paga 30 € a A (1).
+        List<BalanceCalculator.SettlementData> settlements = Collections.singletonList(
+                new BalanceCalculator.SettlementData(3, 1, 3000));
+
+        Map<Long, Long> fromA = BalanceCalculator.pairwise(1, members, expenses, settlements);
+        assertEquals(Long.valueOf(3000), fromA.get(2L));
+        assertEquals(Long.valueOf(0), fromA.get(3L));
+
+        Map<Long, Long> fromC = BalanceCalculator.pairwise(3, members, expenses, settlements);
+        assertEquals(Long.valueOf(0), fromC.get(1L));
+        assertEquals(Long.valueOf(-1500), fromC.get(2L));
+    }
+
+    @Test
+    public void miembroSinGastosEnComunApareceConCero() {
+        List<BalanceCalculator.ExpenseData> expenses = exampleExpenses();
+        List<Long> members = Arrays.asList(1L, 2L, 3L, 4L);
+
+        Map<Long, Long> fromA = BalanceCalculator.pairwise(1, members, expenses,
+                Collections.emptyList());
+        assertEquals(3, fromA.size());
+        assertEquals(Long.valueOf(3000), fromA.get(2L));
+        assertEquals(Long.valueOf(3000), fromA.get(3L));
+        assertEquals(Long.valueOf(0), fromA.get(4L));
+    }
+
+    @Test
+    public void elPagadorQueNoParticipaSumaLaParteEnteraDelOtro() {
+        // A (1) paga 50 € como regalo para B (2): A no tiene parte.
+        List<BalanceCalculator.ExpenseData> expenses = Collections.singletonList(
+                new BalanceCalculator.ExpenseData(1, 5000, shares(2, 5000)));
+        List<Long> members = Arrays.asList(1L, 2L);
+
+        Map<Long, Long> fromA = BalanceCalculator.pairwise(1, members, expenses,
+                Collections.emptyList());
+        assertEquals(Long.valueOf(5000), fromA.get(2L));
+
+        Map<Long, Long> fromB = BalanceCalculator.pairwise(2, members, expenses,
+                Collections.emptyList());
+        assertEquals(Long.valueOf(-5000), fromB.get(1L));
+    }
+
+    @Test
+    public void laSumaDeLosSaldosEntreDosEsMiSaldo() {
+        List<BalanceCalculator.ExpenseData> expenses = exampleExpenses();
+        List<BalanceCalculator.SettlementData> settlements = Collections.singletonList(
+                new BalanceCalculator.SettlementData(3, 1, 3000));
+        List<Long> members = Arrays.asList(1L, 2L, 3L);
+        Map<Long, Long> balances = BalanceCalculator.balances(members, expenses, settlements);
+
+        for (long user : members) {
+            long sum = 0;
+            for (long value : BalanceCalculator.pairwise(user, members, expenses, settlements)
+                    .values()) {
+                sum += value;
+            }
+            assertEquals("La suma entre dos de " + user + " debe ser su saldo",
+                    balances.get(user).longValue(), sum);
+        }
     }
 }

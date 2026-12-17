@@ -120,6 +120,57 @@
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
+            <!-- F26: con quién tengo deudas (persona y grupo). Las filas se añaden desde
+                 HomeFragment con PersonBalanceAdapter; no se usa ListView dentro del ScrollView. -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:text="@string/home_people_title"
+                android:textColor="@color/login_text"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:id="@+id/layoutHomePeople"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <TextView
+                android:id="@+id/tvHomePeopleEmpty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="8dp"
+                android:text="@string/home_people_none"
+                android:textColor="@color/login_secondary"
+                android:visibility="gone" />
+
+            <!-- F26: mis últimos pagos de todos los grupos (SettlementAdapter). -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:text="@string/home_payments_title"
+                android:textColor="@color/login_text"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:id="@+id/layoutHomePayments"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <TextView
+                android:id="@+id/tvHomePaymentsEmpty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="8dp"
+                android:text="@string/home_payments_none"
+                android:textColor="@color/login_secondary"
+                android:visibility="gone" />
+
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

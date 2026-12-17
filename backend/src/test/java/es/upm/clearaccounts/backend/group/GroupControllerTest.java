@@ -50,7 +50,7 @@ class GroupControllerTest {
     /** {@code POST /api/groups} con JWT y JSON válido responde 201 con el código de 6 dígitos. */
     @Test
     void createWithValidJwtReturnsCreated() throws Exception {
-        GroupDto dto = new GroupDto(3L, "Viaje", GroupType.TRIP, null, "482913", 5L, 100L, 100L, false);
+        GroupDto dto = new GroupDto(3L, "Viaje", GroupType.TRIP, null, "482913", 5L, null, 100L, 100L, false);
         when(groupService.create(eq(5L), any(GroupRequest.class))).thenReturn(dto);
 
         mockMvc.perform(post("/api/groups")
@@ -78,7 +78,7 @@ class GroupControllerTest {
     /** {@code PUT /api/groups/{id}} con JWT devuelve 200 con el grupo editado. */
     @Test
     void updateWithValidJwtReturnsOk() throws Exception {
-        GroupDto dto = new GroupDto(3L, "Viaje 2026", GroupType.TRIP, null, "482913", 5L, 100L, 200L, false);
+        GroupDto dto = new GroupDto(3L, "Viaje 2026", GroupType.TRIP, null, "482913", 5L, null, 100L, 200L, false);
         when(groupService.update(eq(5L), eq(3L), any(GroupRequest.class))).thenReturn(dto);
 
         mockMvc.perform(put("/api/groups/3")
@@ -87,6 +87,44 @@ class GroupControllerTest {
                 .content("{\"name\":\"Viaje 2026\",\"type\":\"TRIP\",\"imageUrl\":null}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Viaje 2026"));
+    }
+
+    /** {@code PUT /api/groups/{id}/co-owner} con JWT devuelve 200 con {@code coOwnerId} en el grupo. */
+    @Test
+    void setCoOwnerWithValidJwtReturnsOk() throws Exception {
+        GroupDto dto = new GroupDto(3L, "Viaje", GroupType.TRIP, null, "482913", 5L, 9L, 100L, 200L, false);
+        when(groupService.setCoOwner(eq(5L), eq(3L), eq(new CoOwnerRequest(9L)))).thenReturn(dto);
+
+        mockMvc.perform(put("/api/groups/3/co-owner")
+                .with(jwt().jwt(token -> token.subject("5")))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"userId\":9}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.coOwnerId").value(9));
+    }
+
+    /** {@code PUT /api/groups/{id}/co-owner} con {@code userId} null quita al copropietario. */
+    @Test
+    void setCoOwnerWithNullUserIdRemovesCoOwner() throws Exception {
+        GroupDto dto = new GroupDto(3L, "Viaje", GroupType.TRIP, null, "482913", 5L, null, 100L, 300L, false);
+        when(groupService.setCoOwner(eq(5L), eq(3L), eq(new CoOwnerRequest(null)))).thenReturn(dto);
+
+        mockMvc.perform(put("/api/groups/3/co-owner")
+                .with(jwt().jwt(token -> token.subject("5")))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"userId\":null}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.coOwnerId").isEmpty());
+    }
+
+    /** {@code PUT /api/groups/{id}/co-owner} sin token da 401 {@code UNAUTHORIZED}. */
+    @Test
+    void setCoOwnerWithoutTokenReturnsUnauthorized() throws Exception {
+        mockMvc.perform(put("/api/groups/3/co-owner")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"userId\":9}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error").value("UNAUTHORIZED"));
     }
 
     /** {@code POST /api/groups/join} con formato de código inválido da 400 {@code VALIDATION_ERROR}. */
@@ -105,7 +143,7 @@ class GroupControllerTest {
     /** {@code POST /api/groups/join} con código de 6 dígitos devuelve 200 con el grupo. */
     @Test
     void joinWithValidCodeReturnsOk() throws Exception {
-        GroupDto dto = new GroupDto(3L, "Viaje", GroupType.TRIP, null, "482913", 7L, 100L, 100L, false);
+        GroupDto dto = new GroupDto(3L, "Viaje", GroupType.TRIP, null, "482913", 7L, null, 100L, 100L, false);
         when(groupService.join(eq(5L), any(JoinGroupRequest.class))).thenReturn(dto);
 
         mockMvc.perform(post("/api/groups/join")

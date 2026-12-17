@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- F24: fila de saldo con una persona (foto de perfil redonda, nombre y lo que te debe o le debes). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.ClearAccounts.List.Row"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <com.google.android.material.imageview.ShapeableImageView
+        android:id="@+id/imgPersonAvatar"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="@color/register_photo_background"
+        android:contentDescription="@string/cd_group_member_avatar"
+        android:padding="2dp"
+        android:scaleType="centerCrop"
+        app:shapeAppearanceOverlay="@style/ShapeAppearance.ClearAccounts.Circle" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvPersonName"
+            style="@style/Widget.ClearAccounts.List.Title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1" />
+
+        <!-- En Inicio se muestra también el grupo; dentro del propio grupo va oculto. -->
+        <TextView
+            android:id="@+id/tvPersonGroup"
+            style="@style/Widget.ClearAccounts.List.Subtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvPersonBalance"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:gravity="end"
+        android:maxWidth="150dp"
+        android:textSize="15sp"
+        android:textStyle="bold" />
+</LinearLayout>
