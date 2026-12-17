@@ -197,8 +197,9 @@ No hay tabla `sessions`: el JWT no se guarda en el servidor, se valida con su fi
 - Una pendiente **agotada** (5 fallos, código caducado o más de 3 reenvíos) no se borra:
   queda en la tabla, responde `CODE_EXPIRED` y conserva `last_sent_at`. Las pendientes
   abandonadas tampoco se limpian: se quedan en la tabla (aceptado en este proyecto).
-- Hasta el despliegue (B08) no se escribe código para filas antiguas: si una entidad
-  cambia de forma incompatible, se recrea la BD local con `docker compose down -v`.
+- Desde el despliegue (B08, 17/12/2026) **sí hay filas antiguas** en el servidor: las
+  columnas nuevas admiten `null` o llevan valor por defecto (ver §9.1). La BD local se
+  puede seguir recreando con `docker compose down -v`.
 
 ## 3. Flujos paso a paso
 
@@ -418,7 +419,8 @@ docker exec -it clearaccounts-postgres psql -U clearaccounts `
 
 Si cambia la forma de una entidad y la base de datos local se queja (`ddl-auto=update`
 solo añade, nunca borra ni cambia columnas), recrea la BD local: `docker compose down -v`
-y `docker compose up -d` (borra los datos de prueba).
+y `docker compose up -d` (borra los datos de prueba). **En el servidor no se puede hacer
+eso** (tiene datos reales): ver §9.1 antes de cambiar una entidad.
 
 Borrar un usuario de prueba:
 
@@ -603,6 +605,58 @@ docker compose -f docker-compose.prod.yml logs -f backend
 arranca PostgreSQL y el backend con `restart: unless-stopped`; la primera vez tarda unos
 minutos y luego los contenedores se levantan solos si el servidor se reinicia.
 
+### 9.1 Cambiar el backend sin romper el servidor
+
+Cualquiera del equipo puede cambiar el backend y probarlo **en su ordenador**; el servidor
+solo cambia cuando Marcos despliega.
+
+**Los dos modos usan el mismo código; solo cambia la configuración:**
+
+| | Desarrollo (PC de cada uno) | Producción (servidor de Marcos) |
+|---|---|---|
+| Archivo | `docker-compose.yml` | `docker-compose.prod.yml` |
+| Arranque | `docker compose up -d --build` | `docker compose -f docker-compose.prod.yml up -d --build` |
+| URL | `http://localhost:8080` (emulador: `http://10.0.2.2:8080/`) | `https://api-clearaccounts.marcoszhou.dev` |
+| Correo | Mailpit (`http://localhost:8025`) | SMTP de Gmail (correo real) |
+| Swagger | Encendido (`/swagger-ui.html`) | Apagado (404) |
+| Imágenes subidas | Dentro del contenedor (se pierden al recrearlo) | Volumen `uploads` |
+| Base de datos | Desechable (`docker compose down -v`) | **Datos reales: no se borra** |
+
+**Flujo para cambiar el backend:**
+
+1. En tu rama: cambia el código y arranca el backend local, ya sea con
+   `docker compose up -d --build backend` o, para iterar más rápido, con
+   `docker compose up -d postgres mailpit` y `.\mvnw.cmd spring-boot:run`.
+2. Prueba con la app **sin tocar su URL**: el emulador ya apunta a `http://10.0.2.2:8080/`;
+   en un móvil por USB, `adb reverse tcp:8080 tcp:8080` y
+   `clearaccounts.apiBaseUrl=http://localhost:8080/` en tu `local.properties`.
+3. `.\mvnw.cmd test` en verde (la CI también lo ejecuta en cada PR).
+4. Actualiza el contrato (`docs/modelo-datos-y-api.md`) si cambias un endpoint o un JSON, y
+   abre el PR a `main`.
+5. **Marcos despliega** tras el merge: en el servidor, `git pull` y
+   `docker compose -f docker-compose.prod.yml up -d --build`. Nadie más tiene acceso por SSH.
+   El servidor sigue la rama `dev/marcos` hasta que se fusione el PR #7; después, `main`.
+
+**Reglas para no romper el servidor:**
+
+- **Columnas nuevas:** que admitan `null` (tipos objeto como `Long`, `Integer`, `Boolean` o
+  `String`, sin `nullable = false`; los primitivos `long`/`boolean` se crean NOT NULL) o que
+  tengan valor por defecto en la BD (`@Column(columnDefinition = "... default ...")`). Si
+  no, el `ALTER TABLE` falla en una tabla con filas: Hibernate solo deja un aviso en el log,
+  el backend arranca **sin esa columna** y fallan las peticiones que la usan. Tras desplegar,
+  revisa `docker compose -f docker-compose.prod.yml logs backend | grep -i warn`.
+- **No renombres, no borres ni cambies el tipo de columnas** en una entidad:
+  `ddl-auto=update` no lo aplica en el servidor (la columna vieja se queda y la nueva sale
+  vacía). Si de verdad hace falta, coméntalo con Marcos antes: requiere SQL a mano.
+- **Variables de entorno nuevas:** añádelas con valor por defecto en `application.yml`, en
+  `.env.example` y también en `docker-compose.prod.yml`; si solo están en el compose local,
+  en el servidor faltarán.
+- **No cambies la URL por defecto de la app** (`10.0.2.2`) ni `network_security_config.xml`
+  para apuntar al servidor sin decidirlo con Marcos.
+- Si quieres probar **la app contra el servidor** (no tu backend): pon
+  `clearaccounts.apiBaseUrl=https://api-clearaccounts.marcoszhou.dev/` en tu `local.properties` (no se sube a git).
+  Recuerda que ahí los correos son reales.
+
 ## Historial de cambios
 
 | Fecha | Cambio | Quién |
@@ -615,3 +669,4 @@ minutos y luego los contenedores se levantan solos si el servidor se reinicia.
 | 2026-12-06 | B02.6: sección «Arrancar el backend en otro ordenador»; login con BCrypt a mano (sin `AuthenticationManager` ni `UserDetailsService`) con `dummyHash`; handlers 401/403 como lambdas de `SecurityConfig`; `CurrentUser`/`Emails`; la pendiente agotada ya no se borra (bypass de los límites corregido); glosario ampliado | Marcos (con IA) |
 | 2026-12-17 | Estado hasta B07 (115 tests en verde; B03–B07 en el contrato); Swagger muestra todos los controladores; el arranque en local es ahora el camino normal para todo el equipo; despliegue B08 pendiente | Marcos (con IA) |
 | 2026-12-17 | §9 nueva «Despliegue en el servidor (B08)»: `docker-compose.prod.yml`, SMTP de Gmail con autenticación, red `proxy`, volúmenes `pgdata`/`uploads`, Swagger apagado; la app sigue apuntando a local | Marcos (con IA) |
+| 2026-12-17 | §9.1 nueva «Cambiar el backend sin romper el servidor»: desarrollo frente a producción, flujo de cambio y despliegue, reglas de columnas nuevas y variables de entorno; §2 y §5.4 al día con la regla de filas antiguas desde B08 | Marcos (con IA) |

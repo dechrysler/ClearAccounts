@@ -142,9 +142,34 @@ el grupo. Antes de la entrega (17/12 a las 23:59) es mejor **probar y reportar**
   `backend/.env.example` (sección «Producción»). Detalle en `docs/backend-guia.md` §9.
 - No hay cambios en `app/` en este PR.
 
+## 6.2 Si quieres cambiar o probar el backend
+
+Puedes cambiar el backend y probarlo **en tu ordenador** sin afectar al servidor:
+
+1. `cd backend`, copia `.env.example` a `.env` (pon `DB_PASSWORD` y `JWT_SECRET`) y
+   `docker compose up -d --build`. Es el **modo desarrollo**: Mailpit para los correos
+   (`http://localhost:8025`), Swagger encendido y una BD que puedes borrar con
+   `docker compose down -v`.
+2. La app ya apunta a tu backend local en el emulador (`http://10.0.2.2:8080/`). En tu móvil
+   por USB: `adb reverse tcp:8080 tcp:8080` y `clearaccounts.apiBaseUrl=http://localhost:8080/`.
+3. Tras cambiar código Java del backend: `docker compose up -d --build backend` y
+   `.\mvnw.cmd test` antes de abrir el PR.
+4. El **servidor** (`docker-compose.prod.yml`, modo producción) **solo lo actualiza Marcos**
+   tras fusionar en `main`. Tú no tienes que desplegar nada.
+
+Reglas para que el servidor no se rompa al desplegar tu cambio (ya tiene datos reales):
+
+- Columnas nuevas en una entidad: que admitan `null` o tengan valor por defecto.
+- No renombres, no borres ni cambies el tipo de una columna sin hablarlo con Marcos.
+- Variable de entorno nueva: añádela también en `.env.example` y en `docker-compose.prod.yml`.
+- No cambies la URL por defecto de la app ni `network_security_config.xml`.
+
+Todo explicado con una tabla de desarrollo frente a producción en `docs/backend-guia.md` §9.1.
+
 ## 7. Historial de cambios
 
 | Fecha | Cambio | Quién |
 |---|---|---|
 | 2026-12-17 | Primera versión: cambios de `dev/marcos` que afectan a la rama de chrysler, clases reutilizables, convenciones y tareas de prueba | Marcos (con IA) |
 | 2026-12-17 | §6.1: backend desplegado en el servidor (B08); la app sigue en local | Marcos (con IA) |
+| 2026-12-17 | §6.2: cómo cambiar y probar el backend en local (desarrollo frente a producción) y reglas para no romper el servidor | Marcos (con IA) |

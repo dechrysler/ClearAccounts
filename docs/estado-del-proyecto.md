@@ -175,6 +175,10 @@ desde Internet en **https://api-clearaccounts.marcoszhou.dev** (comprobar con
   pasar a `main` cuando se fusione), secretos solo en `backend/.env` del servidor (permisos
   600, excluido de git), Nginx en `~/infra/web/nginx/conf.d/clearaccounts.conf`, rewrite
   de AdGuard para que en la LAN resuelva directo al servidor.
+- **Desarrollo frente a producción:** cada uno sigue desarrollando y probando el backend en
+  local (§3.1); el servidor solo lo actualiza Marcos. Reglas para no romperlo (columnas
+  nuevas con `null` o valor por defecto, variables de entorno en los dos compose) en
+  [`backend-guia.md` §9.1](backend-guia.md#91-cambiar-el-backend-sin-romper-el-servidor).
 - **Actualizar:** `git pull` y, en `backend/`,
   `docker compose -f docker-compose.prod.yml up -d --build`.
 - **Probado (17/12):** `/api/health` → 200 desde este PC y desde un móvil real **con datos
@@ -351,3 +355,4 @@ siguiente paso ya probado y explicarlo con el código abierto.
 |---|---|---|
 | 2026-12-17 | Primera versión: estado del proyecto a 17/12/2026 (estado por funcionalidad, arranque en local, hecho/no probado, rúbrica → clases, guion de demo y checklist de entrega) | Marcos (con IA) |
 | 2026-12-17 | B08 hecho: nueva §3.5 (backend en `https://api-clearaccounts.marcoszhou.dev`, qué está probado y qué no); resumen, tabla de estado, pendientes y próximos pasos actualizados; la app sigue en local | Marcos (con IA) |
+| 2026-12-17 | §3.5: enlace a las reglas de desarrollo frente a producción (`backend-guia.md` §9.1) | Marcos (con IA) |

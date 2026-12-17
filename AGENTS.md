@@ -69,6 +69,7 @@ Antes de trabajar, lee lo que corresponda:
   - Textos de la interfaz escritos en el código Java o en el XML: van en `strings.xml`.
   - HTTP sin cifrar salvo `10.0.2.2` (emulador) y `localhost` (móvil USB con `adb reverse tcp:8080 tcp:8080`); guardar contraseñas o tokens en texto claro (la sesión cifrada va con Android Keystore).
   - WorkManager (la rúbrica exige JobService), RecyclerView en las listas de la rúbrica, Room y AsyncTask.
+- **Backend (desde B08):** se desarrolla y prueba en local (`docker compose up -d --build` en `backend/`); el servidor solo lo actualiza Marcos. Columnas nuevas con `null` o valor por defecto, sin renombrar ni borrar columnas, y toda variable de entorno nueva también en `.env.example` y `docker-compose.prod.yml`. Detalle en [`docs/backend-guia.md` §9.1](docs/backend-guia.md#91-cambiar-el-backend-sin-romper-el-servidor).
 - Tests JUnit obligatorios para la lógica de `domain/` (repartos, saldos, dinero).
 
 ## 5. Archivos compartidos (cuidado con los conflictos)
@@ -132,3 +133,4 @@ Ninguna es obligatoria. Si crees que una ayudaría (p. ej. Context7 para consult
 |---|---|---|
 | 2026-12-17 | Fecha de defensa (18/12 12:15), enlace a `docs/estado-del-proyecto.md`, reparto real de F01/B03–B05, decisión de backend solo en local (B08 pendiente), comandos de Docker en local y `adb reverse` para móvil USB | Marcos (con IA) |
 | 2026-12-17 | B08 desplegado en `https://api-clearaccounts.marcoszhou.dev`; la app sigue en local | Marcos (con IA) |
+| 2026-12-17 | §4: reglas para cambiar el backend desde B08 (desarrollo local, despliegue solo por Marcos, columnas y variables) | Marcos (con IA) |
