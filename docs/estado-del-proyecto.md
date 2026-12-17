@@ -197,15 +197,15 @@ desde Internet en **https://api-clearaccounts.marcoszhou.dev** (comprobar con
   por Gmail**, y **subida de la foto de perfil a través de Nginx** (`POST /api/images` 201,
   `PUT /api/me` 200); también crear un gasto y registrar un pago contra el servidor.
 - **La app apunta aquí por defecto** (`clearaccounts.backend=prod`). Al ser HTTPS no hace
-  falta tocar `network_security_config.xml`. Hay una **release** con el APK (la última es la **v1.1**) en
+  falta tocar `network_security_config.xml`. Hay una **release** con el APK (la última es la **v1.2**) en
   <https://github.com/dechrysler/ClearAccounts/releases>.
 - **Pendiente de seguridad (Marcos):** rotar la contraseña de aplicación de Gmail y
   actualizarla en el `backend/.env` del servidor y en la configuración de `mailform`.
 
 ### 3.6 APK para instalar sin compilar (release de GitHub)
 
-En <https://github.com/dechrysler/ClearAccounts/releases> está la **v1.1** (17/12, con F22–F29 y B09;
-antes la v1.0) con el APK adjunto dos veces: `ClearAccounts-1.1.apk` y `ClearAccounts.apk`. Este
+En <https://github.com/dechrysler/ClearAccounts/releases> está la **v1.2** (17/12, con el nuevo icono de F01.7;
+antes la v1.1 con F22–F29 y B09, y la v1.0) con el APK adjunto dos veces: `ClearAccounts-1.2.apk` y `ClearAccounts.apk`. Este
 segundo nombre no cambia entre versiones, así que la descarga directa siempre da la última:
 <https://github.com/dechrysler/ClearAccounts/releases/latest/download/ClearAccounts.apk>. Es la build **debug** con la URL de producción, la misma que se instala con
 `adb install`; sirve para enseñársela a alguien sin Android Studio. En el móvil hay que
@@ -213,8 +213,8 @@ permitir instalar apps de fuentes desconocidas (en Xiaomi, además, dar permiso 
 o instalar desde el explorador de archivos).
 
 **Publicar una versión nueva:** compilar con el entorno que se quiera publicar (normalmente
-`prod`), y en GitHub → *Releases* → *Draft a new release*, subir `versionCode` y `versionName` en `app/build.gradle.kts` (PR), elegir la etiqueta (`v1.1`,
-`v1.1`…), subir el APK y describir los cambios. Los archivos van adjuntos a la release, no
+`prod`), y en GitHub → *Releases* → *Draft a new release*, subir `versionCode` y `versionName` en `app/build.gradle.kts` (PR), elegir la etiqueta (`v1.2`,
+`v1.3`…), subir el APK y describir los cambios. Los archivos van adjuntos a la release, no
 en el repo.
 
 
@@ -433,3 +433,4 @@ siguiente paso ya probado y explicarlo con el código abierto.
 | 2026-12-17 | §4: F28, B09 y F29 decididos (editar grupo con sus textos, quitar la foto, copropietario); B09 es el primer cambio del backend desde el despliegue | Marcos (con IA) |
 | 2026-12-17 | §4, §5 y §7: F22–F26 probadas con dos móviles reales contra el servidor (Marcos y Mark), F28 textos y F29 migración probados, B09 hecho; notificación de pago probada; defectos encontrados (horizontal, refresco tras el JobService, «Pagado por Tú», subtítulo cortado) | Marcos (con IA) |
 | 2026-12-17 | §3.5/§3.6: release v1.1 (versionCode 2) con `ClearAccounts.apk` de nombre fijo para que el enlace de descarga directa sirva siempre | Marcos (con IA) |
+| 2026-12-17 | §3.5/§3.6: release v1.2 (versionCode 3) con el nuevo icono de F01.7 | Marcos (con IA) |
