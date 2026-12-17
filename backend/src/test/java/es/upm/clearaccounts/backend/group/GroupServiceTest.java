@@ -106,6 +106,82 @@ class GroupServiceTest {
         assertThat(updated.inviteCode()).isEqualTo("482913");
     }
 
+    /** El copropietario puede editar el grupo; otro miembro sigue recibiendo 403 {@code NOT_CREATOR}. */
+    @Test
+    void coOwnerCanUpdateGroupButOtherMemberCannot() {
+        ExpenseGroup existing = new ExpenseGroup("Casa", GroupType.HOME, null, "482913", 7L);
+        ReflectionTestUtils.setField(existing, "id", 3L);
+        existing.setCoOwner(9L);
+        when(groupRepository.findByIdAndDeletedFalse(3L)).thenReturn(Optional.of(existing));
+        GroupRequest updateReq = new GroupRequest("Piso centro", GroupType.FRIENDS, null);
+
+        GroupDto updated = service.update(9L, 3L, updateReq);
+
+        assertThat(updated.name()).isEqualTo("Piso centro");
+        assertThat(updated.coOwnerId()).isEqualTo(9L);
+        assertApiError(() -> service.update(11L, 3L, updateReq), HttpStatus.FORBIDDEN, "NOT_CREATOR");
+    }
+
+    /** El creador nombra copropietario a otro miembro y el grupo devuelto lleva su {@code coOwnerId}. */
+    @Test
+    void setCoOwnerNamesMemberAndReturnsCoOwnerId() {
+        ExpenseGroup existing = groupCreatedBy7();
+        when(memberRepository.existsByIdGroupIdAndIdUserId(3L, 9L)).thenReturn(true);
+
+        GroupDto dto = service.setCoOwner(7L, 3L, new CoOwnerRequest(9L));
+
+        assertThat(dto.coOwnerId()).isEqualTo(9L);
+        assertThat(existing.getCoOwnerId()).isEqualTo(9L);
+        verify(groupRepository).save(existing);
+    }
+
+    /** Con {@code userId} null el creador quita al copropietario. */
+    @Test
+    void setCoOwnerWithNullRemovesCoOwner() {
+        ExpenseGroup existing = groupCreatedBy7();
+        existing.setCoOwner(9L);
+
+        GroupDto dto = service.setCoOwner(7L, 3L, new CoOwnerRequest(null));
+
+        assertThat(dto.coOwnerId()).isNull();
+        assertThat(existing.getCoOwnerId()).isNull();
+    }
+
+    /** Solo el creador nombra copropietario: ni un miembro cualquiera ni el propio copropietario. */
+    @Test
+    void setCoOwnerRejectsNonCreator() {
+        ExpenseGroup existing = groupCreatedBy7();
+        existing.setCoOwner(9L);
+        when(memberRepository.existsByIdGroupIdAndIdUserId(3L, 11L)).thenReturn(true);
+
+        assertApiError(() -> service.setCoOwner(11L, 3L, new CoOwnerRequest(11L)),
+                HttpStatus.FORBIDDEN, "NOT_CREATOR");
+        assertApiError(() -> service.setCoOwner(9L, 3L, new CoOwnerRequest(null)),
+                HttpStatus.FORBIDDEN, "NOT_CREATOR");
+        assertThat(existing.getCoOwnerId()).isEqualTo(9L);
+    }
+
+    /** El copropietario debe ser miembro del grupo y no puede ser el creador (400 {@code VALIDATION_ERROR}). */
+    @Test
+    void setCoOwnerRejectsNonMemberAndCreator() {
+        groupCreatedBy7();
+        when(memberRepository.existsByIdGroupIdAndIdUserId(3L, 50L)).thenReturn(false);
+
+        assertApiError(() -> service.setCoOwner(7L, 3L, new CoOwnerRequest(50L)),
+                HttpStatus.BAD_REQUEST, "VALIDATION_ERROR");
+        assertApiError(() -> service.setCoOwner(7L, 3L, new CoOwnerRequest(7L)),
+                HttpStatus.BAD_REQUEST, "VALIDATION_ERROR");
+    }
+
+    /** Un grupo inexistente o borrado devuelve 404 {@code NOT_FOUND}. */
+    @Test
+    void setCoOwnerOnMissingGroupReturnsNotFound() {
+        when(groupRepository.findByIdAndDeletedFalse(999L)).thenReturn(Optional.empty());
+
+        assertApiError(() -> service.setCoOwner(7L, 999L, new CoOwnerRequest(9L)),
+                HttpStatus.NOT_FOUND, "NOT_FOUND");
+    }
+
     /** Unirse con código válido añade al nuevo miembro y devuelve el grupo. */
     @Test
     void joinAddsNewMemberAndReturnsGroup() {
@@ -155,6 +231,14 @@ class GroupServiceTest {
         assertThat(checker.isMember(3L, 7L)).isTrue();
         assertThat(checker.isMember(3L, 99L)).isFalse();
         assertThat(checker.isMember(4L, 7L)).isFalse();
+    }
+
+    /** Grupo 3 creado por el usuario 7, devuelto por el repositorio simulado. */
+    private ExpenseGroup groupCreatedBy7() {
+        ExpenseGroup existing = new ExpenseGroup("Casa", GroupType.HOME, null, "482913", 7L);
+        ReflectionTestUtils.setField(existing, "id", 3L);
+        when(groupRepository.findByIdAndDeletedFalse(3L)).thenReturn(Optional.of(existing));
+        return existing;
     }
 
     private static void assertApiError(Runnable action, HttpStatus status, String code) {

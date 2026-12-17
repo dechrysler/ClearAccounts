@@ -61,8 +61,8 @@ public class GroupService {
     }
 
     /**
-     * Edita un grupo existente. Solo su creador puede modificarlo y el código de invitación
-     * nunca cambia.
+     * Edita un grupo existente. Pueden hacerlo su creador y su copropietario; el código de
+     * invitación nunca cambia.
      *
      * @param currentUserId id del usuario del JWT.
      * @param groupId       id del grupo.
@@ -74,9 +74,9 @@ public class GroupService {
         ExpenseGroup group = expenseGroupRepository.findByIdAndDeletedFalse(groupId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Grupo no encontrado"));
 
-        if (!group.getCreatedBy().equals(currentUserId)) {
+        if (!group.getCreatedBy().equals(currentUserId) && !currentUserId.equals(group.getCoOwnerId())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "NOT_CREATOR",
-                    "Solo el creador puede editar este grupo");
+                    "Solo el creador o el copropietario pueden editar este grupo");
         }
 
         String name = normalizeName(request.name());
@@ -84,6 +84,42 @@ public class GroupService {
         group.update(name, request.type(), imageUrl);
         ExpenseGroup saved = expenseGroupRepository.save(group);
         return GroupDto.from(saved);
+    }
+
+    /**
+     * Nombra, cambia o quita (con {@code userId = null}) al copropietario del grupo. Solo lo
+     * hace el creador, y el nuevo copropietario debe ser otro miembro del grupo. Como mucho
+     * hay uno: nombrar a alguien sustituye al anterior.
+     *
+     * @param currentUserId id del usuario del JWT.
+     * @param groupId       id del grupo.
+     * @param request       id del nuevo copropietario o {@code null} para quitarlo.
+     * @return grupo actualizado.
+     */
+    @Transactional
+    public GroupDto setCoOwner(Long currentUserId, Long groupId, CoOwnerRequest request) {
+        ExpenseGroup group = expenseGroupRepository.findByIdAndDeletedFalse(groupId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Grupo no encontrado"));
+
+        if (!group.getCreatedBy().equals(currentUserId)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "NOT_CREATOR",
+                    "Solo el creador puede nombrar al copropietario");
+        }
+
+        Long userId = request.userId();
+        if (userId != null) {
+            if (userId.equals(group.getCreatedBy())) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR",
+                        "userId: el creador no puede ser copropietario");
+            }
+            if (!groupMemberRepository.existsByIdGroupIdAndIdUserId(groupId, userId)) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR",
+                        "userId: debe ser miembro del grupo");
+            }
+        }
+
+        group.setCoOwner(userId);
+        return GroupDto.from(expenseGroupRepository.save(group));
     }
 
     /**
