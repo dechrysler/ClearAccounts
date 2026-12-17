@@ -52,6 +52,8 @@ import retrofit2.Response;
 public final class GroupRepository {
 
     private static final String TAG = "GroupRepository";
+    /** Cuántos pagos recientes se muestran en Inicio (F26). */
+    private static final int HOME_LATEST_PAYMENTS = 5;
     private static GroupRepository instance;
 
     private final Context appContext;
@@ -262,26 +264,72 @@ public final class GroupRepository {
      */
     public void getPersonBalances(long groupId, RepositoryCallback<List<PersonBalance>> callback) {
         executors.io().execute(() -> {
-            long me = SessionManager.getInstance().getUserId();
-            List<GroupDetail.Member> members = membersOf(groupId);
-            List<Long> memberIds = new ArrayList<>();
-            for (GroupDetail.Member member : members) {
-                memberIds.add(member.getUserId());
-            }
-            Map<Long, Long> pairwise = BalanceCalculator.pairwise(me, memberIds,
-                    expenseDataOf(groupId), settlementDataOf(groupId));
-            List<PersonBalance> people = new ArrayList<>();
-            for (GroupDetail.Member member : members) {
-                if (member.getUserId() == me) {
-                    continue;
-                }
-                Long amount = pairwise.get(member.getUserId());
-                people.add(new PersonBalance(groupId, null, member.getUserId(), member.getName(),
-                        member.getAvatarUrl(), amount == null ? 0L : amount));
-            }
+            List<PersonBalance> people = personBalancesBlocking(groupId, null);
             // Collections.sort es estable: los empates conservan el orden por id de miembro.
             Collections.sort(people, (a, b) -> Long.compare(b.getAmountCents(), a.getAmountCents()));
             executors.main(() -> callback.onSuccess(people));
+        });
+    }
+
+    /**
+     * Saldo entre dos con cada otro miembro de un grupo, en el orden de los miembros (por id).
+     * Lo usan la pestaña Saldos (groupName = null) e Inicio (con el nombre del grupo).
+     * Bloqueante: llamar desde el executor.
+     */
+    private List<PersonBalance> personBalancesBlocking(long groupId, @Nullable String groupName) {
+        long me = SessionManager.getInstance().getUserId();
+        List<GroupDetail.Member> members = membersOf(groupId);
+        List<Long> memberIds = new ArrayList<>();
+        for (GroupDetail.Member member : members) {
+            memberIds.add(member.getUserId());
+        }
+        Map<Long, Long> pairwise = BalanceCalculator.pairwise(me, memberIds,
+                expenseDataOf(groupId), settlementDataOf(groupId));
+        List<PersonBalance> people = new ArrayList<>();
+        for (GroupDetail.Member member : members) {
+            if (member.getUserId() == me) {
+                continue;
+            }
+            Long amount = pairwise.get(member.getUserId());
+            people.add(new PersonBalance(groupId, groupName, member.getUserId(), member.getName(),
+                    member.getAvatarUrl(), amount == null ? 0L : amount));
+        }
+        return people;
+    }
+
+    /**
+     * Lo que muestra Inicio de las deudas (F26), de TODOS mis grupos: las personas con las
+     * que tengo un saldo distinto de 0 (con su grupo, de mayor a menor importe absoluto) y
+     * mis {@link #HOME_LATEST_PAYMENTS} pagos más recientes. No depende del mes elegido en
+     * Inicio: las deudas son las de hoy. Todo sale de SQLite, así que funciona sin conexión.
+     */
+    public void getHomeDebts(RepositoryCallback<HomeDebts> callback) {
+        executors.io().execute(() -> {
+            long me = SessionManager.getInstance().getUserId();
+            List<PersonBalance> people = new ArrayList<>();
+            List<SettlementRow> payments = new ArrayList<>();
+            for (Group group : groupDao.getAll()) {
+                for (PersonBalance person : personBalancesBlocking(group.getId(), group.getName())) {
+                    if (person.getAmountCents() != 0) {
+                        people.add(person);
+                    }
+                }
+                for (SettlementRow row : paymentsBlocking(group.getId(), me, group.getName())) {
+                    payments.add(row);
+                }
+            }
+            // Primero las deudas más grandes, me deban o deba yo.
+            Collections.sort(people, (a, b) ->
+                    Long.compare(Math.abs(b.getAmountCents()), Math.abs(a.getAmountCents())));
+            // Más recientes primero; si son del mismo día, el de id mayor (registrado después).
+            Collections.sort(payments, (a, b) -> {
+                int byDate = b.getDate().compareTo(a.getDate());
+                return byDate != 0 ? byDate : Long.compare(b.getId(), a.getId());
+            });
+            List<SettlementRow> latest = new ArrayList<>(
+                    payments.subList(0, Math.min(HOME_LATEST_PAYMENTS, payments.size())));
+            HomeDebts result = new HomeDebts(people, latest);
+            executors.main(() -> callback.onSuccess(result));
         });
     }
 
@@ -374,28 +422,39 @@ public final class GroupRepository {
     public void getPayments(long groupId, long personId,
             RepositoryCallback<List<SettlementRow>> callback) {
         executors.io().execute(() -> {
-            long me = SessionManager.getInstance().getUserId();
-            // Nombres de los miembros (el mío es «Tú») para resolver quién paga y quién recibe.
-            Map<Long, String> names = new HashMap<>();
-            for (GroupDetail.Member member : membersOf(groupId)) {
-                names.put(member.getUserId(), member.getName());
-            }
-            List<SettlementRow> rows = new ArrayList<>();
-            for (Settlement settlement : settlementDao.getByGroup(groupId)) {
-                if (personId > 0 && settlement.getFromUserId() != personId
-                        && settlement.getToUserId() != personId) {
-                    continue; // el filtro pide solo los pagos en los que participa esa persona
-                }
-                rows.add(new SettlementRow(settlement.getId(), settlement.getGroupId(), null,
-                        settlement.getFromUserId(),
-                        nameOrUnknown(names, settlement.getFromUserId()),
-                        settlement.getToUserId(),
-                        nameOrUnknown(names, settlement.getToUserId()),
-                        settlement.getAmountCents(), settlement.getDate(), settlement.getNote(),
-                        settlement.getCreatedBy() == me));
-            }
+            List<SettlementRow> rows = paymentsBlocking(groupId, personId, null);
             executors.main(() -> callback.onSuccess(rows));
         });
+    }
+
+    /**
+     * Pagos de un grupo con los nombres resueltos, del más reciente al más antiguo; si
+     * personId > 0, solo los que pagó o recibió esa persona. groupName se copia en cada fila
+     * (null en la pestaña Pagos; el nombre del grupo en Inicio). Bloqueante.
+     */
+    private List<SettlementRow> paymentsBlocking(long groupId, long personId,
+            @Nullable String groupName) {
+        long me = SessionManager.getInstance().getUserId();
+        // Nombres de los miembros (el mío es «Tú») para resolver quién paga y quién recibe.
+        Map<Long, String> names = new HashMap<>();
+        for (GroupDetail.Member member : membersOf(groupId)) {
+            names.put(member.getUserId(), member.getName());
+        }
+        List<SettlementRow> rows = new ArrayList<>();
+        for (Settlement settlement : settlementDao.getByGroup(groupId)) {
+            if (personId > 0 && settlement.getFromUserId() != personId
+                    && settlement.getToUserId() != personId) {
+                continue; // el filtro pide solo los pagos en los que participa esa persona
+            }
+            rows.add(new SettlementRow(settlement.getId(), settlement.getGroupId(), groupName,
+                    settlement.getFromUserId(),
+                    nameOrUnknown(names, settlement.getFromUserId()),
+                    settlement.getToUserId(),
+                    nameOrUnknown(names, settlement.getToUserId()),
+                    settlement.getAmountCents(), settlement.getDate(), settlement.getNote(),
+                    settlement.getCreatedBy() == me));
+        }
+        return rows;
     }
 
     /** Imagen de un gasto: foto del ticket o, si no tiene, icono de su categoría. */

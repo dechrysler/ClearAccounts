@@ -353,4 +353,10 @@
 
     <!-- F23: filtros en los gastos del grupo -->
     <string name="group_expenses_no_match">Ningún gasto coincide con los filtros</string>
+
+    <!-- F26: Inicio con deudas por persona y últimos pagos -->
+    <string name="home_people_title">Con quién</string>
+    <string name="home_people_none">Estás al día con todos</string>
+    <string name="home_payments_title">Últimos pagos</string>
+    <string name="home_payments_none">Aún no hay pagos</string>
 </resources>

@@ -18,18 +18,25 @@ import java.util.Calendar;
 import java.util.List;
 
 import es.upm.clearaccounts.adapter.ExpenseAdapter;
+import es.upm.clearaccounts.adapter.PersonBalanceAdapter;
+import es.upm.clearaccounts.adapter.SettlementAdapter;
 import es.upm.clearaccounts.data.repository.ExpenseRepository;
 import es.upm.clearaccounts.data.repository.ExpenseRow;
+import es.upm.clearaccounts.data.repository.GroupRepository;
+import es.upm.clearaccounts.data.repository.HomeDebts;
 import es.upm.clearaccounts.data.repository.MonthSummary;
+import es.upm.clearaccounts.data.repository.PersonBalance;
 import es.upm.clearaccounts.data.repository.RepositoryCallback;
+import es.upm.clearaccounts.data.repository.SettlementRow;
 import es.upm.clearaccounts.domain.Money;
 import es.upm.clearaccounts.util.DateUtils;
 import es.upm.clearaccounts.view.DonutChartView;
 
 /**
- * Pestaña «Inicio» (F16): resumen del mes seleccionado (‹ mes ›): mi gasto, el reparto por
- * categoría en un gráfico circular, lo que me deben y debo en todos mis grupos, y los
- * últimos movimientos. Todo se calcula con los datos de SQLite (también sin conexión).
+ * Pestaña «Inicio» (F16, F26): resumen del mes seleccionado (‹ mes ›): mi gasto, el reparto
+ * por categoría en un gráfico circular, lo que me deben y debo en todos mis grupos, con
+ * quién tengo deudas (persona y grupo), mis últimos pagos y los últimos movimientos. Todo se
+ * calcula con los datos de SQLite (también sin conexión).
  */
 public class HomeFragment extends Fragment implements Refreshable {
 
@@ -38,6 +45,8 @@ public class HomeFragment extends Fragment implements Refreshable {
     /** Mes que se está mostrando (día 1). */
     private final Calendar month = Calendar.getInstance();
     private final List<ExpenseRow> latestRows = new ArrayList<>();
+    private final List<PersonBalance> peopleRows = new ArrayList<>();
+    private final List<SettlementRow> paymentRows = new ArrayList<>();
 
     private TextView tvMonth;
     private TextView tvTotal;
@@ -47,6 +56,12 @@ public class HomeFragment extends Fragment implements Refreshable {
     private LinearLayout layoutLegend;
     private LinearLayout layoutLatest;
     private ExpenseAdapter latestAdapter;
+    private LinearLayout layoutPeople;
+    private TextView tvPeopleEmpty;
+    private PersonBalanceAdapter peopleAdapter;
+    private LinearLayout layoutPayments;
+    private TextView tvPaymentsEmpty;
+    private SettlementAdapter paymentsAdapter;
 
     public HomeFragment(){
     }
@@ -74,6 +89,13 @@ public class HomeFragment extends Fragment implements Refreshable {
         layoutLatest = view.findViewById(R.id.layoutLatest);
         // Reutilizamos el adaptador de la lista de Gastos para pintar las filas.
         latestAdapter = new ExpenseAdapter(requireContext(), latestRows);
+        // F26: mismas filas que la pestaña Saldos y la pestaña Pagos del grupo.
+        layoutPeople = view.findViewById(R.id.layoutHomePeople);
+        tvPeopleEmpty = view.findViewById(R.id.tvHomePeopleEmpty);
+        peopleAdapter = new PersonBalanceAdapter(requireContext(), peopleRows);
+        layoutPayments = view.findViewById(R.id.layoutHomePayments);
+        tvPaymentsEmpty = view.findViewById(R.id.tvHomePaymentsEmpty);
+        paymentsAdapter = new SettlementAdapter(requireContext(), paymentRows);
 
         view.findViewById(R.id.btnPrevMonth).setOnClickListener(v -> {
             month.add(Calendar.MONTH, -1);
@@ -120,6 +142,62 @@ public class HomeFragment extends Fragment implements Refreshable {
                     public void onError(String message) {
                     }
                 });
+        // F26: deudas por persona y últimos pagos (no dependen del mes elegido).
+        GroupRepository.getInstance(requireContext()).getHomeDebts(
+                new RepositoryCallback<HomeDebts>() {
+                    @Override
+                    public void onSuccess(HomeDebts debts) {
+                        if (isAdded()) {
+                            showDebts(debts);
+                        }
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        // Leer de SQLite no devuelve errores de red.
+                    }
+                });
+    }
+
+    /**
+     * Pinta «Con quién» y «Últimos pagos». Como están dentro del ScrollView de Inicio, las
+     * filas se añaden a un LinearLayout pidiéndoselas al adaptador (igual que los últimos
+     * movimientos), en lugar de anidar un ListView.
+     */
+    private void showDebts(HomeDebts debts) {
+        peopleRows.clear();
+        peopleRows.addAll(debts.getPeople());
+        layoutPeople.removeAllViews();
+        for (int i = 0; i < peopleRows.size(); i++) {
+            View row = peopleAdapter.getView(i, null, layoutPeople);
+            PersonBalance person = peopleRows.get(i);
+            // Pulsar una persona abre el historial entre los dos en ese grupo (F24).
+            row.setOnClickListener(v -> {
+                Intent intent = new Intent(requireContext(), PairHistoryActivity.class);
+                intent.putExtra(PairHistoryActivity.EXTRA_GROUP_ID, person.getGroupId());
+                intent.putExtra(PairHistoryActivity.EXTRA_USER_ID, person.getUserId());
+                startActivity(intent);
+            });
+            layoutPeople.addView(row);
+        }
+        tvPeopleEmpty.setVisibility(peopleRows.isEmpty() ? View.VISIBLE : View.GONE);
+
+        paymentRows.clear();
+        paymentRows.addAll(debts.getLatestPayments());
+        layoutPayments.removeAllViews();
+        for (int i = 0; i < paymentRows.size(); i++) {
+            View row = paymentsAdapter.getView(i, null, layoutPayments);
+            long groupId = paymentRows.get(i).getGroupId();
+            // Pulsar un pago abre su grupo directamente en la pestaña Pagos (F25).
+            row.setOnClickListener(v -> {
+                Intent intent = new Intent(requireContext(), GroupDetailActivity.class);
+                intent.putExtra(GroupDetailActivity.EXTRA_GROUP_ID, groupId);
+                intent.putExtra(GroupDetailActivity.EXTRA_TAB, GroupDetailActivity.TAB_PAYMENTS);
+                startActivity(intent);
+            });
+            layoutPayments.addView(row);
+        }
+        tvPaymentsEmpty.setVisibility(paymentRows.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
     private void showSummary(MonthSummary summary) {

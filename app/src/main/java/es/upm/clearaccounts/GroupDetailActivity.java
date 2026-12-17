@@ -49,9 +49,10 @@ public class GroupDetailActivity extends AppCompatActivity {
 
     /** Clave con la que se guarda la pestaña elegida al girar la pantalla. */
     private static final String STATE_TAB = "selected_tab";
-    private static final int TAB_EXPENSES = 0;
-    private static final int TAB_BALANCES = 1;
-    private static final int TAB_PAYMENTS = 2;
+    /** Valores de {@link #EXTRA_TAB}: así quien abre el grupo no escribe números sueltos. */
+    public static final int TAB_EXPENSES = 0;
+    public static final int TAB_BALANCES = 1;
+    public static final int TAB_PAYMENTS = 2;
 
     private long groupId;
     private GroupDetail detail;
