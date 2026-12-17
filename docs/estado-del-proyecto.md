@@ -257,10 +257,11 @@ Estados: **Hecho y probado** (en el emulador contra el backend local o con tests
 | F24 | Saldos por persona (saldo entre dos) e historial entre dos | Marcos (DeepSeek) | **Pendiente** |
 | F25 | Historial de pagos del grupo y borrar un pago propio (cierra F13) | Marcos (DeepSeek) | **Pendiente** |
 | F26 | Inicio: deudas por persona y grupo, y últimos pagos | Marcos (DeepSeek) | **Pendiente** |
+| F27 | Foto de perfil opcional al crear la cuenta (se sube tras confirmar el código) | Marcos (DeepSeek) | **Pendiente** (estaba en la especificación pero el círculo «+» del registro no hacía nada) |
 
 **F22–F26** (17/12/2026): mejoras de la pantalla de grupo e Inicio pedidas por Marcos. Solo
 app (sin cambios en el backend ni en el esquema de SQLite). Se programan en `dev/marcos` en
-el orden F22 → F24 → F25 → F23 → F26 y **solo se fusionan en `main` cuando estén probadas**:
+el orden F22 → F27 → F24 → F25 → F23 → F26 (F27: [encargo](tareas/F27-foto-en-registro.md)) y **solo se fusionan en `main` cuando estén probadas**:
 si no da tiempo antes de la entrega, el ZIP sale del `main` actual. Encargo:
 [`tareas/F22-F26-grupo-saldos-pagos.md`](tareas/F22-F26-grupo-saldos-pagos.md).
 
@@ -399,3 +400,4 @@ siguiente paso ya probado y explicarlo con el código abierto.
 | 2026-12-17 | §3.2/§3.3/§3.5/§3.6: entorno de la app en `local.properties` (`prod` por defecto, `local` para el backend del PC) y release v1.0 con el APK; resumen y pendientes al día | Marcos (con IA) |
 | 2026-12-17 | Cabecera en `main`; §3.2 aclara `local` frente a `prod`; §3.5 servidor en `main` y app probada contra el servidor (sync y unirse a grupo); §6, §10 y §11 sin el «fusionar en `main`» ni «apuntar la app al servidor» (hecho); §9 preparación de la demo con el servidor (o local como alternativa) | Marcos (con IA) |
 | 2026-12-17 | §4, §6 y §8: F22–F26 decididas (pestañas del grupo, saldos por persona, historial de pagos, Inicio), pendientes de programar en `dev/marcos` | Marcos (con IA) |
+| 2026-12-17 | §4: F27 (foto de perfil opcional en el registro) y orden F22 → F27 → F24 → F25 → F23 → F26 | Marcos (con IA) |

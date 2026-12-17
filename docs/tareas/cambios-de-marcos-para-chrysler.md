@@ -184,6 +184,12 @@ Marcos va a cambiar en `dev/marcos` (17/12) la pantalla de un grupo y una parte 
 conflictos. Sin cambios en el backend. Detalle en
 [`F22-F26-grupo-saldos-pagos.md`](F22-F26-grupo-saldos-pagos.md).
 
+**F27 (tu pantalla de registro):** el círculo «+» de la foto de `activity_register.xml` por
+fin funciona: se elige con cámara o galería, se ve en el círculo y se sube después de
+confirmar el código (antes no había sesión para subirla). Se conserva tu diseño; no toques
+`RegisterActivity` ni `activity_register.xml` hasta que se fusione. Detalle en
+[`F27-foto-en-registro.md`](F27-foto-en-registro.md).
+
 ## 7. Historial de cambios
 
 | Fecha | Cambio | Quién |
@@ -194,3 +200,4 @@ conflictos. Sin cambios en el backend. Detalle en
 | 2026-12-17 | §3/§6.1/§6.2: la app apunta por defecto al servidor (`clearaccounts.backend=prod`; `local` para el backend del PC) y release v1.0 con APK | Marcos (con IA) |
 | 2026-12-17 | §4: `dev/marcos` ya está en `main`; §6.1: arreglado un párrafo que se había roto (archivos del despliegue) | Marcos (con IA) |
 | 2026-12-17 | §6.3: aviso de F22–F26 (pestañas del grupo, saldos por persona, historial de pagos, Inicio) y archivos que no hay que tocar | Marcos (con IA) |
+| 2026-12-17 | §6.3: F27, la foto del registro se sube tras confirmar el código | Marcos (con IA) |

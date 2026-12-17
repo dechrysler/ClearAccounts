@@ -67,6 +67,7 @@ Con Login (1) + Inserción/edición (1) + Fragments (1) + SQLite (2) ya se llega
 - Al confirmar el código, la app envía **también la contraseña** que se escribió en el formulario (el servidor comprueba que es la del registro: así nadie puede «colar» su contraseña registrando antes el mismo correo). La app la mantiene solo en memoria entre las dos pantallas (lo más sencillo: pedir el código en un diálogo de la propia RegisterActivity, que ya tiene la contraseña en su campo), **sin guardarla** en `SharedPreferences` ni en SQLite. Si el servidor responde `REGISTRATION_MISMATCH`, se vuelve al formulario de registro.
 - «Reenviar código»: hay que esperar **60 s** desde el último correo (si no, el servidor responde 429 con los segundos que faltan; la app puede desactivar el botón con una cuenta atrás) y se puede pulsar **como máximo 3 veces**; después hay que volver a registrarse. Reenviar no devuelve los intentos ya gastados.
 - «Repetir contraseña» se comprueba solo en la app (el servidor no la recibe).
+- **Foto de perfil (F27, decidido el 17/12/2026):** es opcional. Al pulsar el círculo se elige con la cámara o la galería y se ve en el círculo. Como subir imágenes necesita sesión, la foto se sube **después** de confirmar el código: `POST /api/images` y `PUT /api/me` con su ruta, y entonces se abre MainActivity. Si la subida falla, la cuenta ya está creada: se entra igual y se avisa de que se puede poner desde Perfil. Sin cambios en el backend.
 
 ### 4.3 MainActivity — F01 (y F11)
 - `BottomNavigationView` con 4 pestañas (Inicio, Gastos, Grupos, Perfil) y un `FragmentContainerView`; cambia de fragment con `replace`.
@@ -317,6 +318,7 @@ Una funcionalidad = una petición al agente = un Pull Request. Usad el ID en las
 | F24 | Saldos por persona (saldo entre dos, 6.5) e historial entre dos | Marcos (DeepSeek) | Pendiente | F22 | Alta | Tests de `BalanceCalculator.pairwise` en verde; la suma de los saldos por persona es mi saldo |
 | F25 | Historial de pagos del grupo y borrar un pago propio | Marcos (DeepSeek) | Pendiente | F22, F24, B06 | Alta | Se ven todos los pagos con filtro por persona; borrar uno propio recalcula los saldos |
 | F26 | Inicio: deudas por persona y grupo, y últimos pagos | Marcos (DeepSeek) | Pendiente | F24, F25 | Media | Cada persona con su grupo e importe; pulsar abre el historial entre dos |
+| F27 | Foto de perfil opcional al crear la cuenta ([encargo](tareas/F27-foto-en-registro.md)) | Marcos (DeepSeek) | Pendiente | F02, F17 | Alta | Registrarse con foto (cámara o galería) la deja en el perfil; sin foto, igual que antes |
 | F21 | Pulido, pruebas y demo | Todos | En curso | Todo | Final | Guion de la demo ensayado |
 
 El **estado detallado** (qué está probado y qué no, cómo arrancar todo en local, mapeo rúbrica → clases y guion de la demo) está en [`estado-del-proyecto.md`](estado-del-proyecto.md).
@@ -369,3 +371,4 @@ Versión mejorada del PDF «Clear Balance — Plan de desarrollo» (la app se ll
 | 2026-12-17 | B08 hecho (backend desplegado); la app sigue en local | Marcos (con IA) |
 | 2026-12-17 | B08 y §11: la app apunta al servidor por defecto; `dev/marcos` ya está en `main` | Marcos (con IA) |
 | 2026-12-17 | F22–F26 decididas: §4.4 Inicio con deudas por persona y últimos pagos; §4.10 detalle de grupo con pestañas Gastos · Saldos · Pagos, §4.10.1 GroupInfoActivity y §4.10.2 PairHistoryActivity; §5 navegación; §6.5 «Saldo entre dos personas»; §6.6 borrar e historial de pagos; §8 y §11 | Marcos (con IA) |
+| 2026-12-17 | §4.2 y §8: F27, la foto de perfil opcional del registro se sube tras confirmar el código (ya estaba pedida pero no programada) | Marcos (con IA) |
