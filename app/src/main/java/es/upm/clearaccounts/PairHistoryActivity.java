@@ -15,6 +15,7 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,9 +38,11 @@ import es.upm.clearaccounts.util.NetworkUtils;
  * Cada importe de la lista lleva el signo con que cuenta en el saldo, así la suma de la
  * lista es el saldo que se ve arriba (especificación 4.10.2). Al pulsar un gasto se abre su
  * detalle; el botón de pago abre {@link SettlementDialogs} ya relleno con quién paga, quién
- * recibe y el importe que deja el saldo en 0. Se recarga en {@code onResume} y tras
- * registrar un pago. Los datos salen de SQLite a través de {@link GroupRepository}, por lo
- * que el historial también se ve sin conexión (registrar un pago sí necesita conexión).
+ * recibe y el importe que deja el saldo en 0. Con pulsación larga en un pago propio se borra
+ * (F25, regla 6.6: solo quien lo registró, con conexión y confirmación). Se recarga en
+ * {@code onResume} y tras registrar o borrar un pago. Los datos salen de SQLite a través de
+ * {@link GroupRepository}, por lo que el historial también se ve sin conexión (registrar o
+ * borrar un pago sí necesita conexión).
  */
 public class PairHistoryActivity extends AppCompatActivity {
 
@@ -92,12 +95,21 @@ public class PairHistoryActivity extends AppCompatActivity {
         listView.setAdapter(adapter);
         listView.setOnItemClickListener((parent, view, position, id) -> {
             PairHistory.Item item = items.get(position);
-            // Solo los gastos tienen pantalla de detalle; los pagos se gestionarán en F25.
+            // Solo los gastos tienen pantalla de detalle; los pagos se borran con pulsación larga.
             if (item.getType() == PairHistory.Type.EXPENSE) {
                 Intent intent = new Intent(this, ExpenseDetailActivity.class);
                 intent.putExtra(ExpenseDetailActivity.EXTRA_EXPENSE_ID, item.getId());
                 startActivity(intent);
             }
+        });
+        // Pulsación larga: borrar un pago propio (F25). En los gastos no hace nada.
+        listView.setOnItemLongClickListener((parent, view, position, id) -> {
+            PairHistory.Item item = items.get(position);
+            if (item.getType() != PairHistory.Type.SETTLEMENT) {
+                return false;
+            }
+            confirmDeletePayment(item);
+            return true;
         });
     }
 
@@ -184,6 +196,53 @@ public class PairHistoryActivity extends AppCompatActivity {
                     @Override
                     public void onError(String message) {
                         // Leer de SQLite no devuelve errores de red.
+                    }
+                });
+    }
+
+    /**
+     * Borra un pago del historial (F25, regla 6.6): solo si lo registré yo, con conexión
+     * (se borra en el servidor) y pidiendo confirmación, porque no se puede deshacer y los
+     * saldos se recalculan.
+     */
+    private void confirmDeletePayment(PairHistory.Item item) {
+        if (!item.isCreatedByMe()) {
+            Toast.makeText(this, R.string.settlement_delete_not_mine, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!NetworkUtils.isOnline(this)) {
+            Toast.makeText(this, R.string.needs_connection, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setMessage(R.string.settlement_delete_confirm)
+                .setPositiveButton(R.string.detail_delete,
+                        (dialog, which) -> deletePayment(item.getId()))
+                .setNegativeButton(R.string.register_cancel, null)
+                .show();
+    }
+
+    /** Borra el pago en el servidor y, si va bien, recarga el saldo y el historial. */
+    private void deletePayment(long settlementId) {
+        GroupRepository.getInstance(this).deleteSettlement(settlementId,
+                new RepositoryCallback<Void>() {
+                    @Override
+                    public void onSuccess(Void result) {
+                        if (isFinishing() || isDestroyed()) {
+                            return;
+                        }
+                        Toast.makeText(PairHistoryActivity.this, R.string.settlement_deleted,
+                                Toast.LENGTH_SHORT).show();
+                        loadHistory();
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        if (isFinishing() || isDestroyed()) {
+                            return;
+                        }
+                        Toast.makeText(PairHistoryActivity.this, message, Toast.LENGTH_LONG)
+                                .show();
                     }
                 });
     }

@@ -309,6 +309,40 @@ public final class GroupRepository {
         });
     }
 
+    /**
+     * Historial de pagos (liquidaciones) de un grupo (F25): cada pago con los nombres ya
+     * resueltos («Tú» para mí) y su nota. Ya vienen ordenados por fecha descendente desde el
+     * DAO. Si personId > 0 solo se devuelven los pagos que pagó o recibió esa persona.
+     * Lee de SQLite en segundo plano y entrega la lista en el hilo principal, así que el
+     * historial se ve también sin conexión.
+     */
+    public void getPayments(long groupId, long personId,
+            RepositoryCallback<List<SettlementRow>> callback) {
+        executors.io().execute(() -> {
+            long me = SessionManager.getInstance().getUserId();
+            // Nombres de los miembros (el mío es «Tú») para resolver quién paga y quién recibe.
+            Map<Long, String> names = new HashMap<>();
+            for (GroupDetail.Member member : membersOf(groupId)) {
+                names.put(member.getUserId(), member.getName());
+            }
+            List<SettlementRow> rows = new ArrayList<>();
+            for (Settlement settlement : settlementDao.getByGroup(groupId)) {
+                if (personId > 0 && settlement.getFromUserId() != personId
+                        && settlement.getToUserId() != personId) {
+                    continue; // el filtro pide solo los pagos en los que participa esa persona
+                }
+                rows.add(new SettlementRow(settlement.getId(), settlement.getGroupId(), null,
+                        settlement.getFromUserId(),
+                        nameOrUnknown(names, settlement.getFromUserId()),
+                        settlement.getToUserId(),
+                        nameOrUnknown(names, settlement.getToUserId()),
+                        settlement.getAmountCents(), settlement.getDate(), settlement.getNote(),
+                        settlement.getCreatedBy() == me));
+            }
+            executors.main(() -> callback.onSuccess(rows));
+        });
+    }
+
     /** Imagen de un gasto: foto del ticket o, si no tiene, icono de su categoría. */
     @Nullable
     private String expenseImage(Expense expense, Map<Long, Category> categories) {
@@ -432,6 +466,32 @@ public final class GroupRepository {
                 }
             } catch (IOException e) {
                 Log.w(TAG, "Sin conexión al registrar la liquidación", e);
+                deliverError(appContext.getString(R.string.needs_connection), callback);
+            }
+        });
+    }
+
+    /**
+     * Borra un pago en el servidor y, si va bien, también en SQLite (F25, especificación 6.6).
+     * Solo puede borrarlo quien lo registró: el servidor responde 403 si no soy el creador y
+     * 404 si ya no existe; en ambos casos se devuelve su mensaje. Necesita conexión, igual
+     * que registrar un pago. El borrado deshace la liquidación, así que los saldos se
+     * recalculan solos al leer de SQLite.
+     */
+    public void deleteSettlement(long settlementId, RepositoryCallback<Void> callback) {
+        executors.io().execute(() -> {
+            try {
+                Response<Void> response =
+                        RetrofitClient.API.deleteSettlement(settlementId).execute();
+                if (response.isSuccessful()) {
+                    // El servidor ya lo ha borrado: quitamos también la copia local.
+                    settlementDao.delete(settlementId);
+                    executors.main(() -> callback.onSuccess(null));
+                } else {
+                    deliverError(errorMessage(response), callback);
+                }
+            } catch (IOException e) {
+                Log.w(TAG, "Sin conexión al borrar la liquidación", e);
                 deliverError(appContext.getString(R.string.needs_connection), callback);
             }
         });

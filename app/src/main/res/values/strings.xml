@@ -343,4 +343,11 @@
     <string name="pair_amount_positive" translatable="false">+%1$s</string>
     <string name="pair_amount_negative" translatable="false">-%1$s</string>
     <string name="cd_pair_item_image">Imagen del movimiento</string>
+
+    <!-- F25: historial de pagos del grupo y borrar un pago propio -->
+    <string name="settlement_row_title">%1$s → %2$s</string>
+    <string name="settlement_filter_with">Con %1$s</string>
+    <string name="settlement_delete_confirm">¿Borrar este pago? Los saldos se recalcularán</string>
+    <string name="settlement_deleted">Pago borrado</string>
+    <string name="settlement_delete_not_mine">Solo puede borrarlo quien lo registró</string>
 </resources>

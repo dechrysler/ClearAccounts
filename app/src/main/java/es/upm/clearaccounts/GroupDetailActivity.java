@@ -203,6 +203,15 @@ public class GroupDetailActivity extends AppCompatActivity {
         }
     }
 
+    /**
+     * Vuelve a leer el detalle del grupo y repinta la cabecera, porque mi saldo y el total
+     * cambian al registrar o borrar un pago. Es público porque la pestaña Pagos se lo pide a
+     * la Activity tras borrar un pago (F25).
+     */
+    public void refreshHeader() {
+        loadDetail();
+    }
+
     private void loadDetail() {
         GroupRepository.getInstance(this).getDetail(groupId, new RepositoryCallback<GroupDetail>() {
             @Override

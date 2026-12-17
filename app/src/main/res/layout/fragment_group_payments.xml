@@ -1,18 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- F22: pestaña «Pagos» del detalle de grupo. De momento solo el texto vacío: el historial
-     de pagos llega en F25. -->
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- F25: pestaña «Pagos» del detalle de grupo. Arriba el filtro por persona y debajo la lista
+     de pagos; el texto vacío se muestra con ListView.setEmptyView. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/white">
+    android:background="@color/white"
+    android:orientation="vertical">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:gravity="center"
-        android:padding="32dp"
-        android:text="@string/group_payments_empty"
-        android:textColor="@color/login_secondary"
-        android:textSize="16sp" />
-</FrameLayout>
+    <Spinner
+        android:id="@+id/spGroupPaymentsFilter"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="16dp" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <ListView
+            android:id="@+id/listGroupPayments"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:divider="@color/login_field_border"
+            android:dividerHeight="1dp"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp" />
+
+        <!-- Se muestra cuando la lista está vacía. -->
+        <TextView
+            android:id="@+id/tvGroupPaymentsEmpty"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:padding="32dp"
+            android:text="@string/group_payments_empty"
+            android:textColor="@color/login_secondary"
+            android:textSize="16sp" />
+    </FrameLayout>
+</LinearLayout>
