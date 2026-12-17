@@ -113,6 +113,25 @@ es.upm.clearaccounts
 └── view                        DonutChartView (gráfico circular con Canvas)
 ```
 
+**Clases nuevas de F22–F26** (decididas el 17/12/2026, aún sin implementar; encargo en
+[`tareas/F22-F26-grupo-saldos-pagos.md`](tareas/F22-F26-grupo-saldos-pagos.md)):
+
+```text
+es.upm.clearaccounts
+├── GroupExpensesFragment, GroupBalancesFragment, GroupPaymentsFragment
+│                                pestañas de GroupDetailActivity (TabLayout + replace en un FragmentContainerView)
+├── GroupInfoActivity            miembros, código, invitar, compartir resumen y editar (F22)
+├── PairHistoryActivity          saldo e historial (gastos y pagos) entre dos personas (F24)
+├── SettlementDialogs            diálogo «Registrar pago» reutilizable (sale de GroupDetailActivity)
+├── adapter                      + PersonBalanceAdapter, PairHistoryAdapter, SettlementAdapter
+└── data/repository              + PersonBalance, PairHistory, SettlementRow, HomeDebts
+```
+
+`BalanceCalculator` gana `pairwise(me, memberIds, expenses, settlements)` (saldo entre dos,
+[especificación 6.5](especificacion-funcional.md#65-saldos-y-deudas-simplificadas-f10)) y
+`SettlementDao` gana `getBetween(groupId, userA, userB)`. Sin cambios en el backend ni en el
+esquema de SQLite.
+
 ## 5. Capas y flujo de datos
 
 Patrón de la sesión 8b ampliado con red: **Modelo → Contract → DbHelper → DAO → Repositorio → UI**.
@@ -231,6 +250,9 @@ Carpeta `backend/` de este repo (no entra en el ZIP de la entrega). Lo decide y 
 | Importes en céntimos (`long`) | `double` | Sin errores de redondeo |
 | Cargador de imágenes propio | Glide | Igual que la sesión 7 y necesario para el modo offline |
 | Rutas de imagen relativas | URLs absolutas | Funcionan igual con el backend local y el desplegado |
+| Pestañas del grupo con `TabLayout` + `replace` de Fragments (F22) | `ViewPager2` con deslizamiento | Es el patrón de fragments del curso y no añade dependencias; el deslizamiento no aporta nada a la rúbrica |
+| Saldo entre dos personas (`pairwise`) en la pestaña Saldos e Inicio, y las deudas simplificadas como «pagos sugeridos» (F24) | Solo deudas simplificadas | La simplificación puede mandarte pagar a alguien con quien no compartiste nada y no explica de dónde sale la deuda; el saldo entre dos sí, y su suma cuadra con el saldo total |
+| Saldos e historiales calculados en la app con SQLite (F24–F26) | Endpoints nuevos en el backend | `/api/sync` ya trae gastos, partes y pagos; así funciona sin conexión y no se toca el servidor, que ya tiene datos |
 
 ## 15. Historial de cambios
 
@@ -252,3 +274,4 @@ Carpeta `backend/` de este repo (no entra en el ZIP de la entrega). Lo decide y 
 | 2026-12-17 | §13/§14: regla de filas antiguas desde B08 (columnas nuevas con `null` o valor por defecto, sin renombrar ni borrar) | Marcos (con IA) |
 | 2026-12-17 | §5: entorno de la app en `local.properties` (`prod` por defecto, `local` para el backend del PC) | Marcos (con IA) |
 | 2026-12-17 | §13: la BD del servidor ya tiene datos reales y la app apunta al servidor por defecto (quitadas las frases de «aún en local») | Marcos (con IA) |
+| 2026-12-17 | §4: clases nuevas de F22–F26 (pestañas del grupo, GroupInfoActivity, PairHistoryActivity, adaptadores y `BalanceCalculator.pairwise`); §14: decisiones de pestañas con `replace`, saldo entre dos y cálculo en la app | Marcos (con IA) |

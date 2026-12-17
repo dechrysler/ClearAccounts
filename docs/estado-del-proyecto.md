@@ -252,6 +252,17 @@ Estados: **Hecho y probado** (en el emulador contra el backend local o con tests
 | F18 | Invitación por QR | Marcos | Mostrar el QR en el diálogo de invitar: probado. **Escanear QR con la cámara sin probar** |
 | F19 | Invitación por enlace | Marcos | Parcial: esquema propio `clearaccounts://join/123456` implementado **sin probar**; App Links `https` pendientes (necesitan despliegue) |
 | F21 | Pulido, pruebas y demo | Todos | En curso: falta ensayar la defensa y cerrar la entrega |
+| F22 | Detalle de grupo con pestañas (Gastos · Saldos · Pagos) e información del grupo con fotos de los miembros | Marcos (DeepSeek) | **Pendiente** (decidido el 17/12) |
+| F23 | Filtros en los gastos del grupo | Marcos (DeepSeek) | **Pendiente** |
+| F24 | Saldos por persona (saldo entre dos) e historial entre dos | Marcos (DeepSeek) | **Pendiente** |
+| F25 | Historial de pagos del grupo y borrar un pago propio (cierra F13) | Marcos (DeepSeek) | **Pendiente** |
+| F26 | Inicio: deudas por persona y grupo, y últimos pagos | Marcos (DeepSeek) | **Pendiente** |
+
+**F22–F26** (17/12/2026): mejoras de la pantalla de grupo e Inicio pedidas por Marcos. Solo
+app (sin cambios en el backend ni en el esquema de SQLite). Se programan en `dev/marcos` en
+el orden F22 → F24 → F25 → F23 → F26 y **solo se fusionan en `main` cuando estén probadas**:
+si no da tiempo antes de la entrega, el ZIP sale del `main` actual. Encargo:
+[`tareas/F22-F26-grupo-saldos-pagos.md`](tareas/F22-F26-grupo-saldos-pagos.md).
 
 Backend: **115 tests en verde** (`.\mvnw.cmd test`). App: tests JUnit en verde (`MoneyTest`,
 `SplitCalculatorTest`, `BalanceCalculatorTest`, `ModelJsonTest`, `ApiDtoJsonTest`,
@@ -287,7 +298,10 @@ Backend: **115 tests en verde** (`.\mvnw.cmd test`). App: tests JUnit en verde (
   y sincroniza y se une a grupos desde un móvil real; falta probar el registro y la subida
   de fotos, y confirmar que el correo de registro llega por Gmail.
 - **Borrar liquidación desde la app:** el backend lo tiene (`DELETE /api/settlements/{id}`,
-  `GroupRepository.createSettlement` sí existe pero no hay borrado en la interfaz).
+  `GroupRepository.createSettlement` sí existe pero no hay borrado en la interfaz). Se hace
+  en **F25** (pulsación larga en el historial de pagos).
+- **F22–F26** (pestañas del grupo, saldos por persona, historial de pagos e Inicio): pendientes,
+  ver §4.
 - **Salir de un grupo / borrar un grupo:** fuera de alcance.
 - **App Links `https`** para el enlace de invitación (F19): necesitan el dominio desplegado.
   Mientras tanto, el enlace es `clearaccounts://join/123456` (WhatsApp no lo hace pulsable).
@@ -327,7 +341,7 @@ Rutas relativas a `app/src/main/java/es/upm/clearaccounts/` salvo que se indique
 | Compartir multimedia | `ExpenseDetailActivity` («Compartir foto del ticket» → `ShareUtils.shareImage`) + `FileProvider` (`res/xml/file_paths.xml`) |
 | Sensor adicional | Cámara: `util/PhotoPicker` (`TakePicture`) y escáner QR de ZXing |
 | Edición e inserción de datos | `ExpenseFormActivity`, `GroupFormActivity`, liquidaciones (en `GroupDetailActivity`), perfil (`ProfileFragment`) |
-| Uso de fragments | `MainActivity` con 4 fragments: `HomeFragment`, `ExpensesFragment`, `GroupsFragment`, `ProfileFragment` |
+| Uso de fragments | `MainActivity` con 4 fragments: `HomeFragment`, `ExpensesFragment`, `GroupsFragment`, `ProfileFragment` (con F22, también las 3 pestañas de `GroupDetailActivity`: `GroupExpensesFragment`, `GroupBalancesFragment`, `GroupPaymentsFragment`) |
 
 ## 9. Guion de la demo (≤ 10 minutos, hablan todos)
 
@@ -384,3 +398,4 @@ siguiente paso ya probado y explicarlo con el código abierto.
 | 2026-12-17 | §3.5: enlace a las reglas de desarrollo frente a producción (`backend-guia.md` §9.1) | Marcos (con IA) |
 | 2026-12-17 | §3.2/§3.3/§3.5/§3.6: entorno de la app en `local.properties` (`prod` por defecto, `local` para el backend del PC) y release v1.0 con el APK; resumen y pendientes al día | Marcos (con IA) |
 | 2026-12-17 | Cabecera en `main`; §3.2 aclara `local` frente a `prod`; §3.5 servidor en `main` y app probada contra el servidor (sync y unirse a grupo); §6, §10 y §11 sin el «fusionar en `main`» ni «apuntar la app al servidor» (hecho); §9 preparación de la demo con el servidor (o local como alternativa) | Marcos (con IA) |
+| 2026-12-17 | §4, §6 y §8: F22–F26 decididas (pestañas del grupo, saldos por persona, historial de pagos, Inicio), pendientes de programar en `dev/marcos` | Marcos (con IA) |

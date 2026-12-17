@@ -169,6 +169,21 @@ Reglas para que el servidor no se rompa al desplegar tu cambio (ya tiene datos r
 
 Todo explicado con una tabla de desarrollo frente a producción en `docs/backend-guia.md` §9.1.
 
+## 6.3 Próximos cambios en la pantalla de grupo e Inicio (F22–F26)
+
+Marcos va a cambiar en `dev/marcos` (17/12) la pantalla de un grupo y una parte de Inicio:
+
+- `GroupDetailActivity` pasa a tener **pestañas** (Gastos · Saldos · Pagos) y un icono «i»
+  que abre `GroupInfoActivity` (miembros con su foto, invitar, compartir resumen y editar).
+- Saldos **por persona** (lo que debes o te debe cada uno) con historial entre los dos,
+  historial de pagos del grupo y borrar un pago propio.
+- Inicio muestra con quién tienes deudas y los últimos pagos.
+
+**No toques** `GroupDetailActivity`, `header_group_detail.xml`, `activity_group_detail.xml`,
+`HomeFragment`/`fragment_home.xml` ni `BalanceCalculator` hasta que se fusione, para no tener
+conflictos. Sin cambios en el backend. Detalle en
+[`F22-F26-grupo-saldos-pagos.md`](F22-F26-grupo-saldos-pagos.md).
+
 ## 7. Historial de cambios
 
 | Fecha | Cambio | Quién |
@@ -178,3 +193,4 @@ Todo explicado con una tabla de desarrollo frente a producción en `docs/backend
 | 2026-12-17 | §6.2: cómo cambiar y probar el backend en local (desarrollo frente a producción) y reglas para no romper el servidor | Marcos (con IA) |
 | 2026-12-17 | §3/§6.1/§6.2: la app apunta por defecto al servidor (`clearaccounts.backend=prod`; `local` para el backend del PC) y release v1.0 con APK | Marcos (con IA) |
 | 2026-12-17 | §4: `dev/marcos` ya está en `main`; §6.1: arreglado un párrafo que se había roto (archivos del despliegue) | Marcos (con IA) |
+| 2026-12-17 | §6.3: aviso de F22–F26 (pestañas del grupo, saldos por persona, historial de pagos, Inicio) y archivos que no hay que tocar | Marcos (con IA) |

@@ -19,7 +19,7 @@ Antes de trabajar, lee lo que corresponda:
 | [`docs/arquitectura.md`](docs/arquitectura.md) | Paquetes, capas, hilos, sincronización y patrones del curso |
 | [`docs/modelo-datos-y-api.md`](docs/modelo-datos-y-api.md) | Tablas, JSON y endpoints: el contrato entre backend y app |
 | [`docs/git-y-agentes.md`](docs/git-y-agentes.md) | Ramas, flujo de trabajo, configuración de agentes y MCPs |
-| [`docs/tareas/`](docs/tareas/) | Encargos concretos (p. ej. [`F01-base-comun.md`](docs/tareas/F01-base-comun.md) y [`cambios-de-marcos-para-chrysler.md`](docs/tareas/cambios-de-marcos-para-chrysler.md)) |
+| [`docs/tareas/`](docs/tareas/) | Encargos concretos (p. ej. [`F01-base-comun.md`](docs/tareas/F01-base-comun.md), [`F22-F26-grupo-saldos-pagos.md`](docs/tareas/F22-F26-grupo-saldos-pagos.md) y [`cambios-de-marcos-para-chrysler.md`](docs/tareas/cambios-de-marcos-para-chrysler.md)) |
 
 ## 2. Reglas de trabajo (obligatorias)
 
@@ -135,3 +135,4 @@ Ninguna es obligatoria. Si crees que una ayudaría (p. ej. Context7 para consult
 | 2026-12-17 | B08 desplegado en `https://api-clearaccounts.marcoszhou.dev`; la app sigue en local | Marcos (con IA) |
 | 2026-12-17 | §4: reglas para cambiar el backend desde B08 (desarrollo local, despliegue solo por Marcos, columnas y variables) | Marcos (con IA) |
 | 2026-12-17 | La app apunta por defecto al servidor (`clearaccounts.backend=prod`; `local` para el backend del PC); release v1.0 con APK | Marcos (con IA) |
+| 2026-12-17 | §1: enlace al encargo F22–F26 en `docs/tareas/` | Marcos (con IA) |

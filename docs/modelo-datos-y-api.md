@@ -210,7 +210,7 @@ Base: `BuildConfig.API_BASE_URL` (por defecto `https://api-clearaccounts.marcosz
 
 Todo endpoint con Auth «Sí» responde 401 `UNAUTHORIZED` si falta el token, no es válido o ha caducado.
 
-**No hay `GET` de listas de gastos ni de grupos**: la app obtiene todo lo que muestra con `GET /api/sync` (el servidor es la fuente de verdad y SQLite la caché).
+**No hay `GET` de listas de gastos ni de grupos**: la app obtiene todo lo que muestra con `GET /api/sync` (el servidor es la fuente de verdad y SQLite la caché). Por eso **F22–F26** (saldos por persona, historial entre dos, historial de pagos e Inicio) **no cambian este contrato ni el esquema de SQLite**: se calculan en la app con lo que ya trae `/api/sync`, y borrar un pago usa el `DELETE /api/settlements/{id}` que ya existe.
 
 Las imágenes de `/images/…` no piden token para que el `ImageLoader` sea sencillo: tienen nombres aleatorios (UUID) y solo las ve quien conoce la ruta. Es aceptable para el proyecto.
 
@@ -311,3 +311,4 @@ curl "http://localhost:8080/api/sync?since=0" -H "Authorization: Bearer <token>"
 | 2026-12-06 | B02.5: `/register/verify` pide también `password` (400 `REGISTRATION_MISMATCH` si no es la del registro); 60 s entre correos (429 `TOO_MANY_REQUESTS`) y máx. 3 reenvíos, que no reinician los intentos; columnas `last_sent_at` y `resend_count`; error 415 `UNSUPPORTED_MEDIA_TYPE` | Marcos (con IA) |
 | 2026-12-06 | B02.6: `pending_registrations` sin `created_at` y con `last_sent_at`/`resend_count` no nulos; el registro pendiente ya no se borra al agotarse (queda «agotado» con `CODE_EXPIRED` y un `register` inmediato da 429); errores `VALIDATION_ERROR` en login/verify/resend, 405 `METHOD_NOT_ALLOWED` y 409 `CONFLICT` | Marcos (con IA) |
 | 2026-12-17 | Contrato al día con B01–B07: §4 SQLite sin `deleted` ni `users.created_at`; §5 errores reales de `PUT /api/me` (400 `VALIDATION_ERROR`), `GET /api/categories` (401), `PUT /api/expenses/{id}` (400/403/404), `PUT /api/groups/{id}` (400/404), `POST /api/groups/join` (400), liquidaciones (400/403/404) y borrar liquidación (404 también si ya estaba borrada); nota de que no hay `GET` de listas (se usa `/api/sync`); §5.1 `users` y `categories` se devuelven siempre completos | Marcos (con IA) |
+| 2026-12-17 | §5: nota de que F22–F26 no cambian el contrato ni SQLite (todo sale de `/api/sync`) | Marcos (con IA) |

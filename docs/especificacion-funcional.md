@@ -52,7 +52,7 @@ Con Login (1) + Inserción/edición (1) + Fragments (1) + SQLite (2) ya se llega
 
 ## 4. Pantallas
 
-7 Activities, 4 Fragments y 3 diálogos. Todos los textos en `strings.xml` (español).
+7 Activities, 4 Fragments y 3 diálogos. Todos los textos en `strings.xml` (español). Con F22–F26 (§4.10) se añaden 2 Activities (`GroupInfoActivity` y `PairHistoryActivity`) y 3 Fragments (las pestañas del detalle de grupo).
 
 ### 4.1 LoginActivity (pantalla de inicio) — F02
 - Campos: correo, contraseña, casilla **«Mantener sesión iniciada»**, botón «Iniciar sesión» y enlace «Crear una cuenta» → RegisterActivity.
@@ -74,11 +74,13 @@ Con Login (1) + Inserción/edición (1) + Fragments (1) + SQLite (2) ya se llega
 - Al arrancar (F11): pide el permiso de notificaciones (Android 13+), programa el JobService periódico y lanza una sincronización.
 - Si no hay conexión, muestra el aviso «Sin conexión · datos de las HH:MM».
 
-### 4.4 HomeFragment (Inicio) — F16
+### 4.4 HomeFragment (Inicio) — F16, F26
 - Selector de mes (‹ Diciembre 2026 ›).
 - **Mi gasto del mes** (ver 6.4).
 - Gráfico circular por categoría con leyenda (vista propia dibujada con `Canvas`, sin librerías).
 - Resumen de deudas de todos los grupos: «Te deben X € · Debes Y €».
+- **Con quién** (F26): una fila por persona y grupo con saldo distinto de cero, según el saldo entre dos de 6.5 («Ana te debe 20 € · Viaje a Sevilla», «Le debes 5 € a Pablo · Piso»), de mayor a menor importe → historial entre los dos (PairHistoryActivity). No depende del mes elegido.
+- **Últimos pagos** (F26): las 5 liquidaciones más recientes en las que pago o cobro, con su grupo → pestaña Pagos de ese grupo.
 - Últimos 5 movimientos del mes (misma fila que la lista de Gastos) → ExpenseDetailActivity.
 
 ### 4.5 ExpensesFragment (Gastos) — F04
@@ -106,11 +108,26 @@ Con Login (1) + Inserción/edición (1) + Fragments (1) + SQLite (2) ya se llega
 - Imagen del grupo (cámara o galería), nombre (2–40 caracteres) y tipo (Viaje, Pareja, Casa, Amigos, Otro).
 - En edición (solo el creador) muestra el código de invitación con los botones Compartir código, Mostrar QR (F18) y Copiar enlace (F19).
 
-### 4.10 GroupDetailActivity — F10, F13
-- Cabecera: imagen, nombre, miembros (avatares), total gastado en el grupo y **mi saldo**.
-- **Deudas**: pagos sugeridos tras simplificar («Ana → Pablo · 20,00 €»). Pulsar uno en el que participo abre el diálogo de liquidación ya relleno.
-- **Gastos del grupo**: `ListView` personalizado (icono de categoría o ticket, concepto, «Pagado por X» e importe) → ExpenseDetailActivity.
-- Acciones: Añadir gasto (formulario en modo compartido con este grupo), Registrar liquidación, Invitar (código / QR / enlace), **Compartir resumen** (texto) y Editar grupo (solo el creador).
+### 4.10 GroupDetailActivity — F10, F13, F22–F25
+> **Cambio decidido el 17/12/2026 (F22–F26, encargo en [`tareas/F22-F26-grupo-saldos-pagos.md`](tareas/F22-F26-grupo-saldos-pagos.md)).** Hasta que se implemente, la pantalla es una sola lista: cabecera (imagen, saldo, deudas simplificadas y botones Añadir gasto, Registrar pago, Invitar, Compartir resumen y Editar) y los gastos del grupo sin filtros. Lo que sigue es cómo queda.
+
+- **Barra superior** (`MaterialToolbar`): nombre del grupo, flecha atrás e icono **«i»** → GroupInfoActivity (§4.10.1).
+- **Cabecera**: imagen, «N miembros · X € en total», **mi saldo** y los botones **Añadir gasto** (formulario en modo compartido con este grupo) y **Registrar pago**.
+- **Pestañas** (`TabLayout`; cada una es un Fragment que se cambia con `replace`):
+  - **Gastos** (F22, F23): `ListView` personalizado (icono de categoría o ticket, concepto, «Pagado por X» e importe) → ExpenseDetailActivity. Filtros: búsqueda por concepto, mes, categoría y **pagado por** (todos, yo o cada miembro).
+  - **Saldos** (F24): arriba, **Pagos sugeridos** (las deudas simplificadas de 6.5, «Ana → Pablo · 20,00 €»; pulsar uno en el que participo abre el diálogo de liquidación ya relleno). Debajo, una fila **por cada otro miembro** con el saldo entre los dos (6.5): «Te debe X €» (verde), «Le debes X €» (rojo) o «Estáis en paz». Filtro: **Todos · Te deben · Debes · En paz**. Pulsar una persona → PairHistoryActivity (§4.10.2).
+  - **Pagos** (F25): historial de **todas las liquidaciones del grupo** («Ana → Pablo», fecha, nota e importe), de la más reciente a la más antigua, con un filtro sencillo por persona (todos, yo o cada miembro). Es de consulta; con **pulsación larga** se borra un pago propio (6.6).
+- Se puede abrir directamente en una pestaña (lo usan los «Últimos pagos» de Inicio).
+
+### 4.10.1 GroupInfoActivity — F22
+- Imagen, nombre, tipo y «N miembros · X € en total».
+- **Miembros**: la **foto de perfil** de cada uno (descargada con `ImageLoader`, se ve también sin conexión; si no tiene, el icono de persona) y su nombre («Tú» para mí), marcando al creador. Las filas de saldos por persona (pestaña Saldos e Inicio) llevan la misma foto.
+- Código de invitación y botones **Invitar** (código / QR / enlace), **Compartir resumen** (texto, 6.10) y **Editar grupo** (solo el creador; abre GroupFormActivity). Salen del detalle del grupo.
+
+### 4.10.2 PairHistoryActivity (historial entre dos) — F24, F25
+- Título «Tú y Ana» y el saldo entre los dos en grande («Ana te debe 20,00 €»).
+- Botón **Registrar pago** (con conexión): abre el diálogo de liquidación relleno con quién paga a quién y el importe que deja el saldo a cero.
+- Lista por fecha (más reciente primero) de **los gastos que crearon la deuda** (pagados por uno con parte del otro; «Cena · Pagó Ana · tu parte 15,00 €») y **los pagos entre los dos**, con el importe con el **signo con que cuenta en el saldo**, así la suma de la lista es el saldo: un gasto que pagaste tú con parte del otro suma (+), uno que pagó el otro con parte tuya resta (−), un pago tuyo al otro suma (+, reduce lo que debes) y un pago del otro a ti resta (−, reduce lo que te debe). Pulsar un gasto → ExpenseDetailActivity; pulsación larga en un pago propio → borrarlo (6.6).
 
 ### 4.11 ProfileFragment (Perfil) — F17
 - Foto, nombre y correo (se pueden cambiar el nombre y la foto).
@@ -133,10 +150,13 @@ LoginActivity ──► RegisterActivity
 MainActivity  [ Inicio | Gastos | Grupos | Perfil ]
    ├─ Inicio / Gastos ──► ExpenseDetailActivity ──► ExpenseFormActivity (editar)
    ├─ Inicio / Gastos (+) ──► ExpenseFormActivity (nuevo)
-   ├─ Grupos ──► GroupDetailActivity ──► ExpenseDetailActivity
+   ├─ Grupos ──► GroupDetailActivity [ Gastos | Saldos | Pagos ]   (F22)
+   │                 ├─ Gastos ──► ExpenseDetailActivity
+   │                 ├─ Saldos ──► PairHistoryActivity ──► ExpenseDetailActivity · SettlementDialog
    │                 ├──► ExpenseFormActivity (nuevo gasto compartido)
-   │                 ├──► GroupFormActivity (editar)
-   │                 └──► SettlementDialog · QrDialog
+   │                 ├──► SettlementDialog
+   │                 └─ «i» ──► GroupInfoActivity ──► GroupFormActivity (editar) · QrDialog
+   ├─ Inicio (Con quién) ──► PairHistoryActivity · (Últimos pagos) ──► GroupDetailActivity [Pagos]
    ├─ Grupos ──► GroupFormActivity (nuevo) · JoinGroupDialog ──► escáner QR
    └─ Perfil ──► Cerrar sesión ──► LoginActivity
 Notificación ──► ExpenseDetailActivity o GroupDetailActivity
@@ -176,10 +196,20 @@ Lo calcula la app con los datos locales (`BalanceCalculator`, con tests JUnit); 
 - Simplificación: mientras queden saldos distintos de cero, quien más debe le paga `min(deuda, crédito)` a quien más le deben (si empatan, id menor primero). Salen como mucho n − 1 pagos.
 - Ejemplo: A paga 90 € a repartir entre A, B y C; B paga 30 € a repartir entre B y C. Saldos: A +60, B −15, C −45 → **C paga 45 € a A** y **B paga 15 € a A**.
 
+**Saldo entre dos personas (F24, F26; decidido el 17/12/2026).** Es lo que se ve en la pestaña Saldos, en el historial entre dos y en Inicio: la deuda **directa** entre yo y otro miembro X, sin simplificar. Lo calcula `BalanceCalculator.pairwise` (con tests JUnit):
+
+`saldo con X = (partes de X en gastos que pagué yo) − (mis partes en gastos que pagó X) + (pagos míos a X) − (pagos de X a mí)`
+
+- Positivo: X me debe. Negativo: le debo a X. Cero: estamos en paz. Los gastos que pagó un tercero no cuentan entre X y yo.
+- La suma de mis saldos con cada miembro es igual a mi saldo en el grupo, así que cuadra con la cabecera.
+- Con el ejemplo anterior: desde A, B le debe 30 € y C le debe 30 €; desde B, le debe 30 € a A y C le debe 15 €; desde C, debe 30 € a A y 15 € a B.
+- Puede no coincidir con los pagos sugeridos (en el ejemplo, la simplificación propone «C paga 45 € a A» y «B paga 15 € a A», aunque entre dos C le debe 30 € a A y 15 € a B): por eso se muestran las dos cosas, los pagos sugeridos para saldar todo el grupo con menos pagos y el saldo entre dos para saber con quién tienes cuentas y por qué.
+
 ### 6.6 Liquidaciones (F13)
 - La registra cualquiera de los dos implicados (quien paga o quien cobra), sin que el otro la confirme. Cuenta al momento y al otro le llega una notificación.
 - Importe mayor que 0; los dos tienen que ser miembros del grupo y distintos. Se puede registrar una cantidad distinta de la sugerida.
-- Solo quien la registró puede borrarla.
+- Solo quien la registró puede borrarla. En la app (F25), con **pulsación larga** sobre el pago en la pestaña Pagos o en el historial entre dos, con conexión y confirmación (`DELETE /api/settlements/{id}`); al borrarla se recalculan los saldos.
+- Historial (F25): todas las liquidaciones del grupo se pueden consultar en la pestaña Pagos, también sin conexión.
 
 ### 6.7 Permisos
 | Acción | Quién |
@@ -274,7 +304,7 @@ Una funcionalidad = una petición al agente = un Pull Request. Usad el ID en las
 | F10 | Detalle de grupo, deudas simplificadas y compartir resumen | Marcos | Hecho y probado (resumen con defecto de redacción) | F09 | Imprescindible | Tests de `BalanceCalculator` en verde |
 | F11 | JobService periódico, «Sincronizar ahora» y notificaciones | Marcos | Hecho; notificación de gasto compartido probada; liquidación y deslizar sin probar | F03 | Imprescindible | Gasto creado en el móvil A → notificación en el B |
 | F12 | Navegación offline completa | Marcos | Hecho y probado | F03, F04 | Alta | Prueba del modo avión (6.9) |
-| F13 | Liquidaciones | Marcos | Hecho; borrar desde la app pendiente | F10, B06 | Alta | Los saldos se actualizan |
+| F13 | Liquidaciones | Marcos | Hecho; borrar desde la app pendiente (se hace en F25) | F10, B06 | Alta | Los saldos se actualizan |
 | F14 | Foto del ticket: cámara o galería + subida | Marcos | Hecho sin probar | F06, B03 | Alta | Se ve en el detalle y en la lista |
 | F15 | Compartir la foto del ticket | Marcos | Hecho sin probar | F14 | Alta | Se comparte la imagen por WhatsApp |
 | F16 | Inicio: resumen del mes + gráfico | Marcos | Hecho; navegación de meses sin probar | F04 | Alta | — |
@@ -282,6 +312,11 @@ Una funcionalidad = una petición al agente = un Pull Request. Usad el ID en las
 | F18 | Invitación por QR | Marcos | Hecho; escanear sin probar | F07 | Media | Un móvil escanea el QR del otro y se une |
 | F19 | Invitación por enlace | Marcos | Parcial: esquema propio sin probar; App Links `https` pendientes (necesitan B08) | F18, B08 | Baja | — |
 | ~~F20~~ | ~~Presupuesto + aviso~~ (descartado, ver 6.12) | — | — | — | — | — |
+| F22 | Detalle de grupo con pestañas (Gastos · Saldos · Pagos) e información del grupo (miembros, invitar, compartir resumen, editar) | Marcos (DeepSeek) | Pendiente | F10 | Alta | Tres pestañas con `replace`; el icono «i» abre GroupInfoActivity; Editar solo desde ahí |
+| F23 | Filtros en los gastos del grupo (búsqueda, mes, categoría, pagador) | Marcos (DeepSeek) | Pendiente | F22 | Media | Cada filtro y su combinación muestran lo esperado |
+| F24 | Saldos por persona (saldo entre dos, 6.5) e historial entre dos | Marcos (DeepSeek) | Pendiente | F22 | Alta | Tests de `BalanceCalculator.pairwise` en verde; la suma de los saldos por persona es mi saldo |
+| F25 | Historial de pagos del grupo y borrar un pago propio | Marcos (DeepSeek) | Pendiente | F22, F24, B06 | Alta | Se ven todos los pagos con filtro por persona; borrar uno propio recalcula los saldos |
+| F26 | Inicio: deudas por persona y grupo, y últimos pagos | Marcos (DeepSeek) | Pendiente | F24, F25 | Media | Cada persona con su grupo e importe; pulsar abre el historial entre dos |
 | F21 | Pulido, pruebas y demo | Todos | En curso | Todo | Final | Guion de la demo ensayado |
 
 El **estado detallado** (qué está probado y qué no, cómo arrancar todo en local, mapeo rúbrica → clases y guion de la demo) está en [`estado-del-proyecto.md`](estado-del-proyecto.md).
@@ -313,7 +348,8 @@ Para forzar el JobService sin esperar 15 min: `adb shell cmd jobscheduler run -f
 
 - **App contra el servidor (B08):** el backend está desplegado en `https://api-clearaccounts.marcoszhou.dev` y la app apunta ahí por defecto (`clearaccounts.backend=prod`); falta probar el flujo completo de la app contra el servidor.
 - **App Links `https`** del enlace de invitación (F19); mientras tanto, solo `clearaccounts://join/…`.
-- **Borrar una liquidación desde la app** (el backend ya tiene `DELETE /api/settlements/{id}`).
+- **Borrar una liquidación desde la app** (el backend ya tiene `DELETE /api/settlements/{id}`): se hace en F25.
+- **F22–F26** (pantalla de grupo con pestañas, saldos por persona, historial de pagos e Inicio): decididas el 17/12/2026, sin cambios en el backend; encargo en [`tareas/F22-F26-grupo-saldos-pagos.md`](tareas/F22-F26-grupo-saldos-pagos.md).
 - Probar en dispositivo lo marcado como «hecho sin probar» en [`estado-del-proyecto.md` §5](estado-del-proyecto.md#5-hecho-pero-no-probado-probar-antes-de-la-demo).
 - **¿El ZIP debe incluir `build.gradle.kts` y `libs.versions.toml`?** Las dependencias están fuera de `app/src/main`: preguntar al profesor en el foro.
 - Que chrysler e ivan traigan `main` a sus ramas (`dev/marcos` ya está fusionada), preparar el ZIP + la presentación y ensayar la defensa (18/12/2026, 12:15, Hemiciclo 1003, ≤ 10 min).
@@ -332,3 +368,4 @@ Versión mejorada del PDF «Clear Balance — Plan de desarrollo» (la app se ll
 | 2026-12-17 | §8 mapa al día (responsables, estado por funcionalidad y enlace a `estado-del-proyecto.md`); cabecera con defensa (18/12 12:15, Hemiciclo 1003) y nota (80/20, mínimo 5); §6.8 enlace limitado a `clearaccounts://join/…`; §11 pendientes reales | Marcos (con IA) |
 | 2026-12-17 | B08 hecho (backend desplegado); la app sigue en local | Marcos (con IA) |
 | 2026-12-17 | B08 y §11: la app apunta al servidor por defecto; `dev/marcos` ya está en `main` | Marcos (con IA) |
+| 2026-12-17 | F22–F26 decididas: §4.4 Inicio con deudas por persona y últimos pagos; §4.10 detalle de grupo con pestañas Gastos · Saldos · Pagos, §4.10.1 GroupInfoActivity y §4.10.2 PairHistoryActivity; §5 navegación; §6.5 «Saldo entre dos personas»; §6.6 borrar e historial de pagos; §8 y §11 | Marcos (con IA) |
