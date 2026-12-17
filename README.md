@@ -32,7 +32,7 @@ Proyecto de la asignatura *Programming for Mobile Devices* (UPM, curso 2026-27) 
    ```
    Comprueba `http://localhost:8080/api/health`, Swagger en `http://localhost:8080/swagger-ui.html` y el correo de registro en Mailpit (`http://localhost:8025`). En Android 17, acepta el permiso de red local.
 
-Por defecto la app se conecta al backend desplegado en **https://api-clearaccounts.marcoszhou.dev/** (B08). La **última release** (v1.1) con el APK listo para instalar está en <https://github.com/dechrysler/ClearAccounts/releases> (descarga directa de la última versión: `https://github.com/dechrysler/ClearAccounts/releases/latest/download/ClearAccounts.apk`).
+Por defecto la app se conecta al backend desplegado en **https://api-clearaccounts.marcoszhou.dev/** (B08). La **última release** (v1.2) con el APK listo para instalar está en <https://github.com/dechrysler/ClearAccounts/releases> (descarga directa de la última versión: `https://github.com/dechrysler/ClearAccounts/releases/latest/download/ClearAccounts.apk`).
 
 Más detalle (tests, móvil real, forzar el JobService, servidor) en [estado-del-proyecto.md §3](docs/estado-del-proyecto.md#3-cómo-arrancar-todo-en-local).
 
@@ -57,3 +57,4 @@ Marcos (backend) · chrysler (base común Android, F01.6–F01.7 y pantallas de 
 | 2026-12-17 | Enlace a `docs/estado-del-proyecto.md`, arranque del backend en local (Docker) y móvil real por USB, reparto real del equipo | Marcos (con IA) |
 | 2026-12-17 | Entorno de la app en `local.properties`: `clearaccounts.backend=prod` (por defecto) o `local`; release v1.0 con el APK | Marcos (con IA) |
 | 2026-12-17 | Release v1.1; descarga directa con nombre fijo `ClearAccounts.apk` | Marcos (con IA) |
+| 2026-12-17 | Release v1.2 (nuevo icono, F01.7) | Marcos (con IA) |

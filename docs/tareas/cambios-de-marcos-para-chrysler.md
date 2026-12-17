@@ -136,7 +136,7 @@ el grupo. Antes de la entrega (17/12 a las 23:59) es mejor **probar y reportar**
 - **La app apunta aquí por defecto** (`clearaccounts.backend=prod` en `local.properties`);
   para volver al backend local, `clearaccounts.backend=local`. Si haces una build pública,
   comprueba que no lleve una URL local.
-- La **última release** de GitHub (v1.1) trae el APK listo para instalar (build debug con la URL de
+- La **última release** de GitHub (v1.2) trae el APK listo para instalar (build debug con la URL de
   producción).
 - El registro allí manda el código por **correo real** (Gmail), no por Mailpit.
 - Archivos del despliegue: `backend/docker-compose.prod.yml` (compose del servidor),
@@ -212,3 +212,4 @@ toca el backend (`ExpenseGroup`, `GroupService`, endpoint nuevo), el modelo `Gro
 | 2026-12-17 | §6.3: F22–F26 ya están hechas en `dev/marcos` | Marcos (con IA) |
 | 2026-12-17 | §6.3: aviso de F28, B09 y F29 (formulario de grupo, copropietario) y archivos que no hay que tocar | Marcos (con IA) |
 | 2026-12-17 | §6.1: la última release es la v1.1 | Marcos (con IA) |
+| 2026-12-17 | §6.1: la última release es la v1.2 (nuevo icono) | Marcos (con IA) |
