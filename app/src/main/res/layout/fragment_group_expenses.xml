@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- F22: pestaña «Gastos» del detalle de grupo. Lista personalizada con los gastos del grupo
+     y un texto para cuando todavía no hay ninguno (ListView.setEmptyView). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/white">
+
+    <ListView
+        android:id="@+id/listGroupExpenses"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:divider="@color/login_field_border"
+        android:dividerHeight="1dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp" />
+
+    <!-- Se muestra cuando la lista está vacía. -->
+    <TextView
+        android:id="@+id/tvGroupExpensesEmpty"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:gravity="center"
+        android:padding="32dp"
+        android:text="@string/group_expenses_empty"
+        android:textColor="@color/login_secondary"
+        android:textSize="16sp" />
+</FrameLayout>

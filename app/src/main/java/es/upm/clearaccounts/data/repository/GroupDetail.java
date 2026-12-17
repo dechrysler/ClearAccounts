@@ -1,5 +1,7 @@
 package es.upm.clearaccounts.data.repository;
 
+import androidx.annotation.Nullable;
+
 import java.util.List;
 
 import es.upm.clearaccounts.data.model.Group;
@@ -8,14 +10,23 @@ import es.upm.clearaccounts.domain.BalanceCalculator;
 /** Todo lo que muestra la pantalla de un grupo, ya calculado y con los nombres resueltos. */
 public final class GroupDetail {
 
-    /** Un miembro del grupo con su nombre para mostrar («Tú» para mí). */
+    /** Un miembro del grupo con su nombre para mostrar («Tú» para mí) y su foto de perfil. */
     public static final class Member {
         private final long userId;
         private final String name;
+        /** Ruta relativa de la foto de perfil en el servidor; null si no tiene. */
+        @Nullable
+        private final String avatarUrl;
 
+        /** Constructor sin foto de perfil (equivale a avatarUrl = null). */
         public Member(long userId, String name) {
+            this(userId, name, null);
+        }
+
+        public Member(long userId, String name, @Nullable String avatarUrl) {
             this.userId = userId;
             this.name = name;
+            this.avatarUrl = avatarUrl;
         }
 
         public long getUserId() {
@@ -24,6 +35,12 @@ public final class GroupDetail {
 
         public String getName() {
             return name;
+        }
+
+        /** Ruta relativa de la foto de perfil o null si el usuario no tiene. */
+        @Nullable
+        public String getAvatarUrl() {
+            return avatarUrl;
         }
 
         /** Lo que se ve en los desplegables (ArrayAdapter usa toString()). */

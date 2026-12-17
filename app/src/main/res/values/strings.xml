@@ -274,6 +274,17 @@
     <string name="cd_group_image">Imagen del grupo</string>
     <string name="cd_qr">Código QR del grupo</string>
 
+    <!-- F22: detalle de grupo con pestañas e información del grupo -->
+    <string name="group_tab_expenses">Gastos</string>
+    <string name="group_tab_balances">Saldos</string>
+    <string name="group_tab_payments">Pagos</string>
+    <string name="group_suggested_title">Pagos sugeridos</string>
+    <string name="group_payments_empty">Aún no hay pagos registrados</string>
+    <string name="group_info_title">Información del grupo</string>
+    <string name="group_info_members">Miembros</string>
+    <string name="group_info_creator">Creador</string>
+    <string name="cd_group_member_avatar">Foto de perfil del miembro</string>
+
     <!-- F08: Formulario de grupo -->
     <string name="group_name_hint">Nombre del grupo</string>
     <string name="group_type_label">Tipo de grupo</string>

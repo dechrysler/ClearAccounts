@@ -210,14 +210,16 @@ public final class GroupRepository {
         long me = SessionManager.getInstance().getUserId();
         List<GroupDetail.Member> members = new ArrayList<>();
         for (GroupMember member : groupDao.getMembers(groupId)) {
+            // El usuario de SQLite da el nombre y la foto de perfil (también la mía).
+            User user = userDao.getById(member.getUserId());
             String name;
             if (member.getUserId() == me) {
                 name = appContext.getString(R.string.you);
             } else {
-                User user = userDao.getById(member.getUserId());
                 name = user != null ? user.getName() : appContext.getString(R.string.unknown_user);
             }
-            members.add(new GroupDetail.Member(member.getUserId(), name));
+            members.add(new GroupDetail.Member(member.getUserId(), name,
+                    user != null ? user.getAvatarUrl() : null));
         }
         Collections.sort(members, (a, b) -> Long.compare(a.getUserId(), b.getUserId()));
         return members;

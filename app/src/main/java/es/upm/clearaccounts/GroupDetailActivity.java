@@ -1,43 +1,37 @@
 package es.upm.clearaccounts;
 
 import android.content.Intent;
-import android.graphics.Bitmap;
 import android.os.Bundle;
-import android.util.Log;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
-import android.widget.ListView;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.fragment.app.Fragment;
 
+import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.zxing.BarcodeFormat;
-import com.google.zxing.WriterException;
-import com.journeyapps.barcodescanner.BarcodeEncoder;
+import com.google.android.material.tabs.TabLayout;
 
-import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 
-import es.upm.clearaccounts.adapter.ExpenseAdapter;
 import es.upm.clearaccounts.adapter.GroupAdapter;
 import es.upm.clearaccounts.data.image.ImageLoader;
 import es.upm.clearaccounts.data.model.Group;
 import es.upm.clearaccounts.data.model.Settlement;
 import es.upm.clearaccounts.data.remote.dto.SettlementRequest;
-import es.upm.clearaccounts.data.repository.ExpenseRow;
 import es.upm.clearaccounts.data.repository.GroupDetail;
 import es.upm.clearaccounts.data.repository.GroupRepository;
 import es.upm.clearaccounts.data.repository.RepositoryCallback;
@@ -45,31 +39,39 @@ import es.upm.clearaccounts.domain.BalanceCalculator;
 import es.upm.clearaccounts.domain.Money;
 import es.upm.clearaccounts.session.SessionManager;
 import es.upm.clearaccounts.util.DateUtils;
-import es.upm.clearaccounts.util.InviteCodes;
 import es.upm.clearaccounts.util.NetworkUtils;
-import es.upm.clearaccounts.util.ShareUtils;
 
 /**
- * Detalle de un grupo (F10): mi saldo, las deudas simplificadas (quién debe a quién), los
- * gastos del grupo y las acciones: añadir gasto, registrar un pago (F13), invitar con
- * código / QR / enlace (F07, F18, F19), compartir el resumen como texto y editar el grupo.
+ * Detalle de un grupo (F10, F13, F22): barra con el nombre y el acceso a la información del
+ * grupo, cabecera compacta (imagen, resumen y mi saldo) y tres pestañas: Gastos, Saldos y
+ * Pagos. Cada pestaña es un Fragment que se muestra con {@code replace} en el
+ * FragmentContainerView; las deudas, Invitar, Compartir resumen y Editar están ahora en
+ * {@link GroupInfoActivity}.
  *
- * Los saldos se calculan en el móvil con los datos de SQLite (BalanceCalculator), así que
- * se ven también sin conexión.
+ * Aquí se quedan: cargar el detalle del grupo (SQLite) para la cabecera y el diálogo de
+ * registrar un pago (que también usan las pestañas Saldos y, más adelante, el historial).
+ * Los saldos se calculan en el móvil con {@link BalanceCalculator}, así que se ven también
+ * sin conexión.
  */
 public class GroupDetailActivity extends AppCompatActivity {
 
     /** Extra con el id del grupo a mostrar. */
     public static final String EXTRA_GROUP_ID = "es.upm.clearaccounts.EXTRA_GROUP_ID";
-    private static final String TAG = "GroupDetailActivity";
-    private static final int QR_SIZE_PX = 600;
+    /** Extra opcional con la pestaña con la que se abre: 0 Gastos, 1 Saldos, 2 Pagos. */
+    public static final String EXTRA_TAB = "es.upm.clearaccounts.EXTRA_TAB";
+
+    /** Clave con la que se guarda la pestaña elegida al girar la pantalla. */
+    private static final String STATE_TAB = "selected_tab";
+    private static final int TAB_EXPENSES = 0;
+    private static final int TAB_BALANCES = 1;
+    private static final int TAB_PAYMENTS = 2;
 
     private long groupId;
     private GroupDetail detail;
-
-    private final List<ExpenseRow> expenseRows = new ArrayList<>();
-    private ExpenseAdapter adapter;
+    private MaterialToolbar toolbar;
     private View header;
+    private TabLayout tabs;
+    private int currentTab = TAB_EXPENSES;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -94,18 +96,21 @@ public class GroupDetailActivity extends AppCompatActivity {
             return;
         }
 
-        ListView listView = findViewById(R.id.listGroupExpenses);
-        header = getLayoutInflater().inflate(R.layout.header_group_detail, listView, false);
-        // La cabecera forma parte de la lista: así se desplaza junto con los gastos.
-        listView.addHeaderView(header, null, false);
-        adapter = new ExpenseAdapter(this, expenseRows);
-        listView.setAdapter(adapter);
-        listView.setOnItemClickListener((parent, view, position, id) -> {
-            if (id > 0) {
-                Intent intent = new Intent(this, ExpenseDetailActivity.class);
-                intent.putExtra(ExpenseDetailActivity.EXTRA_EXPENSE_ID, id);
+        header = findViewById(R.id.headerGroupDetail);
+        toolbar = findViewById(R.id.toolbarGroupDetail);
+        tabs = findViewById(R.id.tabsGroupDetail);
+
+        // El tema es NoActionBar: la barra se configura aquí, sin setSupportActionBar.
+        toolbar.setNavigationOnClickListener(v -> finish());
+        toolbar.inflateMenu(R.menu.menu_group_detail);
+        toolbar.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == R.id.actionGroupInfo) {
+                Intent intent = new Intent(this, GroupInfoActivity.class);
+                intent.putExtra(GroupInfoActivity.EXTRA_GROUP_ID, groupId);
                 startActivity(intent);
+                return true;
             }
+            return false;
         });
 
         header.findViewById(R.id.btnGroupAddExpense).setOnClickListener(v -> {
@@ -120,21 +125,95 @@ public class GroupDetailActivity extends AppCompatActivity {
                 showSettlementDialog(null);
             }
         });
-        header.findViewById(R.id.btnGroupInvite).setOnClickListener(v -> showInviteDialog());
-        header.findViewById(R.id.btnGroupShareSummary).setOnClickListener(v -> shareSummary());
-        header.findViewById(R.id.btnGroupEdit).setOnClickListener(v -> {
-            if (requireOnline()) {
-                Intent intent = new Intent(this, GroupFormActivity.class);
-                intent.putExtra(GroupFormActivity.EXTRA_GROUP_ID, groupId);
-                startActivity(intent);
-            }
-        });
+
+        setUpTabs(savedInstanceState);
     }
 
+    /**
+     * Prepara las tres pestañas y muestra la que toca. Si la pantalla se está recreando
+     * (savedInstanceState != null) el FragmentManager ya ha restaurado el fragment en su
+     * contenedor: solo se marca la pestaña, sin hacer un replace nuevo.
+     */
+    private void setUpTabs(@Nullable Bundle savedInstanceState) {
+        tabs.addTab(tabs.newTab().setText(R.string.group_tab_expenses));
+        tabs.addTab(tabs.newTab().setText(R.string.group_tab_balances));
+        tabs.addTab(tabs.newTab().setText(R.string.group_tab_payments));
+
+        // Pestaña inicial: la guardada al recrear o, si no, la del extra EXTRA_TAB.
+        int initialTab = savedInstanceState != null
+                ? savedInstanceState.getInt(STATE_TAB, TAB_EXPENSES)
+                : getIntent().getIntExtra(EXTRA_TAB, TAB_EXPENSES);
+        if (initialTab < TAB_EXPENSES || initialTab > TAB_PAYMENTS) {
+            initialTab = TAB_EXPENSES;
+        }
+        currentTab = initialTab;
+
+        // Seleccionamos la pestaña ANTES de escuchar los cambios para que la selección
+        // inicial no dispare un replace (al recrear, el fragment restaurado ya está dentro).
+        tabs.selectTab(tabs.getTabAt(initialTab));
+
+        tabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
+            @Override
+            public void onTabSelected(TabLayout.Tab tab) {
+                currentTab = tab.getPosition();
+                showTab(currentTab);
+            }
+
+            @Override
+            public void onTabUnselected(TabLayout.Tab tab) {
+            }
+
+            @Override
+            public void onTabReselected(TabLayout.Tab tab) {
+            }
+        });
+
+        if (savedInstanceState == null) {
+            showTab(initialTab);
+        }
+    }
+
+    /** Guarda la pestaña elegida para recuperarla al girar la pantalla. */
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(STATE_TAB, currentTab);
+    }
+
+    /**
+     * Cambia el fragment de la pestaña con {@code replace} en el FragmentContainerView (el
+     * patrón del curso, sin ViewPager2). Cada fragment recibe el id del grupo en su Bundle.
+     */
+    private void showTab(int position) {
+        Fragment fragment;
+        if (position == TAB_BALANCES) {
+            fragment = GroupBalancesFragment.newInstance(groupId);
+        } else if (position == TAB_PAYMENTS) {
+            fragment = GroupPaymentsFragment.newInstance(groupId);
+        } else {
+            fragment = GroupExpensesFragment.newInstance(groupId);
+        }
+        getSupportFragmentManager()
+                .beginTransaction()
+                .setReorderingAllowed(true)
+                .replace(R.id.groupTabContainer, fragment)
+                .commit();
+    }
+
+    /** Al volver recargamos la cabecera y la pestaña visible (p. ej. tras añadir un gasto). */
     @Override
     protected void onResume() {
         super.onResume();
         loadDetail();
+        refreshVisibleTab();
+    }
+
+    /** Pide a la pestaña visible que vuelva a leer SQLite (si implementa Refreshable). */
+    private void refreshVisibleTab() {
+        Fragment current = getSupportFragmentManager().findFragmentById(R.id.groupTabContainer);
+        if (current instanceof Refreshable) {
+            ((Refreshable) current).refresh();
+        }
     }
 
     private void loadDetail() {
@@ -160,11 +239,12 @@ public class GroupDetailActivity extends AppCompatActivity {
         });
     }
 
+    /** Pinta la cabecera compacta: nombre en la barra, imagen, resumen y mi saldo. */
     private void showDetail() {
         Group group = detail.getGroup();
+        toolbar.setTitle(group.getName());
         ImageLoader.get(this).load(group.getImageUrl(),
                 header.findViewById(R.id.imgGroupDetail), R.drawable.ic_group);
-        ((TextView) header.findViewById(R.id.tvGroupDetailName)).setText(group.getName());
         int members = detail.getMembers().size();
         ((TextView) header.findViewById(R.id.tvGroupDetailSummary)).setText(getString(
                 R.string.group_summary,
@@ -172,47 +252,6 @@ public class GroupDetailActivity extends AppCompatActivity {
                 Money.format(detail.getTotalCents())));
         GroupAdapter.bindBalance(this, header.findViewById(R.id.tvGroupDetailBalance),
                 detail.getMyBalanceCents());
-
-        // Deudas simplificadas. Pulsar una en la que participo abre el pago ya relleno.
-        LinearLayout layoutDebts = header.findViewById(R.id.layoutDebts);
-        layoutDebts.removeAllViews();
-        long me = SessionManager.getInstance().getUserId();
-        if (detail.getDebts().isEmpty()) {
-            addDebtRow(layoutDebts, getString(R.string.group_debts_none), "", null);
-        }
-        for (GroupDetail.Debt debt : detail.getDebts()) {
-            BalanceCalculator.Transfer transfer = debt.getTransfer();
-            boolean mine = transfer.getFromUserId() == me || transfer.getToUserId() == me;
-            addDebtRow(layoutDebts,
-                    getString(R.string.group_debt_row, debt.getFromName(), debt.getToName()),
-                    Money.format(transfer.getAmountCents()),
-                    mine ? v -> {
-                        if (requireOnline()) {
-                            showSettlementDialog(transfer);
-                        }
-                    } : null);
-        }
-
-        header.findViewById(R.id.btnGroupEdit).setVisibility(
-                detail.isCreatedByMe() ? View.VISIBLE : View.GONE);
-
-        expenseRows.clear();
-        expenseRows.addAll(detail.getExpenses());
-        adapter.notifyDataSetChanged();
-        header.findViewById(R.id.tvGroupExpensesEmpty).setVisibility(
-                expenseRows.isEmpty() ? View.VISIBLE : View.GONE);
-    }
-
-    private void addDebtRow(LinearLayout container, String label, String value,
-            View.OnClickListener onClick) {
-        View row = getLayoutInflater().inflate(R.layout.item_detail_row, container, false);
-        ((TextView) row.findViewById(R.id.tvRowLabel)).setText(label);
-        ((TextView) row.findViewById(R.id.tvRowValue)).setText(value);
-        if (onClick != null) {
-            row.setBackgroundResource(android.R.drawable.list_selector_background);
-            row.setOnClickListener(onClick);
-        }
-        container.addView(row);
     }
 
     private boolean requireOnline() {
@@ -228,8 +267,11 @@ public class GroupDetailActivity extends AppCompatActivity {
     /**
      * Diálogo para registrar un pago entre dos miembros. Si viene de una deuda sugerida,
      * llega relleno con quién paga, quién recibe y el importe.
+     *
+     * Es público porque la pestaña Saldos (GroupBalancesFragment) se lo pide a la Activity
+     * con {@code ((GroupDetailActivity) requireActivity()).showSettlementDialog(transfer)}.
      */
-    private void showSettlementDialog(BalanceCalculator.Transfer suggested) {
+    public void showSettlementDialog(@Nullable BalanceCalculator.Transfer suggested) {
         if (detail == null) {
             return;
         }
@@ -304,7 +346,9 @@ public class GroupDetailActivity extends AppCompatActivity {
                             dialog.dismiss();
                             Toast.makeText(GroupDetailActivity.this, R.string.settle_done,
                                     Toast.LENGTH_SHORT).show();
+                            // El pago cambia los saldos: recargamos cabecera y pestaña visible.
                             loadDetail();
+                            refreshVisibleTab();
                         }
 
                         @Override
@@ -317,53 +361,5 @@ public class GroupDetailActivity extends AppCompatActivity {
                         }
                     });
         });
-    }
-
-    // ------------------------------------------------------------------- invitaciones
-
-    /** Muestra el código, su QR (generado en el móvil con ZXing) y los botones para compartir. */
-    private void showInviteDialog() {
-        if (detail == null) {
-            return;
-        }
-        Group group = detail.getGroup();
-        String code = group.getInviteCode();
-        View content = getLayoutInflater().inflate(R.layout.dialog_invite, null);
-        ((TextView) content.findViewById(R.id.tvInviteCode)).setText(code);
-        try {
-            // El QR contiene el enlace, que termina en el código: sirve para las dos cosas.
-            Bitmap qr = new BarcodeEncoder().encodeBitmap(InviteCodes.link(code),
-                    BarcodeFormat.QR_CODE, QR_SIZE_PX, QR_SIZE_PX);
-            ((ImageView) content.findViewById(R.id.imgInviteQr)).setImageBitmap(qr);
-        } catch (WriterException e) {
-            Log.e(TAG, "No se pudo generar el QR", e);
-        }
-        content.findViewById(R.id.btnInviteShareCode).setOnClickListener(v ->
-                ShareUtils.shareText(this, getString(R.string.group_invite_text, group.getName(), code)));
-        content.findViewById(R.id.btnInviteShareLink).setOnClickListener(v ->
-                ShareUtils.shareText(this, getString(R.string.group_invite_text_link,
-                        group.getName(), code, InviteCodes.link(code))));
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(getString(R.string.group_invite_code, code))
-                .setView(content)
-                .setPositiveButton(android.R.string.ok, null)
-                .show();
-    }
-
-    /** Comparte como texto el total del grupo y quién debe a quién (especificación 6.10). */
-    private void shareSummary() {
-        if (detail == null) {
-            return;
-        }
-        StringBuilder text = new StringBuilder(getString(R.string.group_summary_share_header,
-                detail.getGroup().getName(), Money.format(detail.getTotalCents())));
-        if (detail.getDebts().isEmpty()) {
-            text.append('\n').append(getString(R.string.group_summary_share_none));
-        }
-        for (GroupDetail.Debt debt : detail.getDebts()) {
-            text.append('\n').append(getString(R.string.group_summary_share_debt, debt.getFromName(),
-                    Money.format(debt.getTransfer().getAmountCents()), debt.getToName()));
-        }
-        ShareUtils.shareText(this, text.toString());
     }
 }
